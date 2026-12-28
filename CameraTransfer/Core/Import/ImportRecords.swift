@@ -279,6 +279,30 @@ final class ImportLedger: @unchecked Sendable {
         return entries
     }
 
+    /// Names of done units whose record this ledger lacks and whose files the journal does not describe
+    /// (journals written before file details were kept with "done"): they cannot be recorded again, and
+    /// the screen says so instead of letting them look new.
+    func unrecordableUnitNames(for state: ImportSessionState) -> [String] {
+        let destination = state.header.options.destination
+        guard destination != .share else { return [] }
+        let knownAssets = Set(entriesLocked().compactMap(\.assetIdentifier))
+        var names: [String] = []
+        for (index, files) in state.header.units.enumerated() {
+            let unitID = files.joined(separator: "+")
+            guard case .done(let asset) = state.status(of: unitID) else { continue }
+            guard !files.allSatisfy({ state.doneFileRecords[$0] != nil }) else { continue }
+            if let asset, knownAssets.contains(asset) { continue }
+            names.append(index < state.header.unitNames.count ? state.header.unitNames[index] : unitID)
+        }
+        return names
+    }
+
+    private func entriesLocked() -> [Entry] {
+        lock.lock()
+        defer { lock.unlock() }
+        return loadLocked()
+    }
+
     /// Writes what `missingEntries` finds. Throws when it cannot (the journal must then be kept).
     @discardableResult
     func restore(from state: ImportSessionState) throws -> Int {

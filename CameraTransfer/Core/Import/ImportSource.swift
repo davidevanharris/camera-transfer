@@ -25,6 +25,9 @@ enum ImportSourceError: LocalizedError {
         switch self {
         case .notAvailable(let name): return "\(name) is not connected any more."
         case .sizeMismatch(let expected, let actual):
+            // A file the camera left empty (it lost power while writing, say) is listed with no size and
+            // reads as nothing: never "0 bytes instead of 0".
+            if expected <= 0 && actual <= 0 { return "The file is empty on the card (0 bytes), so there is nothing in it to import." }
             return "The copy has \(actual) bytes instead of \(expected); it was discarded."
         case .unknownItem(let name): return "\(name) is no longer on the source."
         case .deleteNotSupported: return "This source does not allow deleting files."

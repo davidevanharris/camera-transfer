@@ -194,7 +194,10 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
             // A camera that never answers is given up on (the screen said "Reading" for ever): the
             // listing fails with a plain reason, and Try Again reads it again.
             let device = self.device
-            try await DeviceRequestTimeout.openSession(name: displayName) { answer in
+            // A slow camera is still working while its catalogue fills in: that counts as a sign of life.
+            try await DeviceRequestTimeout.openSession(name: displayName, signsOfLife: {
+                Int64(max(0, device.contentCatalogPercentCompleted)) * 1_000_000 + Int64(device.mediaFiles?.count ?? 0)
+            }) { answer in
                 device.requestOpenSession(options: nil) { error in answer(error) }
             }
         }
@@ -231,14 +234,19 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
             }
             return fresh
         }
-        // Wait for the complete catalogue (or up to 5 minutes), reporting the percentage as a negative
-        // number, and hand over the files found so far on each pass.
-        let deadline = Date().addingTimeInterval(300)
-        while !isCatalogComplete && device.contentCatalogPercentCompleted < 100 && Date() < deadline {
+        // Wait for the complete catalogue, reporting the percentage as a negative number, and hand over
+        // the files found so far on each pass. A camera still filling its catalogue is waited for (a big
+        // card on a slow camera takes minutes); one that shows no progress for a minute, or has taken
+        // `DeviceListingWait.total` in all, is cut short, and the list says it is incomplete.
+        var wait = DeviceListingWait(now: StallGuard.monotonic())
+        while !isCatalogComplete && device.contentCatalogPercentCompleted < 100 {
             try Task.checkCancellation()
             progress(-device.contentCatalogPercentCompleted)
             let fresh = collect()
             if !fresh.isEmpty { found(fresh) }
+            if wait.shouldStop(now: StallGuard.monotonic(), signOfLife: Int64(device.contentCatalogPercentCompleted) * 1_000_000 + Int64(items.count)) {
+                break
+            }
             try await Task.sleep(nanoseconds: 300_000_000)
         }
         let rest = collect()
@@ -250,7 +258,7 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
         listingPercent = cut
         lock.unlock()
         if let cut {
-            ImportLog.shared.append("\(displayName): the camera listed only \(cut)% of its files in 5 minutes; the list is incomplete")
+            ImportLog.shared.append("\(displayName): the camera listed only \(cut)% of its files (\(wait.reason)); the list is incomplete")
         }
         // Right after a wake the catalogue can report 100% before it holds any file: look again a
         // few times before taking an empty card as empty.
@@ -665,6 +673,42 @@ enum DeviceListing {
     }
 }
 
+/// How long a camera's catalogue is waited for: while it shows progress (its percent or its files grow),
+/// up to `total`; after `quiet` seconds without any, it is cut short. Monotonic time only. Pure.
+struct DeviceListingWait {
+    static let quiet: TimeInterval = 60
+    static let total: TimeInterval = 15 * 60
+
+    private let started: TimeInterval
+    private var lastProgress: TimeInterval
+    private var lastSign: Int64 = -1
+    private(set) var reason = ""
+
+    init(now: TimeInterval) {
+        started = now
+        lastProgress = now
+    }
+
+    mutating func shouldStop(now: TimeInterval, signOfLife: Int64,
+                             quiet: TimeInterval = DeviceListingWait.quiet, total: TimeInterval = DeviceListingWait.total) -> Bool {
+        if signOfLife > lastSign {
+            lastSign = signOfLife
+            lastProgress = now
+        }
+        // A clock that went back (never on a monotonic clock) restarts the quiet time instead of stretching it.
+        if now < lastProgress { lastProgress = now }
+        if now - lastProgress >= quiet {
+            reason = "no progress for \(Int(quiet)) s"
+            return true
+        }
+        if now - started >= total {
+            reason = "still not done after \(Int(total / 60)) min"
+            return true
+        }
+        return false
+    }
+}
+
 /// A camera that stopped answering during a download (no progress for `StallGuard.downloadLimit`).
 struct DeviceDownloadStall: LocalizedError {
     var errorDescription: String? { "The camera stopped answering during the copy." }
@@ -679,8 +723,11 @@ struct DeviceRequestTimeout: LocalizedError, Equatable {
     var name: String
     var seconds: TimeInterval
 
-    /// Opening a camera's session takes seconds; a minute without an answer is a camera that hangs.
+    /// Opening a camera's session takes seconds. A slow camera with a big card can take longer, but it
+    /// shows signs of life meanwhile (its catalogue fills in): the wait ends after a minute with no sign
+    /// of life at all, and in any case after `openSessionTotal`.
     static let openSessionLimit: TimeInterval = 60
+    static let openSessionTotal: TimeInterval = 10 * 60
 
     /// Deleting has no progress to watch: a minute, plus a second per file.
     static func deleteLimit(count: Int) -> TimeInterval { 60 + Double(max(0, count)) }
@@ -689,18 +736,23 @@ struct DeviceRequestTimeout: LocalizedError, Equatable {
         let wait = ImportDurationText.short(seconds)
         switch request {
         case .openSession:
-            return "\(name) did not answer when the app tried to open it (waited \(wait))."
+            return "\(name) did not answer when the app tried to open it (no answer for \(wait))."
         case .delete:
             return "\(name) did not answer while deleting (waited \(wait))."
         }
     }
 
     /// Runs `request` (it calls `answer` once with the device's error, or nil) and throws
-    /// `DeviceRequestTimeout` when there is no answer in `limit` seconds.
-    static func openSession(name: String, limit: TimeInterval = openSessionLimit,
+    /// `DeviceRequestTimeout` when there is no answer and no sign of life for `limit` seconds, or no
+    /// answer in `total`. `signsOfLife` is a count that grows while the device is working (catalogue
+    /// percent and files found); a growth counts as progress.
+    static func openSession(name: String, limit: TimeInterval = openSessionLimit, total: TimeInterval = openSessionTotal,
+                            signsOfLife: (() -> Int64?)? = nil,
+                            clock: @escaping @Sendable () -> TimeInterval = StallGuard.monotonic,
                             _ request: (_ answer: @escaping (Error?) -> Void) -> Void) async throws {
         do {
-            let _: Void = try await StallGuard.run(limit: limit, poll: min(1, limit), onStall: {}) { _, finish in
+            let _: Void = try await StallGuard.run(limit: limit, poll: min(1, limit), total: total, growth: signsOfLife,
+                                                   clock: clock, onStall: {}) { _, finish in
                 request { error in
                     if let error { finish(.failure(error)) } else { finish(.success(())) }
                 }
@@ -732,27 +784,53 @@ struct MetadataBox: @unchecked Sendable {
 }
 
 /// Runs a request that answers through a callback, and gives up when it shows no progress for
-/// `limit` seconds: the waiter gets `DeviceDownloadStall` and `onStall` runs (to cancel the request).
+/// `limit` seconds (or, with `total`, when it has run that long in all): the waiter gets
+/// `DeviceDownloadStall` and `onStall` runs (to cancel the request).
 /// The callback is taken once: a late answer after a stall, or a second answer, is ignored.
+///
+/// Time is measured on a monotonic clock (`clock`), never the wall clock: setting the phone's clock
+/// forward cannot cut a download short, and setting it back cannot stretch a stall wait. Each watchdog
+/// tick also counts at most a few polls' worth, so even a clock that jumps counts only that much.
 enum StallGuard {
     static let downloadLimit: TimeInterval = 60
     static let requestLimit: TimeInterval = 30
 
+    /// Seconds since boot, not counting sleep; unaffected by changes to the date and time.
+    static let monotonic: @Sendable () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+
+    /// The most one watchdog tick counts: a few polls, and never as much as half the limit.
+    static func maxStep(poll: TimeInterval, limit: TimeInterval) -> TimeInterval {
+        max(min(poll * 3, limit / 2), poll)
+    }
+
     /// `growth`: a size that, when it grows between two polls, counts as progress (the copy on disk).
-    static func run<T>(limit: TimeInterval, poll: TimeInterval = 1, growth: (() -> Int64?)? = nil,
+    static func run<T>(limit: TimeInterval, poll: TimeInterval = 1, total: TimeInterval? = nil,
+                       growth: (() -> Int64?)? = nil,
+                       clock: @escaping @Sendable () -> TimeInterval = StallGuard.monotonic,
                        onStall: @escaping () -> Void,
                        _ start: (_ progressed: @escaping () -> Void, _ finish: @escaping (Result<T, Error>) -> Void) -> Void) async throws -> T {
         let gate = StallGate<T>()
+        let step = maxStep(poll: poll, limit: limit)
         let watchdog = Task {
             var lastSize = growth?() ?? 0
+            var previous = clock()
+            var running: TimeInterval = 0
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: UInt64(max(0.01, min(poll, limit)) * 1_000_000_000))
                 if Task.isCancelled { return }
+                let now = clock()
+                let elapsed = min(max(0, now - previous), step)
+                previous = now
+                running += elapsed
+                var grew = false
                 if let size = growth?(), size > lastSize {
                     lastSize = size
+                    grew = true
                     gate.progressed()
                 }
-                if gate.secondsSinceProgress >= limit, gate.finish(.failure(DeviceDownloadStall())) {
+                let quiet = grew ? 0 : gate.addIdle(elapsed)
+                let over = total.map { running >= $0 } ?? false
+                if quiet >= limit || over, gate.finish(.failure(DeviceDownloadStall())) {
                     onStall()
                     return
                 }
@@ -771,12 +849,15 @@ private final class StallGate<T>: @unchecked Sendable {
     private var continuation: CheckedContinuation<T, Error>?
     private var pending: Result<T, Error>?
     private var done = false
-    private var lastProgress = Date()
+    /// Seconds without progress, counted by the watchdog's ticks (never read from a clock here).
+    private var idle: TimeInterval = 0
 
-    var secondsSinceProgress: TimeInterval {
+    /// Adds a tick's seconds and returns the time without progress so far.
+    func addIdle(_ seconds: TimeInterval) -> TimeInterval {
         lock.lock()
         defer { lock.unlock() }
-        return Date().timeIntervalSince(lastProgress)
+        idle += seconds
+        return idle
     }
 
     func attach(_ continuation: CheckedContinuation<T, Error>) {
@@ -787,13 +868,13 @@ private final class StallGate<T>: @unchecked Sendable {
             return
         }
         self.continuation = continuation
-        lastProgress = Date()
+        idle = 0
         lock.unlock()
     }
 
     func progressed() {
         lock.lock()
-        lastProgress = Date()
+        idle = 0
         lock.unlock()
     }
 

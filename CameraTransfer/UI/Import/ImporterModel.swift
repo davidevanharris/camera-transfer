@@ -155,6 +155,12 @@ final class ImporterModel {
     var message: String?
     /// Why the open card could not be read (the grid then says so, with Read Again).
     var listFailure: String?
+    /// The card being read again by itself (an unfinished import continues once it is read): the reading
+    /// line says so, and Stop ends it.
+    var readingAgainByItself = false
+    /// The card whose reading the person stopped: its list is incomplete, and it is not read again by
+    /// itself until they read it again (Read Again, Try Again, choosing it).
+    var readingStoppedSourceID: String?
     /// Why Resume did not start, or that it waits for the card to be read (shown in the panel).
     var resumeNote: String?
     /// The running import's Details are open (kept here so the scrolling header keeps it).
@@ -271,6 +277,15 @@ final class ImporterModel {
 
     @ObservationIgnored let thumbnails = ImportThumbnailLoader()
     @ObservationIgnored private var listTask: Task<Void, Never>?
+    @ObservationIgnored private var pendingScanned: [ImportItem] = []
+    @ObservationIgnored private var lastScanApply: TimeInterval = 0
+    @ObservationIgnored private var lastScanApplyCost: TimeInterval = 0
+    @ObservationIgnored private var scanFlushTask: Task<Void, Never>?
+    @ObservationIgnored private var pendingEnriched: [String: ImportItem] = [:]
+    @ObservationIgnored private var lastEnrichApply: TimeInterval = 0
+    @ObservationIgnored private var lastEnrichApplyCost: TimeInterval = 0
+    /// Tests: how many times found files were applied to the list.
+    @ObservationIgnored private(set) var scanApplyCount = 0
     @ObservationIgnored private var runTask: Task<Void, Never>?
     @ObservationIgnored private var indexTask: Task<Void, Never>?
     @ObservationIgnored private let cancelFlag = ImportCancelFlag()
@@ -315,6 +330,12 @@ final class ImporterModel {
 
     var currentSource: ImportSource? { sources.first { $0.id == currentSourceID }?.source }
     var isImporting: Bool { importRunning }
+
+    /// The reading line while the source is read ("Reading CARD again… 40%"); nil otherwise.
+    var scanningLine: String? {
+        if case .listing(let text) = phase { return text }
+        return nil
+    }
 
     /// The source is still being read (the grid fills in meanwhile).
     var isScanning: Bool {
@@ -671,6 +692,8 @@ final class ImporterModel {
                 sessionHasWorkLeft: !state.isComplete && !state.remaining(includingFailed: false).isEmpty,
                 stopReason: stopReason,
                 sourceListed: entry != nil,
+                lastListingCutShort: cardListingIncomplete(forSource: sourceID) != nil,
+                readingStoppedByPerson: readingStoppedSourceID == sourceID,
                 sourceReachable: reachable,
                 sameVolume: ImportAutoResumeDecision.sameVolume(recorded: state.header.sourceVolume,
                                                                 now: entry?.source.volumeIdentity),
@@ -683,7 +706,7 @@ final class ImporterModel {
             if let reopenURL {
                 useFolder(reopenURL)
             } else {
-                select(sourceID)
+                select(sourceID, byItself: true)
             }
             return
         }
@@ -744,6 +767,7 @@ final class ImporterModel {
             listTask?.cancel()
             listTask = nil
             scanToken = UUID()
+            dropPendingScanned()
             items = []
             cardLibraryTask?.cancel()
             cardLibraryTask = nil
@@ -803,7 +827,7 @@ final class ImporterModel {
         #endif
     }
 
-    func select(_ sourceID: String) {
+    func select(_ sourceID: String, byItself: Bool = false) {
         guard canOpenAnotherSource, let entry = sources.first(where: { $0.id == sourceID }) else { return }
         if currentSourceID != sourceID {
             options = options.forNewSource()
@@ -823,7 +847,7 @@ final class ImporterModel {
             resumeAfterListing = state.header.sessionID
             ImportLog.shared.append("Auto-resume: \(entry.name) is connected; checking it before continuing")
         }
-        list(entry.source)
+        list(entry.source, byItself: byItself)
         // Spec 2.4: the start sheet shows while the card is checked, once per connection, unless
         // the card has an unfinished import (that comes first) or an import is running.
         if !startSheetShownFor.contains(sourceID), !isImporting, otherCardWaitingIgnoringOpen(sourceID) == nil,
@@ -894,11 +918,33 @@ final class ImporterModel {
         list(source)
     }
 
-    private func list(_ source: ImportSource) {
+    /// Stop on the reading line: the card is not read any further. What was found so far stays on the
+    /// screen, the list says it is incomplete, and nothing reads it again by itself.
+    func stopReading() {
+        guard isScanning, let source = currentSource else { return }
+        listTask?.cancel()
+        listTask = nil
+        flushScanned()
+        scanToken = UUID()
+        readingStoppedSourceID = source.id
+        readingAgainByItself = false
+        resumeAfterListing = nil
+        cardLibraryCheckPending = false
+        cancelAutoImportCheck(source.id)
+        phase = .browsing
+        items = ImportPlanner.ordered(items)
+        recomputeImported()
+        ImportLog.shared.append("Reading \(source.displayName) stopped by the person after \(items.count) files; the list is incomplete")
+    }
+
+    private func list(_ source: ImportSource, byItself: Bool = false) {
         // A rescan never replaces or disturbs a running import: another card can be read only once
         // the running import has everything off its card (its engine keeps its own source and units).
         guard canOpenAnotherSource else { return }
         listTask?.cancel()
+        dropPendingScanned()
+        readingAgainByItself = byItself
+        if readingStoppedSourceID == source.id { readingStoppedSourceID = nil }
         scanCheckSeconds = 0
         scanCheckReported = false
         items = []
@@ -915,7 +961,7 @@ final class ImporterModel {
         cardLibraryProvider = LibraryIndexProvider(records: [])
         cardLibraryCheckPending = PhotoAccess.hasFullLibrary()
         listFailure = nil
-        phase = .listing(ImportListingWording.line(sourceName: source.displayName, count: 0))
+        phase = .listing(ImportListingWording.line(sourceName: source.displayName, count: 0, again: byItself))
         invalidateChecker()
         recomputeImported()
         thumbnails.reset(source: source)
@@ -929,7 +975,8 @@ final class ImporterModel {
                     Task { @MainActor in
                         guard let self, self.scanToken == token else { return }
                         guard self.isScanning else { return }
-                        self.phase = .listing(ImportListingWording.line(sourceName: source.displayName, count: count))
+                        self.phase = .listing(ImportListingWording.line(sourceName: source.displayName, count: count,
+                                                                        again: self.readingAgainByItself))
                     }
                 }, found: { batch in
                     Task { @MainActor in
@@ -938,6 +985,8 @@ final class ImporterModel {
                     }
                 })
                 guard let self, !Task.isCancelled, self.scanToken == token else { return }
+                self.readingAgainByItself = false
+                self.dropPendingScanned()
                 self.items = ImportPlanner.ordered(listed)
                 if self.isScanning { self.phase = .browsing }
                 if source.kindLabel == "Folder" {
@@ -978,6 +1027,8 @@ final class ImporterModel {
                 }
             } catch {
                 guard let self, !(error is CancellationError), self.scanToken == token else { return }
+                self.readingAgainByItself = false
+                self.flushScanned()
                 self.cardLibraryCheckPending = false
                 // The card is connected but could not be read: the grid says so, with Read Again
                 // (never "Not connected" or "No photos here").
@@ -995,12 +1046,59 @@ final class ImporterModel {
     }
 
     /// Adds files found while the source is still being read, and checks them straight away.
+    ///
+    /// Every pass re-sorts and re-checks the whole list, so on a card with tens of thousands of files the
+    /// passes are spaced out: never more often than every half second, and never closer than four times
+    /// the last pass took. The main thread then spends at most a fifth of its time on them, however
+    /// large the card (one pass per catalogue batch made a 50,000-file card cost 11 s of main thread).
     func addScanned(_ batch: [ImportItem]) {
+        pendingScanned.append(contentsOf: batch)
+        let now = ProcessInfo.processInfo.systemUptime
+        let gap = max(0.5, lastScanApplyCost * 4)
+        if items.isEmpty || now - lastScanApply >= gap {
+            flushScanned()
+            return
+        }
+        guard scanFlushTask == nil else { return }
+        let token = scanToken
+        let wait = max(0.05, gap - (now - lastScanApply))
+        scanFlushTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
+            guard let self, !Task.isCancelled else { return }
+            self.scanFlushTask = nil
+            guard self.scanToken == token else { return }
+            self.flushScanned()
+        }
+    }
+
+    /// Applies the files found since the last pass (see `addScanned`).
+    func flushScanned() {
+        scanFlushTask?.cancel()
+        scanFlushTask = nil
+        guard !pendingScanned.isEmpty else { return }
+        let batch = pendingScanned
+        pendingScanned = []
+        let started = ProcessInfo.processInfo.systemUptime
         var accumulator = ImportScanAccumulator(existing: items)
         let fresh = accumulator.add(batch)
         guard !fresh.isEmpty else { return }
         items = ImportPlanner.ordered(accumulator.items)
         recomputeImported()
+        scanApplyCount += 1
+        lastScanApply = ProcessInfo.processInfo.systemUptime
+        lastScanApplyCost = lastScanApply - started
+    }
+
+    /// Drops found files not applied yet (a new listing, or the card's full list replaces them).
+    private func dropPendingScanned() {
+        scanFlushTask?.cancel()
+        scanFlushTask = nil
+        pendingScanned = []
+        pendingEnriched = [:]
+        lastEnrichApply = 0
+        lastEnrichApplyCost = 0
+        lastScanApply = 0
+        lastScanApplyCost = 0
     }
 
     private func enrich(source: ImportSource, items listed: [ImportItem]) async {
@@ -1011,20 +1109,37 @@ final class ImporterModel {
         await source.enrich(listed) { [weak self] batch in
             Task { @MainActor in
                 guard let self, self.currentSourceID == source.id else { return }
-                var updated = self.items
-                var indexByID: [String: Int] = [:]
-                for (index, item) in updated.enumerated() { indexByID[item.id] = index }
-                for item in batch {
-                    if let index = indexByID[item.id] { updated[index] = item }
-                }
                 self.enrichDone += batch.count
-                self.pendingEnrichIDs.subtract(batch.map(\.id))
                 self.enrichProgress = self.enrichDone >= total ? nil : (self.enrichDone, total)
-                self.items = ImportPlanner.ordered(updated)
-                self.recomputeImported()
+                // Applied in spaced passes, like found files (`addScanned`): a batch of 100 each re-sorting
+                // and re-checking a 50,000-file list was minutes of main thread.
+                for item in batch { self.pendingEnriched[item.id] = item }
+                let now = ProcessInfo.processInfo.systemUptime
+                if self.enrichDone >= total || now - self.lastEnrichApply >= max(0.5, self.lastEnrichApplyCost * 4) {
+                    self.flushEnriched()
+                }
             }
         }
+        // The last batches arrive on the main actor after `enrich` returns: applied there (enrichDone
+        // reaches total) or here.
+        flushEnriched()
         enrichProgress = nil
+    }
+
+    private func flushEnriched() {
+        guard !pendingEnriched.isEmpty else { return }
+        let started = ProcessInfo.processInfo.systemUptime
+        let batch = pendingEnriched
+        pendingEnriched = [:]
+        var updated = items
+        for index in updated.indices {
+            if let item = batch[updated[index].id] { updated[index] = item }
+        }
+        pendingEnrichIDs.subtract(batch.keys)
+        items = ImportPlanner.ordered(updated)
+        recomputeImported()
+        lastEnrichApply = ProcessInfo.processInfo.systemUptime
+        lastEnrichApplyCost = lastEnrichApply - started
     }
 
     // MARK: Already imported
@@ -1380,7 +1495,8 @@ final class ImporterModel {
         guard currentSource != nil, state.header.sourceID == currentSourceID, !isScanning else { return false }
         // A list cut short (a camera that came back slowly after the app was away) says nothing about
         // what is missing: never "not found", never "the card may have been formatted".
-        guard cardListingIncomplete(forSource: state.header.sourceID) == nil else { return false }
+        guard cardListingIncomplete(forSource: state.header.sourceID) == nil,
+              readingStoppedSourceID != state.header.sourceID else { return false }
         let plan = resumePlan(for: state)
         return plan.runnable == 0 && plan.missing > 0
     }
@@ -1818,7 +1934,7 @@ final class ImporterModel {
     /// The open card's list is not the whole card: cut short, or part of it could not be read.
     var currentListIncomplete: Bool {
         guard let source = currentSource, !isScanning else { return false }
-        return source.incompleteListingPercent != nil || source.unreadableCount > 0
+        return source.incompleteListingPercent != nil || source.unreadableCount > 0 || readingStoppedSourceID == source.id
     }
 
     /// The card `sourceID` is connected and its last listing was cut short (audit finding 8): how much
@@ -2086,6 +2202,10 @@ final class ImporterModel {
             if state.canBeForgotten {
                 // A finished import whose "already imported" record could not be written: written
                 // from its journal first, and the journal is kept until it is.
+                if forgetFinished, !SampleMode.isActive {
+                    let lost = ImportLedger.shared.unrecordableUnitNames(for: state)
+                    if !lost.isEmpty { message = ImportNotRecordedWording.afterRelaunch(count: lost.count, card: state.header.sourceName) }
+                }
                 if forgetFinished, ImporterModel.ledgerRestored(from: state) {
                     ImportJournal.shared.clear(sessionID: state.header.sessionID)
                 }
@@ -2106,6 +2226,10 @@ final class ImporterModel {
             let written = try ledger.restore(from: state)
             if written > 0 {
                 ImportLog.shared.append("Recorded \(written) files of an earlier import from \(state.header.sourceName) as imported (the record could not be written then)")
+            }
+            let lost = ledger.unrecordableUnitNames(for: state)
+            if !lost.isEmpty {
+                ImportLog.shared.append("\(lost.count) items of an earlier import from \(state.header.sourceName) are in Photos but could not be recorded as imported: \(lost.prefix(20).joined(separator: ", "))")
             }
             return true
         } catch {

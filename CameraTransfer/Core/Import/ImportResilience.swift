@@ -242,6 +242,10 @@ enum ImportAutoResumeDecision {
         var stopReason: ImportStopReason?
         /// The session's source is in the list of sources.
         var sourceListed: Bool
+        /// The card's last listing was cut short (a camera that stopped filling its catalogue).
+        var lastListingCutShort: Bool = false
+        /// The person stopped reading this card: it is not read again by itself.
+        var readingStoppedByPerson: Bool = false
         var sourceReachable: Bool
         /// The card now connected is the card of the import (false only when both are known and differ).
         var sameVolume: Bool
@@ -256,6 +260,10 @@ enum ImportAutoResumeDecision {
     }
 
     static let maxAutoResumes = 5
+    /// After a listing that was cut short, the card is read again by itself once at most: reading a slow
+    /// camera again and again (each up to `DeviceListingWait.total`) would keep the screen on "Reading"
+    /// for an hour. Read Again stays offered.
+    static let maxAutoReadsAfterCutShort = 1
     static let minimumSecondsBetween: TimeInterval = 15
 
     static func decide(_ input: Input) -> Action {
@@ -263,7 +271,9 @@ enum ImportAutoResumeDecision {
               !input.markedByPerson, input.sessionHasWorkLeft else { return .none }
         guard let reason = input.stopReason, reason.resumesWhenSourceReturns else { return .none }
         guard input.sourceListed, input.sourceReachable, input.sameVolume else { return .none }
+        guard !input.readingStoppedByPerson else { return .none }
         guard input.autoResumesSoFar < maxAutoResumes else { return .none }
+        if input.lastListingCutShort, input.autoResumesSoFar >= maxAutoReadsAfterCutShort { return .none }
         if let seconds = input.secondsSinceLastAutoResume, seconds < minimumSecondsBetween { return .none }
         return .reopenAndResume
     }
