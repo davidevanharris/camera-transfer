@@ -805,6 +805,8 @@ final class VideoEditorModel {
     var voiceOverStart: EditorTime { playhead >= duration - frame ? .zero : playhead }
 
     func startVoiceOver() async {
+        // A second quick tap while the first is starting would record twice and orphan the first file.
+        guard !recorder.isStarting, !recorder.isRecording else { return }
         do {
             pause()
             try await recorder.start(projectID: project.id, at: voiceOverStart, store: store)
