@@ -868,7 +868,7 @@ struct CullBurstListView: View {
                 }
             }
             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                if burst.count > 1 && !model.isFullyRejected(burst) {
+                if model.canRejectWholeBurst(burst) {
                     Button {
                         rejectWholeBurst(burst)
                     } label: {
@@ -882,9 +882,9 @@ struct CullBurstListView: View {
                     Button(role: .destructive) {
                         rejectWholeBurst(burst)
                     } label: {
-                        Label("Reject Whole Burst (\(burst.count) Photos)", systemImage: "xmark.square")
+                        Label("Reject Whole Burst (\(model.wholeBurstRejectCount(burst)) Photos)", systemImage: "xmark.square")
                     }
-                    .disabled(model.isFullyRejected(burst))
+                    .disabled(!model.canRejectWholeBurst(burst))
                 }
                 if model.isReviewedEarlier(burst) {
                     Button {
@@ -913,7 +913,7 @@ struct CullBurstListView: View {
     }
 
     private func rejectWholeBurst(_ burst: CullBurstState) {
-        listAction("Rejected the burst (\(burst.count) photos)", burst: burst, haptic: { CullHaptics.decided(.reject) }) {
+        listAction("Rejected the burst (\(model.wholeBurstRejectCount(burst)) photos)", burst: burst, haptic: { CullHaptics.decided(.reject) }) {
             model.rejectWholeBurst(burst)
         }
     }

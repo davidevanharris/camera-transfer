@@ -96,4 +96,28 @@ final class CullUIReviewFixTests: XCTestCase {
         XCTAssertFalse(model.setDecisions([a: .keep, b: .reject]))
         XCTAssertTrue(model.setDecisions([a: .keep, b: .keep]))
     }
+
+    // MARK: cull-ui-03: Reject Burst spares kept frames and favorites
+
+    func testRejectBurstSparesKeptFramesAndFavorites() async {
+        let model = makeModel()
+        await start(model, burst("A", frames: 5, minutes: 0))
+        guard let a = burstState(model, containing: "A0") else { return XCTFail("no burst") }
+        let ids = a.frameIDs
+        model.toggleFavorite(ids[3])
+        model.setDecision(.undecided, for: ids[3])            // a heart without a keep is spared too
+        model.setDecision(.keep, for: ids[4])
+        XCTAssertTrue(model.canRejectWholeBurst(a))
+        XCTAssertEqual(model.wholeBurstRejectCount(a), 3)
+
+        model.rejectWholeBurst(a)
+        XCTAssertEqual(ids[0..<3].map { model.decision($0) }, [.reject, .reject, .reject])
+        XCTAssertNotEqual(model.decision(ids[3]), .reject, "a favorite is never rejected by Reject Burst")
+        XCTAssertEqual(model.decision(ids[4]), .keep, "a frame you kept stays kept")
+        XCTAssertTrue(model.isFavorite(ids[3]))
+        XCTAssertFalse(model.canRejectWholeBurst(a), "nothing left to reject: the action is off")
+
+        model.undo()
+        XCTAssertEqual(ids[0..<3].map { model.decision($0) }, [.undecided, .undecided, .undecided], "one undo step")
+    }
 }

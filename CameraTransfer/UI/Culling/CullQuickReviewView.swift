@@ -447,7 +447,7 @@ struct CullQuickReviewView: View {
                     goToNextBurst()
                 },
                 RowAction(id: "rejectBurst", title: "Reject Burst", symbol: "xmark.square", isDestructive: true,
-                          isDisabled: burst.count < 2 || model.isFullyRejected(burst),
+                          isDisabled: !model.canRejectWholeBurst(burst),
                           accessibilityLabel: "Reject the whole burst") {
                     model.rejectWholeBurst(burst)
                     CullHaptics.decided(.reject)
@@ -578,7 +578,7 @@ struct CullQuickReviewView: View {
         case .undo: undo()
         case .redo: model.redo()
         case .rejectBurst:
-            guard burst.count > 1, !model.isFullyRejected(burst) else { break }
+            guard model.canRejectWholeBurst(burst) else { break }
             model.rejectWholeBurst(burst)
             CullHaptics.decided(.reject)
             showToast("Rejected this burst")

@@ -1296,7 +1296,7 @@ struct BurstReviewView: View {
                 if let current { decide(.undecided, id: current, burst: burst, advance: false) }
             },
             RowAction(id: "rejectBurst", title: "Reject Burst", symbol: "xmark.square", isDestructive: true,
-                      isDisabled: burst.count < 2 || model.isFullyRejected(burst),
+                      isDisabled: !model.canRejectWholeBurst(burst),
                       accessibilityLabel: "Reject the whole burst") {
                 bulk("Rejected this burst", burst: burst) { model.rejectWholeBurst(burst) }
                 CullHaptics.decided(.reject)
@@ -1570,8 +1570,8 @@ struct BurstReviewView: View {
             if model.canUndo { model.undo(); CullHaptics.undo() }
         case .redo: model.redo()
         case .rejectBurst:
-            // As the Reject Burst button (and Quick Review's key): reject every frame, then the next burst.
-            guard burst.count > 1, !model.isFullyRejected(burst) else { break }
+            // As the Reject Burst button (and Quick Review's key): reject every frame you did not keep, then the next burst.
+            guard model.canRejectWholeBurst(burst) else { break }
             bulk("Rejected this burst", burst: burst) { model.rejectWholeBurst(burst) }
             CullHaptics.decided(.reject)
             goToNextBurst()

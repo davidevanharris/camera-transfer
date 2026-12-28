@@ -1709,9 +1709,23 @@ final class CullSessionModel {
     }
 
     /// "Reject whole burst": every frame rejected in one undoable step. Non-destructive like any reject.
+    /// Frames you kept and favorites are spared (as Keep Best and Keep 1 per Burst spare them): one tap
+    /// never sends a photo you chose to Finish › Delete.
     func rejectWholeBurst(_ burst: CullBurstState) {
-        setDecisions(CullWholeBurst.rejectAll(burst.frameIDs))
-        appendLog("Rejected the whole burst (\(burst.count) frames)")
+        let spared = Set(burst.frameIDs.filter { decision($0) == .keep || isFavorite($0) })
+        let changes = CullWholeBurst.rejectAll(burst.frameIDs.filter { !spared.contains($0) })
+        guard setDecisions(changes) else { return }
+        appendLog("Rejected the whole burst (\(changes.count) of \(burst.count) frames)")
+    }
+
+    /// Reject Burst has something to do: a frame of a burst (two or more) that is neither rejected, kept nor a favorite.
+    func canRejectWholeBurst(_ burst: CullBurstState) -> Bool {
+        burst.count > 1 && burst.frameIDs.contains { decision($0) == .undecided && !isFavorite($0) }
+    }
+
+    /// The frames Reject Burst would mark rejected (all but those you kept and favorites).
+    func wholeBurstRejectCount(_ burst: CullBurstState) -> Int {
+        burst.frameIDs.filter { decision($0) != .keep && !isFavorite($0) }.count
     }
 
     /// Whether the explicit Delete path exists for this source (Photos, the app's Library, or a card
