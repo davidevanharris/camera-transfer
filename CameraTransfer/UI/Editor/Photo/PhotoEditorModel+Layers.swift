@@ -198,7 +198,7 @@ extension PhotoEditorModel {
                 self.layerImages[key] = cutout
                 self.requestRender(interactive: false)
             } else {
-                self.show("Vision found no subject in the layer image, so its background stays.", error: false)
+                self.show(PhotoEditSaveReadiness.noCutoutNote, error: false)
             }
         }
     }
