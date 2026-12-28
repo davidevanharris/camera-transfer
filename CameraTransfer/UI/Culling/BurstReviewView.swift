@@ -201,7 +201,15 @@ struct BurstReviewView: View {
                         } rail: {
                             VStack(spacing: 0) {
                                 details(burst: burst, wide: false, rail: true)
-                                filmstrip(burst: burst, thumbSize: 44, width: railWidth, compact: true)
+                                // Burst Actions as a symbol beside the frames: the Keep Best buttons keep the
+                                // row below to themselves and their words to one line.
+                                HStack(spacing: Spacing.xs) {
+                                    // Its own width: a narrower frame pushed the button out over the rail's edge.
+                                    burstActions(burst: burst, width: HitTarget.minimum, menuIconOnly: true)
+                                        .fixedSize()
+                                        .padding(.leading, Spacing.l)
+                                    filmstrip(burst: burst, thumbSize: 44, width: railWidth - HitTarget.minimum, compact: true)
+                                }
                                 decisionBar(burst: burst, width: railWidth, rail: true)
                             }
                         }
@@ -1196,18 +1204,11 @@ struct BurstReviewView: View {
     private func decisionBar(burst: CullBurstState, width: CGFloat, compact: Bool = false, rail: Bool = false) -> some View {
         VStack(spacing: Spacing.xs) {
             if rail {
-                // Phone landscape rail: the band's lower decision row, and Burst Actions as a symbol beside Keep
-                // Best instead of a row of its own, so the rail's words and view tools fit the short screen
-                // instead of scrolling off its top.
+                // Phone landscape rail: the band's lower decision row, and no Burst Actions row (its symbol is
+                // beside the frames), so the rail's words and view tools fit the short screen instead of
+                // scrolling off its top.
                 decisionRow(burst: burst, width: width, height: CGFloat(CullReviewLayout.bandButtonHeight))
-                HStack(spacing: Spacing.s) {
-                    // One line each (the label's own minimum scale gives it room), never "Keep / Best 1".
-                    KeepBestButtons(model: model, burst: burst, showsKeyHints: showsKeyHints) { keepBestDone($0) }
-                        .lineLimit(1)
-                        .frame(maxWidth: .infinity)
-                    burstActions(burst: burst, width: HitTarget.minimum, menuIconOnly: true)
-                        .frame(width: HitTarget.minimum)
-                }
+                KeepBestButtons(model: model, burst: burst, showsKeyHints: showsKeyHints) { keepBestDone($0) }
             } else if compact {
                 // Wide and short (an iPad in landscape): one row under the filmstrip, so the photo keeps the height.
                 HStack(alignment: .center, spacing: Spacing.m) {

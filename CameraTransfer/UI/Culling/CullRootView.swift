@@ -807,15 +807,14 @@ struct CullBurstListView: View {
         let review = reviewAction
         let finish = finishAction
         Button(action: review.action) {
-            // Words and symbol (a toolbar shows a Label as its symbol only).
+            // Words and symbol (a toolbar shows a Label as its symbol only), in the bar's own style: a filled
+            // style drew an empty white capsule there.
             HStack(spacing: Spacing.xs) {
                 Image(systemName: "play.fill").accessibilityHidden(true)
                 Text(review.title)
             }
+            .font(.headline)
         }
-        .buttonStyle(.borderedProminent)
-        .tint(Color.accentColor)
-        .foregroundStyle(Color.dsOnAccent)
         .disabled(!review.isEnabled)
         .accessibilityHint(review.accessibilityHint ?? "")
         if finishInBar {
