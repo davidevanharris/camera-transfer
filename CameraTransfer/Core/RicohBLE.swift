@@ -284,6 +284,22 @@ enum RicohWaiterSlot {
     }
 }
 
+/// One run at a time: a caller that comes while one runs waits for that run and gets its result
+/// (the automatic re-discovery after a reconnect and a wake's own discovery share one counter of
+/// services, so they must never overlap).
+@MainActor
+final class RicohSingleFlight {
+    private var running: Task<Void, Error>?
+
+    func run(_ body: @escaping @MainActor () async throws -> Void) async throws {
+        if let running { return try await running.value }
+        let task = Task { try await body() }
+        running = task
+        defer { running = nil }
+        try await task.value
+    }
+}
+
 /// Pairs with the Ricoh GR IV and wakes its Wi-Fi over Bluetooth LE. All state lives on the main actor;
 /// CoreBluetooth calls back on the main queue through `RicohBLEDelegateProxy`.
 ///
@@ -355,6 +371,7 @@ final class RicohBLE {
     @ObservationIgnored private var servicesWaiter: Pending<Void>?
     @ObservationIgnored private var characteristicsWaiter: Pending<Void>?
     @ObservationIgnored private var servicesLeft = 0
+    @ObservationIgnored private let discovery = RicohSingleFlight()
     @ObservationIgnored private var readWaiters: [CBUUID: Pending<Data>] = [:]
     @ObservationIgnored private var writeWaiters: [CBUUID: Pending<Void>] = [:]
     @ObservationIgnored private var powerContinuations: [UUID: AsyncStream<Bool>.Continuation] = [:]
@@ -831,7 +848,12 @@ final class RicohBLE {
     }
 
     /// Discovers all services and characteristics (unprotected) and logs them with their properties.
+    /// One discovery at a time: a second caller waits for the running one.
     private func discoverEverything(_ target: CBPeripheral) async throws {
+        try await discovery.run { try await self.discoverOnce(target) }
+    }
+
+    private func discoverOnce(_ target: CBPeripheral) async throws {
         characteristics = [:]
         servicesByCharacteristic = [:]
         let servicesToken = makeToken()

@@ -421,7 +421,8 @@ final class FTPControlConnection: @unchecked Sendable {
     }
 
     private func openPassiveListener(extended: Bool) {
-        if transferInProgress {
+        // A STOR still waiting for its data connection goes too: it must not start on the new one.
+        if transferInProgress || pendingTransfer != nil {
             abortDataTransfer()
         }
         resetDataChannel()

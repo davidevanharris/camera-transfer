@@ -410,6 +410,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
     func joinCameraWiFi(ssid: String, passphrase: String?, isOnNetwork: (@MainActor () -> Bool)? = nil) async -> HotspotJoinResult {
         guard joinPermit != nil else {
             appendLog("Not joining \"\(ssid)\": nobody asked.")
+            joinNotAsked = true
             return .failed(CameraWiFiJoinCoordinator.noPermitReason)
         }
         guard joinCoordinator.begin(camera, permit: joinPermit) else {
@@ -619,7 +620,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
         appendLog(intro + " (\(trigger))")
         Task {
             var session = WirelessSession(camera: self.camera, origin: .finishing)
-            session.results = await self.transfer.finishPending(maxAttempts: force ? Int.max : 3)
+            session.results = await self.transfer.finishPending(maxAttempts: force ? Int.max : 3, addAgainIfRAWMissing: force)
             session.endedAt = Date()
             session.record()
             self.lastSession = session
@@ -750,6 +751,9 @@ final class CameraBrowserViewModel: AutoTransferHost {
     @ObservationIgnored private(set) var joinPermit: CameraWiFiJoinPermit?
     /// Requests sent to iOS under the current permit (a second only after a silent `pending`).
     @ObservationIgnored private var requestsUnderPermit = 0
+    /// Auto-Transfer's last join was not tried at all (no permit): iOS was never asked, so it is not
+    /// kept as a failed join.
+    @ObservationIgnored private var joinNotAsked = false
     /// Asks iOS to join (replaced in tests; the only caller of `HotspotJoiner.join`).
     @ObservationIgnored var hotspotJoin: (String, String?, (@MainActor () -> Bool)?) async -> HotspotJoinResult = { ssid, passphrase, check in
         await HotspotJoiner.join(ssid: ssid, passphrase: passphrase, isOnNetwork: check)
@@ -894,6 +898,10 @@ final class CameraBrowserViewModel: AutoTransferHost {
     }
 
     func autoTransferPrepareClient() async throws -> CameraClient {
+        joinNotAsked = false
+        // The person's connection is open: Auto-Transfer uses it (nothing to wake or join, and
+        // `autoTransferFinish` leaves it open).
+        if isConnected, let open = self.client { return open }
         guard let baseURL = AppDefaults.baseURL(for: camera) else {
             throw CameraError.invalidBaseURL("Settings")
         }
@@ -951,7 +959,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
     }
 
     func autoTransferCouldNotReachCamera() {
-        setJoinFailed(true)
+        if !joinNotAsked { setJoinFailed(true) }
         // Joined but the camera never answered (a failed join was forgotten already): leave its network
         // now, unless the person's own connection is using it.
         if !isConnected {

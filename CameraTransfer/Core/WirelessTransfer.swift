@@ -373,13 +373,17 @@ final class WirelessTransfer: @unchecked Sendable {
     }
 
     /// A file an earlier, unfinished attempt downloaded and checked (kept in this app), when it is
-    /// certainly the same camera file: same path, size and date, and it still checks out.
+    /// the same camera file: same path, size and date as listed, and it still checks out (with no
+    /// listed size, only a JPEG: its end marker shows it is whole). Any other copy is removed with its
+    /// record (never delivered; the original is on the camera), so the new download takes its place.
     private func reusablePartial(_ file: RemotePhoto) -> URL? {
-        guard file.size != nil else { return nil }
         guard let path = deliveries.partialPath(forKey: AutoTransferKeys.key(file)) else { return nil }
         let url = deliveries.url(forRelativePath: path)
-        guard FileManager.default.fileExists(atPath: url.path), validate(url, file) == nil else { return nil }
-        return url
+        let checkable = file.size != nil || ["jpg", "jpeg"].contains((file.filename as NSString).pathExtension.lowercased())
+        if checkable, FileManager.default.fileExists(atPath: url.path), validate(url, file) == nil { return url }
+        try? FileManager.default.removeItem(at: url)
+        deliveries.removePartial(paths: [path])
+        return nil
     }
 
     /// Downloads a unit, checks it, and delivers it to its destination. The camera files are marked
@@ -501,18 +505,20 @@ final class WirelessTransfer: @unchecked Sendable {
     /// Adds a pending download to Photos and reads it back. On success the camera files are marked
     /// downloaded and the pending record goes; otherwise the file stays in this app, still pending.
     /// An item an earlier attempt already handed to Photos is read back first and never added twice.
-    func deliver(_ pending: AppFileDeliveries.Pending) async -> WirelessUnitResult {
+    /// `addAgainIfRAWMissing`: the person asked to add it again although Photos kept its JPEG
+    /// without the RAW (that makes a second item).
+    func deliver(_ pending: AppFileDeliveries.Pending, addAgainIfRAWMissing: Bool = false) async -> WirelessUnitResult {
         // A record write that failed meanwhile (a full device) is said, never silent: the item is in
         // Photos, but a later launch might not know it.
         let failedWritesBefore = deliveries.writeFailures
-        var delivered = await deliverToPhotos(pending)
+        var delivered = await deliverToPhotos(pending, addAgainIfRAWMissing: addAgainIfRAWMissing)
         if case .inPhotos = delivered.outcome, deliveries.writeFailures > failedWritesBefore {
             delivered.note = WirelessTransfer.unrecordedNote(delivered.name)
         }
         return delivered
     }
 
-    private func deliverToPhotos(_ pending: AppFileDeliveries.Pending) async -> WirelessUnitResult {
+    private func deliverToPhotos(_ pending: AppFileDeliveries.Pending, addAgainIfRAWMissing: Bool) async -> WirelessUnitResult {
         let urls = pending.files.map(deliveries.url(forRelativePath:))
         let name = urls.first?.lastPathComponent ?? pending.id
         var base = WirelessUnitResult(name: name, isVideo: pending.kind == .video, isPair: urls.count > 1,
@@ -539,6 +545,14 @@ final class WirelessTransfer: @unchecked Sendable {
                 deliveries.recordPhotos(files: urls, asset: earlier, check: .confirmed, album: nil)
                 finishDelivered(pending, check: .confirmed)
                 base.outcome = .inPhotos(.confirmed)
+                return base
+            }
+            // Photos still has the JPEG but not its RAW: adding it again makes a second item, so
+            // that happens only when the person asks (the reason says so), never on its own.
+            let rawMissing = PhotosCheck.notKept(PhotosVerifier.rawMissingReason(expectation.rawName))
+            if checks[pending.id] == rawMissing, !addAgainIfRAWMissing {
+                deliveries.updatePending(id: pending.id) { $0.attempts += 1; $0.lastError = rawMissing.failureReason }
+                base.outcome = .waitingForPhotos(rawMissing.failureReason ?? PhotosVerifier.notKeptReason)
                 return base
             }
         }
@@ -656,13 +670,13 @@ final class WirelessTransfer: @unchecked Sendable {
 
     /// Finishes this camera's pending downloads (or every camera's when `allCameras`): first the
     /// deferred RAW checks, then the rest.
-    func finishPending(allCameras: Bool = false, maxAttempts: Int = 3) async -> [WirelessUnitResult] {
+    func finishPending(allCameras: Bool = false, maxAttempts: Int = 3, addAgainIfRAWMissing: Bool = false) async -> [WirelessUnitResult] {
         var results = await checkDeferredRAWs(allCameras: allCameras)
         let checked = Set(results.compactMap { $0.localFiles.first.flatMap(deliveries.relativePath) })
         for pending in deliveries.pending(camera: allCameras ? nil : camera)
         where pending.attempts < maxAttempts && !WirelessTransfer.isClaimed(pending.id) && !checked.contains(pending.id) {
             if Task.isCancelled { break }
-            results.append(await deliver(pending))
+            results.append(await deliver(pending, addAgainIfRAWMissing: addAgainIfRAWMissing))
         }
         return results
     }
