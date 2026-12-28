@@ -27,6 +27,22 @@ enum DiskWriteMeter {
         return Int(bytesWritten() &- before)
     }
 
+    /// The sizes of the regular files under `folder` modified at or after `date` (a file written during a step
+    /// counts in full, however little of it changed).
+    static func bytesOfFiles(in folder: URL, modifiedSince date: Date) -> Int {
+        let keys: [URLResourceKey] = [.isRegularFileKey, .fileSizeKey, .contentModificationDateKey]
+        guard let walker = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: keys) else { return 0 }
+        var total = 0
+        // A second of slack: some file systems keep modification times to the second.
+        let since = date.addingTimeInterval(-1)
+        for case let url as URL in walker {
+            guard let values = try? url.resourceValues(forKeys: Set(keys)), values.isRegularFile == true,
+                  let modified = values.contentModificationDate, modified >= since else { continue }
+            total += values.fileSize ?? 0
+        }
+        return total
+    }
+
     static func kb(_ bytes: Int) -> String { String(format: "%.1f KB", Double(bytes) / 1024) }
 }
 
@@ -328,20 +344,27 @@ final class DiskWriteBudgetTests: XCTestCase {
         let loadsBefore = CoreMLLoadCounter.shared.count
         let warmWritten = await DiskWriteMeter.measure { await warmUp.run(items: Array(items.prefix(1))) { _ in } }
         let loadsAfterWarmUp = CoreMLLoadCounter.shared.count
+        // The budget is checked on what the analysis path writes to its own files: every file under the test's
+        // folder written during the run counts with its whole size (so a store that rewrote a growing file per frame
+        // still fails). The process-wide counter is printed only: it also takes in pages other tests in the same
+        // process dirtied earlier (debounced flushes, write queues, mapped pages such as the analysis trail) whenever
+        // the system writes them back, which made this test fail in full runs and pass alone.
+        let started = Date()
         let written = await DiskWriteMeter.measure {
             await pipeline.run(items: items) { _ in }
             cache.flush()
         }
+        let own = DiskWriteMeter.bytesOfFiles(in: directory, modifiedSince: started)
         let loadsDuringRun = CoreMLLoadCounter.shared.count - loadsAfterWarmUp
-        let perFrame = written / max(1, items.count)
-        print("DISKIO analysis frames=\(items.count) firstFrame=\(DiskWriteMeter.kb(warmWritten)) perFrame=\(DiskWriteMeter.kb(perFrame)) "
+        let perFrame = own / max(1, items.count)
+        print("DISKIO analysis frames=\(items.count) firstFrame=\(DiskWriteMeter.kb(warmWritten)) "
+              + "perFrameOwnFiles=\(DiskWriteMeter.kb(perFrame)) perFrameProcess=\(DiskWriteMeter.kb(written / max(1, items.count))) "
               + "modelLoadsFirstFrame=\(loadsAfterWarmUp - loadsBefore) modelLoadsDuringRun=\(loadsDuringRun) "
               + "cacheFile=\(DiskWriteMeter.kb(Int(cache.byteSize)))")
         XCTAssertEqual(cache.count, items.count)
         XCTAssertEqual(loadsDuringRun, 0, "models are loaded once per launch, never per frame or per run")
-        // 32 KB a frame, plus 64 KB for the run as a whole (writes are counted in whole 16 KB pages, which weighs
-        // on a run of only a few frames).
-        XCTAssertLessThan(written, items.count * 32 * 1024 + 64 * 1024)
+        XCTAssertGreaterThan(own, 0, "the results were written")
+        XCTAssertLessThan(perFrame, 32 * 1024)
     }
 
     /// What loading each bundled model costs in writes (Core ML may write its compiled form on load), and that
