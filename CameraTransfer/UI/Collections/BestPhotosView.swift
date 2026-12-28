@@ -298,19 +298,21 @@ final class BestPhotosModel {
             let batch = autoQueue
             autoQueue = []
             let target = await CollectionAlbums.target(title)
+            // A batch taken before the run changed still goes to its own run's album: its photos are already
+            // saved as handled for that run, so dropping it here would leave them out of the album for good.
+            // Only what is shown (and a failure) belongs to the run on screen.
+            let current = generation == autoGeneration
             guard let album = target.album else {
-                failAuto(NewAlbumName.failureMessage(target.problem))
+                if current { failAuto(NewAlbumName.failureMessage(target.problem)) }
                 break
             }
-            // The run changed while the album was looked up: this batch belongs to the earlier run, the album too.
-            guard generation == autoGeneration else { break }
             do {
                 let added = try await CollectionAlbums.add(batch, to: album)
                 guard generation == autoGeneration else { break }
                 autoAdded += added.count
                 autoNote = autoAdded > 0 ? NewFavoritesAlbumSettings.addedNote(count: autoAdded, title: title) : nil
             } catch {
-                failAuto(NewAlbumName.failureMessage(error.localizedDescription))
+                if generation == autoGeneration { failAuto(NewAlbumName.failureMessage(error.localizedDescription)) }
             }
         }
         if generation == autoGeneration { autoDraining = false }
