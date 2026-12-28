@@ -39,6 +39,45 @@ final class EditorFrameRenderer: @unchecked Sendable {
         gpuContext = CIContext(options: [.workingColorSpace: working, .workingFormat: NSNumber(value: CIFormat.RGBAh.rawValue), .cacheIntermediates: false])
         cpuContext = CIContext(options: [.workingColorSpace: working, .workingFormat: NSNumber(value: CIFormat.RGBAh.rawValue), .cacheIntermediates: false,
                                          .useSoftwareRenderer: true])
+
+        // Decoded stills, drawn titles and colour tables are made again when a frame needs them: they go on a
+        // memory warning, on memory pressure and in the background (an export there goes on, a little slower).
+        ImageCacheRegistry.shared.register(owner: self, name: "Video editor frames") { [weak self] in
+            self?.releaseRebuildable()
+        }
+    }
+
+    /// Lets go of everything a frame can make again: decoded still files, drawn titles and captions, colour
+    /// tables and the contexts' caches. Stills given as images (`setStill(_:for:)`) stay: they have no file.
+    /// Never waits for a frame being built on the calling thread (it can be the main thread): then it is done
+    /// on a background queue once that frame has its still.
+    func releaseRebuildable() {
+        if lock.try() {
+            releaseRebuildableLocked()
+            lock.unlock()
+        } else {
+            DispatchQueue.global(qos: .utility).async { [weak self] in
+                guard let self else { return }
+                self.lock.lock()
+                self.releaseRebuildableLocked()
+                self.lock.unlock()
+            }
+        }
+    }
+
+    private func releaseRebuildableLocked() {
+        decodedStills.removeAll()
+        textCache.removeAll()
+        cubeCache.removeAll()
+        gpuContext.clearCaches()
+        cpuContext.clearCaches()
+    }
+
+    /// How many drawn titles and captions are kept (tests).
+    var drawnTextCount: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return textCache.count
     }
 
     var outputColorSpace: CGColorSpace {
