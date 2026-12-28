@@ -40,8 +40,9 @@ final class WirelessDownloadBackground {
         self.init(work: BackgroundWork.defaultScheduler().map { BackgroundWork(kind: .wirelessCatchUp, scheduler: $0) })
     }
 
-    /// A continued task is keeping the app running.
-    var continuedTaskActive: Bool { work?.isActive ?? false }
+    /// A continued task is keeping the app running: one the system launched. One only submitted (not launched
+    /// yet, or refused) keeps nothing running, so when the grace period ends the download pauses.
+    var continuedTaskActive: Bool { work?.holdsContinuedTask ?? false }
 
     /// When the person starts a download (the app is in front).
     func begin(name: String, title: String, subtitle: String) {

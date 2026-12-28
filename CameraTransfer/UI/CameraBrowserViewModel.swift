@@ -1138,9 +1138,21 @@ final class CameraBrowserViewModel: AutoTransferHost {
                 self.pausedForBackground = true
                 // The camera's own error goes to the log; the screen says what to do.
                 self.appendLog("Continuing the paused download failed: \(CameraError.userMessage(for: error, baseURL: nil))")
-                self.statusMessage = WirelessDownloadWording.pausedWake
+                self.cameraLostAfterPause()
             }
         }
+    }
+
+    /// The camera did not answer when the app came back to a paused download (iOS left its Wi-Fi while the app
+    /// was away). The screen used to go on saying "connected", with no way to continue but leaving the app and
+    /// coming back. Now the connection shows as lost, with Connect: connecting again lists the camera and the
+    /// paused download continues (`load`). The remaining files are still new on the camera.
+    func cameraLostAfterPause() {
+        pausedForBackground = true
+        stopBatteryRefresh()
+        client = nil
+        thumbnails.reset(client: nil)
+        connection = .failed(WirelessDownloadWording.pausedWake)
     }
 
     /// What a paused download still has to do: the files it was asked for that are on the camera and
@@ -1199,6 +1211,9 @@ final class CameraBrowserViewModel: AutoTransferHost {
             var session = await WirelessRun.run(
                 camera: camera, units: units, plan: plan, transfer: transfer, finishPendingFirst: hasPending,
                 download: { photo, destination in
+                    // The app may leave, be suspended (iOS drops the camera's Wi-Fi then) and be back in front
+                    // before the lost connection is reported: that still pauses (below), it is not a failure.
+                    let departures = BackgroundCompute.departuresSoFar
                     do {
                         try await client.download(photo, to: destination, progress: { [weak self] fraction in
                             Task { @MainActor in
@@ -1215,7 +1230,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
                         // iOS left the camera's Wi-Fi while the app was in the background: pause (the
                         // file stays new on the camera) instead of failing every remaining file.
                         if LeaveAppPolicy.pausesInsteadOfFailing(connectionLost: WirelessTransfer.isConnectionLoss(error),
-                                                                 appInBackground: BackgroundCompute.isBackground) {
+                                                                 appInBackground: BackgroundCompute.leftTheApp(since: departures)) {
                             self.pauseForBackground()
                             throw CancellationError()
                         }

@@ -67,6 +67,8 @@ final class BackgroundTaskBox {
         onExpire?()
     }
 
+    var isHeld: Bool { identifier != .invalid }
+
     func end() {
         guard identifier != .invalid else { return }
         GraceTime.end(identifier)
@@ -131,6 +133,11 @@ final class AutoTransferCoordinator {
     @ObservationIgnored private var stopAfterCurrent = false
     @ObservationIgnored private let store: LibraryStore
     @ObservationIgnored private let background = BackgroundTaskBox()
+    /// Held from leaving the app until the run has ended, camera clean-up included (`autoTransferFinish`: end the
+    /// camera's session, turn its Wi-Fi off, forget its network). The per-file time above is handed back as each
+    /// file ends, so the clean-up, and a leave during the wait between polls, used to run with no time at all:
+    /// iOS could suspend the app with the phone still joined to the camera's Wi-Fi.
+    @ObservationIgnored private let windDown = BackgroundTaskBox()
     @ObservationIgnored private let wireless: WirelessTransfer
     @ObservationIgnored private let deliveries: AppFileDeliveries
     /// This connection's results (one Import History entry per connection).
@@ -159,6 +166,9 @@ final class AutoTransferCoordinator {
         background.onExpire = { [weak self] in
             self?.pauseForBackground()
         }
+        windDown.onExpire = { [weak self] in
+            self?.pauseForBackground()
+        }
     }
 
     /// The state as the person sees it (`AutoTransferWording`).
@@ -175,6 +185,7 @@ final class AutoTransferCoordinator {
             if stopAfterCurrent || pausedForBackground {
                 stopAfterCurrent = false
                 restartTrigger = trigger
+                windDown.end()
             }
             return
         }
@@ -222,7 +233,12 @@ final class AutoTransferCoordinator {
     /// Called when the app goes to the background: finish the current file, then stop.
     func stopAfterCurrentFile() {
         stopAfterCurrent = true
+        // Begun here, inside didEnterBackground: a later hop could come after iOS suspended the app.
+        if isRunning { windDown.begin("CameraTransfer.\(camera.rawValue).autoTransferWindDown") }
     }
+
+    /// Background time held for the wind-down (tests).
+    var holdsWindDownTime: Bool { windDown.isHeld }
 
     /// iOS ends the background time: stop the file in flight cleanly now (it stays new on the camera,
     /// nothing is marked failed) instead of letting it fail after the app is suspended.
@@ -247,6 +263,7 @@ final class AutoTransferCoordinator {
             task = nil
             fileInFlight = false
             background.end()
+            windDown.end()
             if pausedForBackground { session?.pausedForBackground = true }
             recordSession()
             let again = restartTrigger

@@ -322,6 +322,13 @@ final class LibraryAnalysisModel {
         endBackgroundTime()
         reloadResults()
         LibraryAnalysisBackground.scheduleNext()
+        // Stopped by iOS just before the app was suspended, and the run only finished stopping once the app was
+        // back: the return (didBecomeActive) found it still running and did not resume it, so the screen said
+        // "It goes on when the app is open" while nothing ran. It goes on now.
+        if case .paused(let reason) = outcome, reason == .background || reason == .expired,
+           UIApplication.shared.applicationState == .active {
+            resumeIfPausedByIOS()
+        }
     }
 
     func reloadResults() {

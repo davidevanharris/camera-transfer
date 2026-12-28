@@ -145,10 +145,10 @@ final class ResultsSyncCoordinator {
     var isOn: Bool { enabled() }
 
     /// At launch: marks get their times from now on; when the switch is on, a first merge.
-    func start(observeApp: Bool = true) {
+    func start(observeApp: Bool = true, center: NotificationCenter = .default) {
         guard !started else { return }
         started = true
-        if observeApp { observeSystem() }
+        if observeApp { observeSystem(center) }
         if enabled() { turnedOn() }
     }
 
@@ -352,8 +352,7 @@ final class ResultsSyncCoordinator {
         }
     }
 
-    private func observeSystem() {
-        let center = NotificationCenter.default
+    private func observeSystem(_ center: NotificationCenter) {
         observers.append(center.addObserver(forName: CullDecisionStore.didChange, object: nil, queue: nil) { [weak self] _ in
             Task { @MainActor in self?.localChanged() }
         })
@@ -361,8 +360,11 @@ final class ResultsSyncCoordinator {
         observers.append(center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.appBecameActive() }
         })
+        // At once, inside the notification (the block runs on the main queue): the background time must be begun
+        // before didEnterBackground returns. After a hop to a later turn of the main actor iOS could suspend the
+        // app first, and the write never ran.
         observers.append(center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in self?.appEnteredBackground() }
+            MainActor.assumeIsolated { self?.appEnteredBackground() }
         })
         #endif
     }
