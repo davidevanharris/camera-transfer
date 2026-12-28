@@ -185,6 +185,23 @@ final class Review1228FixesTests: XCTestCase {
         withExtendedLifetime(closing) {}
     }
 
+    /// Undo of Forget All (`restore`) and Forget All (`clearAll`) queue their file work too: a store opened right
+    /// after sees what they did, never the file from before.
+    func testAStoreOpenedRightAfterRestoreOrClearAllSeesTheirResult() {
+        let date = Date(timeIntervalSince1970: 1_765_000_000)
+        let ids = (0..<30).map { CullContentID.file(filename: "R\($0).JPG", captureDate: date, size: Int64($0)) }
+        let store = CullDecisionStore(directory: directory)
+        store.set(.keep, for: ids)
+        let saved = store.snapshot()
+        store.clearAll()
+        XCTAssertEqual(CullDecisionStore(directory: directory).count, 0, "cleared, not the file from before")
+        store.restore(saved)
+        let reopened = CullDecisionStore(directory: directory)
+        XCTAssertEqual(reopened.count, 30, "put back")
+        XCTAssertEqual(reopened.decision(for: ids[29]), .keep)
+        withExtendedLifetime(store) {}
+    }
+
     // MARK: cull-stores-05: sessions, favorites and Best Photos days
 
     func testContinueReviewingFromANewerVersionIsNotWrittenOver() throws {
