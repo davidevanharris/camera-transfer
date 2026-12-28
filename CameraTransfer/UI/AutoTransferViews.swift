@@ -218,7 +218,7 @@ struct ManualJoinCard: View {
                 CopyableValueRow(title: "Network", value: ssid)
                 if let passphrase {
                     Divider()
-                    CopyableValueRow(title: "Password", value: passphrase)
+                    CopyableValueRow(title: "Password", value: passphrase, isSecret: true)
                 }
             }
             .padding(.horizontal, Spacing.m)

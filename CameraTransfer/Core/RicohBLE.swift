@@ -589,7 +589,8 @@ final class RicohBLE {
             if let passphraseData {
                 passphrase = RicohBLEDecoding.text(from: passphraseData)
                 if passphrase == nil {
-                    appendLog("Passphrase is not plain text (\(passphraseData.count) bytes, probably encrypted): \(RicohBLEDecoding.hex(passphraseData))")
+                    // Its bytes are the camera's Wi-Fi password, possibly only obfuscated: never in the log.
+                    appendLog("Passphrase is not plain text (\(passphraseData.count) bytes, probably encrypted).")
                 }
             }
             appendLog("Camera Wi-Fi: SSID \(ssid), passphrase \(passphrase == nil ? "unreadable" : "read")")

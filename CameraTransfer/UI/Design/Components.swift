@@ -549,6 +549,8 @@ struct CopyableValueRow: View {
     let value: String
     var monospaced = true
     var canCopy = true
+    /// A password: copied to this device only (no Universal Clipboard) and cleared after two minutes.
+    var isSecret = false
 
     @State private var copied = false
 
@@ -566,7 +568,11 @@ struct CopyableValueRow: View {
             Spacer(minLength: Spacing.s)
             if canCopy {
                 Button {
-                    UIPasteboard.general.string = value
+                    if isSecret {
+                        SecretPasteboard.copy(value)
+                    } else {
+                        UIPasteboard.general.string = value
+                    }
                     copied = true
                 } label: {
                     Image(systemName: copied ? "checkmark" : "doc.on.doc")
