@@ -101,10 +101,15 @@ extension PhotoEditorModel {
     }
 
     /// An image layer from picked data (copied into the edit store; the picked original is not changed).
-    func addImageLayer(data: Data, fileExtension: String) {
+    func addImageLayer(data: Data, fileExtension: String) async {
         do {
-            let name = try store.importLayerImage(data: data, fileExtension: fileExtension)
-            guard let image = CIImage(contentsOf: store.layerImageURL(name), options: [.applyOrientationProperty: true]) else {
+            // Written and read off the main thread: a large picture takes a while to write.
+            let store = self.store
+            let (name, read) = try await Task.detached(priority: .userInitiated) { () throws -> (String, CIImage?) in
+                let name = try store.importLayerImage(data: data, fileExtension: fileExtension)
+                return (name, CIImage(contentsOf: store.layerImageURL(name), options: [.applyOrientationProperty: true]))
+            }.value
+            guard let image = read else {
                 show("The picked image could not be read.", error: true)
                 return
             }
@@ -150,13 +155,13 @@ extension PhotoEditorModel {
             // Through PhotoKit, so the app's offline setting for iCloud originals applies.
             switch await PhotoEditOriginal.imageData(forAsset: id) {
             case .success(let picked):
-                addImageLayer(data: picked.0, fileExtension: picked.1)
+                await addImageLayer(data: picked.0, fileExtension: picked.1)
             case .failure(let reason):
                 show(reason.message, error: true)
             }
         } else if let data = try? await item.loadTransferable(type: Data.self) {
             let ext = item.supportedContentTypes.first?.preferredFilenameExtension ?? "heic"
-            addImageLayer(data: data, fileExtension: ext)
+            await addImageLayer(data: data, fileExtension: ext)
         } else {
             show("The picked image could not be loaded.", error: true)
         }

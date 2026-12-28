@@ -573,9 +573,10 @@ final class PhotoEditorModel {
         guard let image = orientedForAnalysis(includePerspective: false) else { return }
         isAnalysing = true
         defer { isAnalysing = false }
-        let context = service.context
+        let service = self.service
         let result = await Task.detached(priority: .userInitiated) { () -> (vertical: PhotoEditAutoGeometry.Result?, horizontal: PhotoEditAutoGeometry.Result?) in
-            guard let grey = PhotoEditAutoGeometry.grey(image, context: context) else { return (nil, nil) }
+            // The context is chosen when the work starts (the CPU one if the app has just left).
+            guard let grey = PhotoEditAutoGeometry.grey(image, context: service.context) else { return (nil, nil) }
             return PhotoEditAutoGeometry.perspective(grey: grey.values, width: grey.width, height: grey.height)
         }.value
         guard result.vertical != nil || result.horizontal != nil else {
@@ -922,17 +923,20 @@ final class PhotoEditorModel {
         options.includeCrop = !isCropping
         options.includeFinishing = !isCropping
         let overlayGroup = wantsMaskOverlay ? groupIndex : nil
+        let clipping = showClipping
         let service = self.service
         isRendering = true
         renderTask = Task { [weak self] in
-            let (bitmap, overlay) = await Task.detached(priority: .userInitiated) { () -> (PhotoEditBitmap?, CGImage?) in
+            let (bitmap, overlay, clip) = await Task.detached(priority: .userInitiated) { () -> (PhotoEditBitmap?, CGImage?, CGImage?) in
                 let source = PhotoEditRenderService.fit(base, longEdge: target)
                 let image = PhotoEditRenderer.render(document, source: source, options: options)
                 var overlay: CGImage?
                 if let overlayGroup, let mask = PhotoEditRenderer.maskOverlay(document, groupIndex: overlayGroup, source: source, options: options) {
                     overlay = service.bitmap(mask, measure: false)?.image
                 }
-                return (service.bitmap(image), overlay)
+                let bitmap = service.bitmap(image)
+                // The clipping overlay walks every pixel: built here, not on the main thread.
+                return (bitmap, overlay, clipping ? bitmap.flatMap { service.clippingOverlay($0) } : nil)
             }.value
             guard let self else { return }
             self.maskOverlay = overlay
@@ -942,7 +946,7 @@ final class PhotoEditorModel {
                 self.histogram = bitmap.histogram
                 self.lastBitmap = bitmap
                 self.renderGeneration += 1
-                self.updateClippingOverlay()
+                if self.showClipping == clipping { self.clippingOverlay = clip } else { self.updateClippingOverlay() }
                 if !interactive, self.originalGeometry != document.geometry || self.originalLongEdge != target {
                     self.renderOriginalPreview(geometry: document.geometry, target: target)
                 }

@@ -264,27 +264,32 @@ extension PhotoEditorModel {
         aiStatus[kind] = kind == .sky ? "Estimating the sky\u{2026}" : "Vision is looking for \(kind == .people ? "people" : "a subject")\u{2026}"
         let service = PhotoEditRenderService.shared
         Task { [weak self] in
-            let outcome = await Task.detached(priority: .userInitiated) { () -> PhotoEditAIMaskFinder.Outcome in
-                guard let cg = service.bitmap(source, measure: false)?.image else { return .unavailable("The photo could not be prepared for Vision.") }
+            // Found, rasterised and (for the sky) checked off the main thread; only the results are set on it.
+            let (outcome, seesSky) = await Task.detached(priority: .userInitiated) { () -> (PhotoEditAIMaskFinder.Outcome, Bool?) in
+                guard let cg = service.bitmap(source, measure: false)?.image else { return (.unavailable("The photo could not be prepared for Vision."), nil) }
+                let found: PhotoEditAIMaskFinder.Outcome
                 switch kind {
-                case .subject, .background: return PhotoEditAIMaskFinder.subject(in: cg)
-                case .people: return PhotoEditAIMaskFinder.people(in: cg)
+                case .subject, .background: found = PhotoEditAIMaskFinder.subject(in: cg)
+                case .people: found = PhotoEditAIMaskFinder.people(in: cg)
                 case .sky:
                     // Wait briefly for the subject so the sky estimate can leave it out.
                     let subject: CIImage?
                     if case .found(let s) = PhotoEditAIMaskFinder.subject(in: cg) { subject = s } else { subject = nil }
-                    return .found(PhotoEditAIMaskFinder.sky(in: source, subject: subject))
+                    found = .found(PhotoEditAIMaskFinder.sky(in: source, subject: subject))
                 }
+                guard case .found(let image) = found else { return (found, nil) }
+                let e = image.extent
+                // Kept as rendered pixels so later renders do not run Vision's buffers again.
+                let kept = service.materialize(PhotoEditRenderer.atOrigin(image).cropped(to: CGRect(origin: .zero, size: e.size))) ?? image
+                return (.found(kept), kind == .sky ? PhotoEditAIMaskFinder.classifiesSky(cg) : nil)
             }.value
             guard let self else { return }
             self.aiTasks.remove(kind)
             switch outcome {
             case .found(let image):
-                let e = image.extent
-                // Kept as rendered pixels so later renders do not run Vision's buffers again.
-                self.aiMasks[kind] = PhotoEditRenderService.shared.materialize(PhotoEditRenderer.atOrigin(image).cropped(to: CGRect(origin: .zero, size: e.size))) ?? image
+                self.aiMasks[kind] = image
                 self.aiStatus[kind] = kind == .sky ? "Estimated from brightness, colour and position. Check the edges." : "Found by Vision on this device."
-                if kind == .sky, let cg = service.bitmap(source, measure: false)?.image, PhotoEditAIMaskFinder.classifiesSky(cg) == false {
+                if kind == .sky, seesSky == false {
                     self.aiStatus[kind] = "Vision does not see sky in this photo; the estimate may have picked other bright areas."
                 }
             case .nothingFound:
