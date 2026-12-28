@@ -56,6 +56,8 @@ struct LanguageAnimalsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var code = ""
+    /// The "which words do you know" game is up (LangLevel.swift).
+    @State private var gameOnScreen = false
     @State private var section: LanguageSection = .today
     /// Saved ids of the words heard or turned over in the chosen language.
     @State private var learned: [String] = []
@@ -81,13 +83,18 @@ struct LanguageAnimalsView: View {
         let pack = LanguageLibrary.pack(code: code.isEmpty ? store.chosenLanguage : code, in: packs)
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Language Animals")
-                    .font(.largeTitle.bold())
-                    .foregroundStyle(.white)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
+                // The starting game has the screen to itself: no title or language list above it.
+                if !gameOnScreen {
+                    Text("Language Animals")
+                        .font(.largeTitle.bold())
+                        .foregroundStyle(.white)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                }
                 if let pack = pack {
-                    chooser(selected: pack, palette: palette)
+                    if !gameOnScreen {
+                        chooser(selected: pack, palette: palette)
+                    }
                     // "How much do you know?" (LangLevel.swift): asked once for each language, before anything else.
                     LangLevelGate(pack: pack) {
                     // Said plainly until speakers of the language have read the words (nothing once they have).
@@ -110,6 +117,7 @@ struct LanguageAnimalsView: View {
             .frame(maxWidth: 900)
             .frame(maxWidth: .infinity)
         }
+        .onPreferenceChange(LangLevelGameOnScreenKey.self) { gameOnScreen = $0 }
         .background(palette.sheet.ignoresSafeArea())
         .environment(\.palette, palette)
         .onAppear { load(pack) }
