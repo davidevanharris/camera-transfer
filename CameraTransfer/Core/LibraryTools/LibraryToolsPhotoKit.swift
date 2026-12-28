@@ -278,8 +278,10 @@ enum LTIndexer {
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
+                // Photos no longer accepts the saved token (it expired): the records are made again, and
+                // prints and subjects of unchanged pictures are kept (they took hours on a large library).
                 ImportLog.shared.append("Library tools: rebuilding the index (\(error.localizedDescription))")
-                store.reset()
+                store.rebuildKeepingAnalysis()
                 manifest = LTIndexStore.Manifest()
             }
         }
@@ -341,6 +343,7 @@ enum LTIndexer {
         manifest.cursor = nil
         manifest.updated = Date()
         store.saveManifest(manifest)
+        store.finishRebuild(months: manifest.months)
         // Catch up with changes made while the pass ran.
         if let data = manifest.token, let token = LTPhotoKit.unarchive(data) {
             return try incremental(since: token, store: store, manifest: manifest, control: control)
@@ -366,7 +369,8 @@ enum LTIndexer {
         touched.subtract(deleted)
         if !deleted.isEmpty || !touched.isEmpty {
             control.begin(updateTitle, purpose: "what changed in your library", total: touched.count)
-            let old = store.remove(deleted.union(touched), dropAnalysisOf: deleted, manifest: &manifest)
+            // Everything is read before the index changes: a Stop while reading leaves it as it was, so the
+            // next update still compares with the old records (removed first, a changed picture was missed).
             let ids = Array(touched)
             var fresh: [LTAsset] = []
             var index = 0
@@ -379,13 +383,13 @@ enum LTIndexer {
                 index += chunk.count
                 control.progress(updateTitle, done: index, total: ids.count)
             }
+            try control.check()
+            let old = store.remove(deleted.union(touched), dropAnalysisOf: deleted, manifest: &manifest)
             // A changed picture (edited, resized, re-dated) needs new prints and a new subject.
             let freshIDs = Set(fresh.map(\.id))
             var stale = touched.subtracting(freshIDs)
             for record in fresh {
-                if let previous = old[record.id],
-                   previous.width != record.width || previous.height != record.height || previous.edited != record.edited
-                    || LTShardKey.key(for: previous.created) != LTShardKey.key(for: record.created) {
+                if let previous = old[record.id], !previous.samePicture(as: record) {
                     stale.insert(record.id)
                 }
             }

@@ -258,6 +258,12 @@ struct LTHealthAccumulator {
     private(set) var scanned = 0
     /// The end of the previous month: neighbours for the first videos of the next one.
     private var tail: [LTAsset] = []
+    /// Unpaired RAWs and photos in the last seconds of the previous month: a shot taken at a month's
+    /// last second can have its JPEG in the next month. A RAW here is listed as RAW-only only once the
+    /// next month has been looked at.
+    private var carryRaws: [LTAsset] = []
+    private var carryOthers: [LTAsset] = []
+    static let pairTolerance: Int64 = 2
 
     init(now: Int64) {
         self.now = now
@@ -272,14 +278,27 @@ struct LTHealthAccumulator {
                 badDates.append(LTHealthItem(id: asset.id, assetIDs: [asset.id], detail: problem.label, created: asset.created))
             }
         }
-        let pairs = LTHealthRules.splitPairCandidates(sorted)
+        let pairs = LTHealthRules.splitPairCandidates(carryRaws + carryOthers + sorted, tolerance: Self.pairTolerance)
         splitCandidates.append(contentsOf: pairs)
         let paired = Set(pairs.map(\.raw.id))
-        for asset in sorted where asset.kind == .photo && asset.mainIsRAW && !paired.contains(asset.id)
-            && !LTHealthRules.isLikelyPhoneProRAW(asset) {
-            rawOnly.append(LTHealthItem(id: asset.id, assetIDs: [asset.id], detail: asset.rawName ?? asset.name ?? "RAW",
-                                        created: asset.created))
+        let used = Set(pairs.map(\.other.id))
+        let lastCreated = sorted.compactMap(\.created).max()
+        func nearEnd(_ asset: LTAsset) -> Bool {
+            guard let created = asset.created, let lastCreated else { return false }
+            return created >= lastCreated - Self.pairTolerance
         }
+        var nextRaws: [LTAsset] = []
+        let thisMonth = Set(sorted.map(\.id))
+        for asset in carryRaws + sorted where asset.kind == .photo && asset.mainIsRAW && !paired.contains(asset.id)
+            && !LTHealthRules.isLikelyPhoneProRAW(asset) {
+            if thisMonth.contains(asset.id) && nearEnd(asset) {
+                nextRaws.append(asset)
+            } else {
+                rawOnly.append(Self.rawItem(asset))
+            }
+        }
+        carryRaws = nextRaws
+        carryOthers = sorted.filter { $0.kind == .photo && !$0.mainIsRAW && $0.rawName == nil && !used.contains($0.id) && nearEnd($0) }
         let dated = sorted.filter { $0.created != nil }
         let tailIDs = Set(tail.map(\.id))
         let missing = LTHealthRules.videosMissingLocation(tail + dated, window: neighbourWindow).filter { !tailIDs.contains($0) }
@@ -295,9 +314,13 @@ struct LTHealthAccumulator {
 
     /// Final lists. `cameras`: camera model per asset where it was read (pairs whose cameras are both known
     /// and differ are dropped and their RAW counted as RAW-only).
+    private static func rawItem(_ asset: LTAsset) -> LTHealthItem {
+        LTHealthItem(id: asset.id, assetIDs: [asset.id], detail: asset.rawName ?? asset.name ?? "RAW", created: asset.created)
+    }
+
     func report(cameras: [String: String] = [:], onlyInApp: [LTHealthItem] = []) -> LTHealthReport {
         var split: [LTHealthItem] = []
-        var raws = rawOnly
+        var raws = rawOnly + carryRaws.map(Self.rawItem)
         for pair in splitCandidates {
             if LTHealthRules.isSplitPair(raw: pair.raw, other: pair.other, rawCamera: cameras[pair.raw.id],
                                          otherCamera: cameras[pair.other.id]) {

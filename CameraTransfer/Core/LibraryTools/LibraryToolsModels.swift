@@ -423,3 +423,11 @@ enum LTFormat {
         "\(Int((min(1, max(0, value)) * 100).rounded()))%"
     }
 }
+
+extension LTAsset {
+    /// The same picture for prints and subject results: same size, same edit state, same month.
+    func samePicture(as other: LTAsset) -> Bool {
+        width == other.width && height == other.height && edited == other.edited
+            && LTShardKey.key(for: created) == LTShardKey.key(for: other.created)
+    }
+}
