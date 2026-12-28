@@ -161,6 +161,9 @@ struct WildlifeNote: Codable, Hashable, Sendable {
     var species: String? = nil
     /// How many individuals the person counted; nil when not counted. Older files have none.
     var count: Int? = nil
+    /// The bursts the entry held when the person saved this note, kept together in later groupings (species
+    /// results that arrive later do not move them out). Older files have none.
+    var bursts: [String]? = nil
 
     /// The named species, trimmed; nil when empty.
     var namedSpecies: String? {
@@ -178,6 +181,7 @@ extension WildlifeNote {
         notes = (try? c.decodeIfPresent(String.self, forKey: .notes)) ?? ""
         species = try? c.decodeIfPresent(String.self, forKey: .species)
         count = WildlifeCount.clamped(try? c.decodeIfPresent(Int.self, forKey: .count))
+        bursts = try? c.decodeIfPresent([String].self, forKey: .bursts)
     }
 }
 
@@ -187,7 +191,10 @@ enum WildlifeLog {
     static func entries(_ bursts: [WildlifeBurst], notes: [String: WildlifeNote] = [:], gap: TimeInterval = 15 * 60) -> [WildlifeEntry] {
         var result: [WildlifeEntry] = []
         for burst in bursts.sorted(by: { $0.date < $1.date }) {
-            if let last = result.last, last.kind == burst.kind, let lastDate = last.bursts.last?.date,
+            // A burst the person's note covered stays in that note's entry.
+            if let last = result.last, notes[burst.id] == nil, notes[last.id]?.bursts?.contains(burst.id) == true {
+                result[result.count - 1].bursts.append(burst)
+            } else if let last = result.last, last.kind == burst.kind, let lastDate = last.bursts.last?.date,
                burst.date.timeIntervalSince(lastDate) <= gap, notes[burst.id] == nil,
                !differentAnimals(last.bursts.last?.taxon, burst.taxon) {
                 result[result.count - 1].bursts.append(burst)
@@ -203,6 +210,24 @@ enum WildlifeLog {
             if let kind = note.kind { entry.kind = kind }
             return entry
         }
+    }
+
+    /// The note, remembering the bursts the entry holds now (they stay together in later groupings).
+    static func covering(_ note: WildlifeNote, _ entry: WildlifeEntry) -> WildlifeNote {
+        var note = note
+        note.bursts = entry.bursts.map(\.id)
+        return note
+    }
+
+    /// The note with the typed notes and species name, or nil when they are what is saved already (nothing to
+    /// save). Used by Done and when the entry sheet is swiped away, so typing is never dropped.
+    static func typed(_ saved: WildlifeNote?, notes: String, species: String) -> WildlifeNote? {
+        var note = saved ?? WildlifeNote()
+        let name = species.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard note.notes != notes || (note.namedSpecies ?? "") != name else { return nil }
+        note.notes = notes
+        note.species = name.isEmpty ? nil : name
+        return note
     }
 
     /// Whether two results name different species or genera (unknown counts as the same).
@@ -365,16 +390,61 @@ final class WildlifeLogStore: @unchecked Sendable {
     func all() -> [String: WildlifeNote] {
         lock.lock()
         defer { lock.unlock() }
-        guard let data = try? Data(contentsOf: url) else { return [:] }
-        return (try? JSONDecoder().decode([String: WildlifeNote].self, from: data)) ?? [:]
+        return load().notes
     }
 
     func set(_ note: WildlifeNote?, for id: String) {
         lock.lock()
         defer { lock.unlock() }
-        var notes = (try? Data(contentsOf: url)).flatMap { try? JSONDecoder().decode([String: WildlifeNote].self, from: $0) } ?? [:]
+        let loaded = load()
+        if let unreadable = loaded.unreadable {
+            // Not readable at all: kept aside once so this save does not lose it. If an earlier unreadable file
+            // is already kept aside, nothing is written, so neither is lost.
+            let aside = url.deletingPathExtension().appendingPathExtension("unreadable.json")
+            // A file that exists but could not be read now (empty bytes here) is never written over.
+            guard !unreadable.isEmpty, !FileManager.default.fileExists(atPath: aside.path),
+                  (try? unreadable.write(to: aside, options: .atomic)) != nil else { return }
+        }
+        var notes = loaded.notes
         notes[id] = note
+        var objects = loaded.damaged
+        if let encoded = try? JSONEncoder().encode(notes),
+           let readable = (try? JSONSerialization.jsonObject(with: encoded)) as? [String: Any] {
+            objects.merge(readable) { _, new in new }
+        } else {
+            return
+        }
+        if note == nil { objects[id] = nil }
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        if let data = try? JSONEncoder().encode(notes) { try? data.write(to: url, options: .atomic) }
+        if let data = try? JSONSerialization.data(withJSONObject: objects) { try? data.write(to: url, options: .atomic) }
+    }
+
+    private struct Loaded {
+        var notes: [String: WildlifeNote] = [:]
+        /// Notes this build cannot read, written back as they are.
+        var damaged: [String: Any] = [:]
+        /// The file's bytes when it exists but is not a set of notes.
+        var unreadable: Data?
+    }
+
+    /// Note by note, so one this build can't read does not lose the others.
+    private func load() -> Loaded {
+        guard FileManager.default.fileExists(atPath: url.path) else { return Loaded() }
+        guard let data = try? Data(contentsOf: url) else { return Loaded(unreadable: Data()) }
+        guard !data.isEmpty else { return Loaded() }
+        guard let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {
+            return Loaded(unreadable: data)
+        }
+        var result = Loaded()
+        for (key, value) in object {
+            if JSONSerialization.isValidJSONObject(value),
+               let valueData = try? JSONSerialization.data(withJSONObject: value),
+               let note = try? JSONDecoder().decode(WildlifeNote.self, from: valueData) {
+                result.notes[key] = note
+            } else {
+                result.damaged[key] = value
+            }
+        }
+        return result
     }
 }
