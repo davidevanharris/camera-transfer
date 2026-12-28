@@ -136,6 +136,15 @@ struct CullFullScreenViewer: View {
             neighboursReady += 1
             memoryGeneration += 1
         }
+        // Leaving the app: the neighbours go the same way (the photos on screen stay), and come back only when
+        // the app is in front again, so nothing is decoded in the background.
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in
+            model.images.releaseNeighbours()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+            neighboursReady += 1
+            memoryGeneration += 1
+        }
         .task(id: loadKey) {
             loadingTooLong = false
             try? await Task.sleep(nanoseconds: 4_000_000_000)

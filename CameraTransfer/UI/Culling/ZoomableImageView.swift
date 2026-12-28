@@ -346,6 +346,7 @@ struct ZoomableImageView: UIViewRepresentable {
         /// A horizontal drag is scrubbing (see `onScrub`).
         private var scrubbing = false
         private var memoryWarning: NSObjectProtocol?
+        private var background: NSObjectProtocol?
         private var axis = CullSwipeAxis.undecided
         private var pastThreshold = false
         private var animator: UIViewPropertyAnimator?
@@ -370,10 +371,17 @@ struct ZoomableImageView: UIViewRepresentable {
                                                                    object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.releaseNeighbours() }
             }
+            // Leaving the app: the same (two neighbours can be 150 MB of decoded pixels, and iOS allows a
+            // suspended app far less). The review passes them again when the app is in front.
+            background = NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification,
+                                                                object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.releaseNeighbours() }
+            }
         }
 
         deinit {
             if let memoryWarning { NotificationCenter.default.removeObserver(memoryWarning) }
+            if let background { NotificationCenter.default.removeObserver(background) }
         }
 
         func releaseNeighbours() {

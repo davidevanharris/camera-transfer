@@ -139,6 +139,13 @@ struct CullQuickReviewView: View {
             model.images.releaseNeighbours()
             neighboursReady += 1
         }
+        // Leaving the app: the same, and the neighbours come back only when the app is in front again.
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in
+            model.images.releaseNeighbours()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+            neighboursReady += 1
+        }
         .fullScreenCover(isPresented: Binding(get: { fullScreenStart != nil }, set: { if !$0 { fullScreenStart = nil } })) {
             if let start = fullScreenStart, let burstID {
                 CullFullScreenViewer(model: model, burstID: burstID, start: start) { panes in
