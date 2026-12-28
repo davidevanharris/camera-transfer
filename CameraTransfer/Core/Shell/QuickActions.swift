@@ -99,6 +99,10 @@ final class ShellAppDelegate: NSObject, UIApplicationDelegate {
         BackgroundCompute.start()
         // "Review Bursts" on the import's Done notification (after the overnight reminder's handler is set).
         ImportReviewNotificationCenter.install()
+        // The Apple Watch link from launch, so a watch message that wakes the app in the background finds
+        // its handler (it was set only once a window's root view appeared). After launch returns: the
+        // session activates on its own queue and nothing else is made until a watch needs it.
+        Task { @MainActor in WatchLink.shared.start() }
         return true
     }
 

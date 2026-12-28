@@ -89,6 +89,11 @@ final class WatchSessionBridge: NSObject, WCSessionDelegate, @unchecked Sendable
         }
     }
 
+    /// Runs `done` once every send queued before it has been handed to the system.
+    func afterPendingSends(_ done: @escaping @Sendable () -> Void) {
+        queue.async(execute: done)
+    }
+
     // MARK: WCSessionDelegate
 
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
@@ -129,7 +134,10 @@ final class WatchLink {
     static let shared = WatchLink()
 
     private(set) var isRunning = false
-    private weak var app: AppModel?
+    /// The shared models (the importer), asked for only when needed: a watch that wakes the app in the
+    /// background is answered before any window exists, and a phone without a watch never makes them here.
+    private var services: (@MainActor () -> AppServices)?
+    private var seededHistory = false
     private var bridge: WatchSessionBridge?
     private var policy = WatchSendPolicy()
     private var lastBuilt: WatchStatus?
@@ -142,15 +150,17 @@ final class WatchLink {
 
     private init() {}
 
-    /// Starts once, at the app's root. Does nothing where there can be no watch.
-    func start(app: AppModel) {
+    /// Starts once, at launch (ShellAppDelegate), so a watch message that wakes the app in the background
+    /// finds the session's delegate set. Cheap: the session activates on its own queue, and the shared
+    /// models are made only when a paired watch with the app needs them. Does nothing where there can be
+    /// no watch.
+    func start(services: @escaping @MainActor () -> AppServices = { AppServices.shared }) {
         guard !isRunning else { return }
         guard !ImportLiveActivity.isRunningUnitTests, !SampleMode.isActive,
               UIDevice.current.userInterfaceIdiom == .phone else { return }
-        self.app = app
+        self.services = services
         startedAt = Date()
         inBackground = UIApplication.shared.applicationState == .background
-        for entry in app.importer.history { seenHistory[entry.id] = entry.endedAt }
         guard let bridge = WatchSessionBridge(
             onCommand: { request, reply in
                 Task { @MainActor in reply(await WatchLink.shared.perform(request)) }
@@ -160,11 +170,19 @@ final class WatchLink {
             }) else { return }
         self.bridge = bridge
         isRunning = true
-        tasks.append(Task { @MainActor [weak self] in
-            for await _ in NotificationCenter.default.notifications(named: UIApplication.didEnterBackgroundNotification) {
-                self?.setBackground(true)
+        // On the main queue and synchronously inside the notification: a Task hop here ran after iOS had
+        // already suspended the app, and the last snapshot never left. Held under background time until
+        // the session's queue has handed it over.
+        backgroundObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated {
+                WatchLink.sendLastSnapshot(tick: { WatchLink.shared.setBackground(true) },
+                                           flush: { done in
+                                               guard let bridge = WatchLink.shared.bridge else { return done() }
+                                               bridge.afterPendingSends { DispatchQueue.main.async { MainActor.assumeIsolated { done() } } }
+                                           })
             }
-        })
+        }
         tasks.append(Task { @MainActor [weak self] in
             for await _ in NotificationCenter.default.notifications(named: UIApplication.willEnterForegroundNotification) {
                 self?.setBackground(false)
@@ -181,6 +199,16 @@ final class WatchLink {
                 try? await Task.sleep(nanoseconds: WatchLink.tickInterval(usable: usable, running: running))
             }
         })
+    }
+
+    private var backgroundObserver: NSObjectProtocol?
+
+    /// The last snapshot as the app leaves the screen: background time first, the snapshot built and queued
+    /// at once (no hop), the time handed back once `flush` says the queue has sent it. Static, for tests.
+    static func sendLastSnapshot(tick: () -> Void, flush: (@escaping @MainActor () -> Void) -> Void) {
+        let grace = GraceTime.begin("Watch status") {}
+        tick()
+        flush { GraceTime.end(grace) }
     }
 
     /// Nanoseconds until the next snapshot.
@@ -204,19 +232,30 @@ final class WatchLink {
 
     // MARK: Building and sending
 
+    /// The importer, once a paired watch needs it; the history seen so far is noted the first time.
+    private func sharedImporter() -> ImporterModel? {
+        guard let services else { return nil }
+        let model = services().importer
+        if !seededHistory {
+            seededHistory = true
+            for entry in model.history { seenHistory[entry.id] = entry.endedAt }
+        }
+        return model
+    }
+
     private func tick(now: Date = Date()) {
-        guard let app, let bridge else { return }
+        guard let bridge else { return }
         let state = bridge.state
-        guard state.isUsable else { return }
+        guard state.isUsable, let importer = sharedImporter() else { return }
         let center = ActivityCenter.shared
         let items = center.activities
 
         var context = WatchSnapshotBuilder.Context()
         context.secondsLeft = { item in center.estimate(for: item)?.shownSeconds }
-        context.importFailures = app.importer.liveCounts?.failed ?? 0
-        let counts = app.importer.pillEndCounts
+        context.importFailures = importer.liveCounts?.failed ?? 0
+        let counts = importer.pillEndCounts
         context.endCounts = (counts.added, counts.left)
-        context.cardName = app.importer.pillEndCardName
+        context.cardName = importer.pillEndCardName
         context.batteries = WatchSnapshotBuilder.batteries(CameraModel.displayOrder.map {
             (name: $0.shortName, status: CameraBatteryStore.shared.status(for: $0, now: now))
         })
@@ -225,7 +264,7 @@ final class WatchLink {
         context.sequence = sequence
 
         // An import that ended leaves the activity list at once: its result comes from the history.
-        for entry in app.importer.history where entry.endedAt > startedAt {
+        for entry in importer.history where entry.endedAt > startedAt {
             if let seen = seenHistory[entry.id], seen >= entry.endedAt { continue }
             seenHistory[entry.id] = entry.endedAt
             if let result = WatchSnapshotBuilder.resultJob(for: entry) { retention.add(result, at: now) }
@@ -254,7 +293,7 @@ final class WatchLink {
         func reply(_ ok: Bool) -> WatchCommandReply {
             WatchCommandReply(id: request.id, ok: ok, message: WatchWording.reply(for: request.command, ok: ok))
         }
-        guard let app, request.isCurrent(at: now) else { return reply(false) }
+        guard services != nil, request.isCurrent(at: now) else { return reply(false) }
         if request.command == .pressShutter {
             let remote = DJIRemoteController.shared
             guard remote.isRemoteReady else { return reply(false) }
@@ -268,11 +307,12 @@ final class WatchLink {
         guard let control = WatchSnapshotBuilder.control(for: request.command),
               let item = ActivityCenter.shared.activities.first(where: { ActivityControls.isImportOwnedByImporter($0) }),
               request.jobID == nil || request.jobID == item.id,
-              ActivityControls.controls(for: item).contains(control) else { return reply(false) }
+              ActivityControls.controls(for: item).contains(control),
+              let importer = sharedImporter() else { return reply(false) }
         switch control {
-        case .pause: app.importer.pause()
-        case .resume: app.importer.resume()
-        case .endImport: app.importer.endImport()
+        case .pause: importer.pause()
+        case .resume: importer.resume()
+        case .endImport: importer.endImport()
         }
         tick()
         return reply(true)
@@ -286,7 +326,8 @@ final class WatchLink {
 final class WatchLink {
     static let shared = WatchLink()
     private init() {}
-    func start(app: AppModel) {}
+    func start(services: @escaping @MainActor () -> AppServices = { AppServices.shared }) {}
+    static func sendLastSnapshot(tick: () -> Void, flush: (@escaping @MainActor () -> Void) -> Void) { tick() }
 }
 
 #endif
@@ -296,7 +337,8 @@ struct WatchLinkModifier: ViewModifier {
     let app: AppModel
 
     func body(content: Content) -> some View {
-        content.task { WatchLink.shared.start(app: app) }
+        // Started at launch already (ShellAppDelegate); this only covers a launch path without it.
+        content.task { WatchLink.shared.start() }
     }
 }
 
