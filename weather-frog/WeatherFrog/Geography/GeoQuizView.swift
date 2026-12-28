@@ -65,7 +65,10 @@ enum GeoQuiz {
     /// round by a fixed amount for each item so the answer is not always first (the same order every time).
     static func choices(_ item: GeoQuizItem, band: GeoBand) -> [GeoQuizChoice] {
         let answerID: String? = { if case .choice(let id)? = item.answer { return id } else { return nil } }()
-        var shown = item.choices.filter { $0.shows(band) }
+        // One button per id: two choices with the same id in a file would confuse the list of buttons (SwiftUI
+        // needs each id once) and both would count as the answer.
+        var ids: Set<String> = []
+        var shown = item.choices.filter { $0.shows(band) && ids.insert($0.id).inserted }
         let limit = maxChoices(band)
         while shown.count > limit, let drop = shown.lastIndex(where: { $0.id != answerID }) {
             shown.remove(at: drop)
@@ -115,7 +118,10 @@ enum GeoQuiz {
         } else {
             others = country.map.regions.filter { $0.id != target.id }.map { ($0.id, $0.name) }
         }
-        var list = [(id: target.id, name: target.name)] + Array(others.prefix(band == .b1 ? 1 : 2))
+        // Each id once (SwiftUI needs that for the buttons), and never a second button for the target.
+        var ids: Set<String> = [target.id]
+        let distinct = others.filter { !$0.id.isEmpty && ids.insert($0.id).inserted }
+        var list = [(id: target.id, name: target.name)] + Array(distinct.prefix(band == .b1 ? 1 : 2))
         guard list.count > 1 else { return list }
         let turn = stableNumber(item.id) % list.count
         list = Array(list[turn...] + list[..<turn])
@@ -172,6 +178,7 @@ struct GeoQuizView: View {
     @EnvironmentObject private var store: GeoStore
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var items: [GeoQuizItem] = []
     @State private var loaded = false
@@ -197,8 +204,16 @@ struct GeoQuizView: View {
                     EmptyView()
                 } else if finished {
                     endCard
+                        .transition(stepTransition)
                 } else if let item {
-                    question(item)
+                    // Each question is its own view (the id), so the next one slides in fresh: nothing from the
+                    // last one (a dimmed answer, a zoomed map) carries over. The ZStack keeps the old and new
+                    // question on top of each other while they change, so the page does not jump.
+                    ZStack(alignment: .topLeading) {
+                        VStack(alignment: .leading, spacing: 18) { question(item) }
+                            .id("geo-quiz-\(index)")
+                            .transition(stepTransition)
+                    }
                 } else {
                     Text(GeoQuiz.emptyLine).font(.title3)
                     backButton
@@ -220,6 +235,21 @@ struct GeoQuizView: View {
             items = GeoQuiz.items(country, part: part, band: band)
             loaded = true
         }
+        // A light tap in the hand for a right answer; nothing for a wrong one (the glow shows the way instead).
+        .sensoryFeedback(.success, trigger: solved) { _, now in now }
+    }
+
+    // MARK: Motion
+
+    /// The next question comes in from the side; with Reduce Motion it simply fades.
+    private var stepTransition: AnyTransition {
+        reduceMotion ? AnyTransition.opacity : AnyTransition.asymmetric(insertion: AnyTransition.opacity.combined(with: .offset(x: 36)),
+                                              removal: .opacity)
+    }
+
+    /// Changes made inside this animate (the glow, the dimming, the "why" card); instant with Reduce Motion.
+    private func animate(_ change: () -> Void) {
+        withAnimation(reduceMotion ? nil : GeoMotion.pop, change)
     }
 
     // MARK: One question
@@ -243,6 +273,7 @@ struct GeoQuizView: View {
 
         if let note {
             Text(note).font(.body).foregroundStyle(.secondary)
+                .transition(.opacity)
         }
         if solved || helped, let why = item.why?.text(band), !why.isEmpty {
             HStack(alignment: .top, spacing: 10) {
@@ -252,6 +283,7 @@ struct GeoQuizView: View {
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color(hex: 0xFFF4C7).opacity(0.7), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .transition(reduceMotion ? AnyTransition.opacity : AnyTransition.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
             if band <= .b2 { GeoReadButton(id: "geo-why-\(item.id)", text: why) }
         }
         if solved {
@@ -259,6 +291,7 @@ struct GeoQuizView: View {
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 .frame(minHeight: 44)
+                .transition(.opacity)
         }
     }
 
@@ -331,6 +364,8 @@ struct GeoQuizView: View {
                 }
                 .buttonStyle(.plain)
                 .opacity(dimmed.contains(key) ? 0.45 : 1)
+                .modifier(GeoQuizNudge(shake: dimmed.contains(key) && !reduceMotion ? 1 : 0))
+                .scaleEffect(right && solved && !reduceMotion ? 1.06 : 1)
                 .accessibilityLabel(rain.isEmpty ? GeoQuiz.monthName(m)
                                     : "\(GeoQuiz.monthName(m)): \(GeoQuiz.rainText(rain[m - 1], units: model.units)) of rain")
                 .accessibilityHint(right && helped ? GeoQuiz.hereItIs : "")
@@ -357,6 +392,9 @@ struct GeoQuizView: View {
         }
         .buttonStyle(.plain)
         .opacity(dimmed.contains(key) ? 0.45 : 1)
+        // A wrong answer gives a small side-to-side "no"; the right one swells a little. Neither with Reduce Motion.
+        .modifier(GeoQuizNudge(shake: dimmed.contains(key) && !reduceMotion ? 1 : 0))
+        .scaleEffect(glowing && solved && !reduceMotion ? 1.03 : 1)
         .accessibilityHint(glowing && helped && !solved ? GeoQuiz.hereItIs : "")
     }
 
@@ -378,15 +416,19 @@ struct GeoQuizView: View {
                 advance()
                 return
             }
-            solved = true
-            note = nil
+            animate {
+                solved = true
+                note = nil
+            }
             cheer += 1
             if let why = item.why?.text(band), !why.isEmpty {
                 UIAccessibility.post(notification: .announcement, argument: why)
             }
         } else {
-            dimmed.insert(key)
-            helped = true
+            animate {
+                dimmed.insert(key)
+                helped = true
+            }
             let why = item.why?.text(band) ?? ""
             UIAccessibility.post(notification: .announcement, argument: ([note, GeoQuiz.hereItIs, why].compactMap { $0 }).joined(separator: " "))
         }
@@ -394,14 +436,19 @@ struct GeoQuizView: View {
 
     private func advance() {
         if let why = item?.why?.text(band), !why.isEmpty, !met.contains(why) { met.append(why) }
-        solved = false
-        helped = false
-        dimmed = []
-        note = nil
-        if index + 1 < items.count {
-            index += 1
-        } else {
-            finished = true
+        let last = index + 1 >= items.count
+        withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : GeoMotion.page) {
+            solved = false
+            helped = false
+            dimmed = []
+            note = nil
+            if last {
+                finished = true
+            } else {
+                index += 1
+            }
+        }
+        if last {
             cheer = GeoReward.nextCheer(after: cheer, playing: .together)
             store.markSeen(part, in: country.iso2, need: country.stamp?.need ?? 5)
         }
@@ -432,5 +479,20 @@ struct GeoQuizView: View {
         .buttonStyle(.borderedProminent)
         .controlSize(.large)
         .frame(minHeight: 44)
+    }
+}
+
+/// A short side-to-side shake as `shake` goes from 0 to 1 (a wrong answer). It plays once; at 0 and at 1 the view
+/// is where it belongs, so it never stays off to one side.
+private struct GeoQuizNudge: GeometryEffect {
+    var shake: CGFloat
+    var animatableData: CGFloat {
+        get { shake }
+        set { shake = newValue }
+    }
+
+    func effectValue(size: CGSize) -> ProjectionTransform {
+        let x = 7 * sin(shake * .pi * 4)
+        return ProjectionTransform(CGAffineTransform(translationX: x.isFinite ? x : 0, y: 0))
     }
 }

@@ -1029,7 +1029,8 @@ enum GeoQuizAnswer: Decodable, Equatable {
     init(from decoder: Decoder) throws {
         let c = try decoder.singleValueContainer()
         if let month = try? c.decode(Int.self) { self = .month(month); return }
-        if let number = try? c.decode(Double.self), number.isFinite, number == number.rounded() {
+        // In range before Int(): Int(1e20) would stop the app. No month is outside 1...12 anyway.
+        if let number = try? c.decode(Double.self), number.isFinite, number == number.rounded(), abs(number) < 1e9 {
             self = .month(Int(number)); return
         }
         self = .choice(try c.decode(String.self))

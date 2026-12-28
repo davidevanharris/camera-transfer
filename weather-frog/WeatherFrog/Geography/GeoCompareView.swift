@@ -28,6 +28,8 @@ enum GeoCompareMath {
 
     /// The nearest of the eight compass words.
     static func direction(_ degrees: Double) -> String {
+        // Int() of a value that is not a number stops the app, so a broken place reads as "north".
+        guard degrees.isFinite else { return compassWords8[0] }
         let i = Int(((degrees.truncatingRemainder(dividingBy: 360) + 360) / 45).rounded()) % 8
         return compassWords8[i]
     }
@@ -306,7 +308,7 @@ struct GeoCompareView: View {
                 let deg = GeoCompareMath.bearing(lat1: place.latitude, lon1: place.longitude, lat2: target.lat, lon2: target.lon)
                 Text("\(target.name) is \(GeoCompareMath.distanceWords(km: km, units: model.units)) \(GeoCompareMath.direction(deg)) of you.")
                     .font(.headline)
-                if band >= .b4 {
+                if band >= .b4, deg.isFinite {
                     Text("Bearing \(Int(deg.rounded()))°, measured on the globe.").font(.subheadline)
                 }
                 worldLine(from: (place.longitude, place.latitude), to: (target.lon, target.lat))

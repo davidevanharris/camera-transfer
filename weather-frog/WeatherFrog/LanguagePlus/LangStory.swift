@@ -637,7 +637,9 @@ final class LangStoryReader: ObservableObject {
 final class LangStoryNarrator: NSObject, AVSpeechSynthesizerDelegate {
     private let synthesizer = AVSpeechSynthesizer()
     private var starts: [Int] = []
-    private var current: ObjectIdentifier?
+    /// The utterance being read, held (not only its address): a late "cancelled" for the page before can then
+    /// never be taken for the new page's end when the new utterance is made at the same address.
+    private var current: AVSpeechUtterance?
     private var onWord: ((Int) -> Void)?
     private var onEnd: (() -> Void)?
 
@@ -667,7 +669,7 @@ final class LangStoryNarrator: NSObject, AVSpeechSynthesizerDelegate {
         self.starts = starts
         self.onWord = onWord
         self.onEnd = onEnd
-        current = ObjectIdentifier(utterance)
+        current = utterance
         synthesizer.speak(utterance)
     }
 
@@ -680,9 +682,9 @@ final class LangStoryNarrator: NSObject, AVSpeechSynthesizerDelegate {
         ended?()
     }
 
-    private func finished(_ id: ObjectIdentifier) {
+    private func finished(_ utterance: AVSpeechUtterance) {
         DispatchQueue.main.async { [weak self] in
-            guard let self = self, self.current == id else { return }
+            guard let self = self, let current = self.current, current === utterance else { return }
             self.current = nil
             self.onWord = nil
             let ended = self.onEnd
@@ -693,21 +695,20 @@ final class LangStoryNarrator: NSObject, AVSpeechSynthesizerDelegate {
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, willSpeakRangeOfSpeechString characterRange: NSRange,
                            utterance: AVSpeechUtterance) {
-        let id = ObjectIdentifier(utterance)
         let location = characterRange.location
         DispatchQueue.main.async { [weak self] in
-            guard let self = self, self.current == id else { return }
+            guard let self = self, let current = self.current, current === utterance else { return }
             let index = LangStory.tokenIndex(starts: self.starts, at: location)
             if index >= 0 { self.onWord?(index) }
         }
     }
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        finished(ObjectIdentifier(utterance))
+        finished(utterance)
     }
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-        finished(ObjectIdentifier(utterance))
+        finished(utterance)
     }
 }
 

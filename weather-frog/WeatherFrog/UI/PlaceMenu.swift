@@ -117,6 +117,8 @@ struct ShareForecastSettings: View {
     @Environment(AppModel.self) private var model
     @State private var askingToShare = false
     @State private var sharing = false
+    /// The grown-up answered right: share once the check has closed.
+    @State private var passed = false
 
     private var ready: Bool { model.selectedPlace != nil && model.selectedWeather != nil }
 
@@ -127,10 +129,16 @@ struct ShareForecastSettings: View {
             }
             .disabled(!ready)
             .accessibilityHint("Asks a grown-up first")
-            .sheet(isPresented: $askingToShare) {
+            // The share sheet opens once the check has fully closed (`onDismiss`), not after a guessed delay: a
+            // sheet asked for while another is still closing never appears, and the button then did nothing.
+            .sheet(isPresented: $askingToShare, onDismiss: {
+                if passed {
+                    passed = false
+                    sharing = true
+                }
+            }) {
                 GrownUpGateView(url: nil, explanation: ForecastShare.gateExplanation, action: ForecastShare.gateAction) {
-                    // After the check has closed.
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { sharing = true }
+                    passed = true
                 }
             }
             .sheet(isPresented: $sharing) {

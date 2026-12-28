@@ -70,7 +70,9 @@ final class SpeechCoach: NSObject, ObservableObject {
     static let slowRate: Float = 0.3
 
     private let synthesizer = AVSpeechSynthesizer()
-    private var currentUtterance: ObjectIdentifier?
+    /// The utterance being said, held (not just its address) so a new utterance made at the same address
+    /// can never be mistaken for it when the old one's "finished" or "cancelled" arrives late.
+    private var currentUtterance: AVSpeechUtterance?
     private var playRecordingAfterSpeech = false
     private var player: AVAudioPlayer?
     private var capture = AudioCapture()
@@ -274,11 +276,31 @@ final class SpeechCoach: NSObject, ObservableObject {
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = voice
         utterance.rate = slow ? Self.slowRate : Self.normalRate
-        currentUtterance = ObjectIdentifier(utterance)
+        currentUtterance = utterance
         playRecordingAfterSpeech = thenPlayRecording
         isSpeaking = true
         synthesizer.speak(utterance)
+        watchSpeech(utterance, waited: 0, limit: 20 + Double(text.count) * 0.6)
         return true
+    }
+
+    /// The system voice now and then never says that it has finished (an interruption, a voice that failed to
+    /// load). Then `isSpeaking` would stay true for ever and keep the animals' calls quiet: once the voice has
+    /// gone quiet, or after a generous limit, the utterance is treated as finished.
+    private func watchSpeech(_ utterance: AVSpeechUtterance, waited: Double, limit: Double) {
+        let step = waited == 0 ? 4.0 : 1.5
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(step * 1_000_000_000))
+            guard let self = self, self.currentUtterance === utterance else { return }
+            let total = waited + step
+            if self.synthesizer.isSpeaking && total < limit {
+                self.watchSpeech(utterance, waited: total, limit: limit)
+                return
+            }
+            let stuck = self.synthesizer.isSpeaking
+            if stuck { self.synthesizer.stopSpeaking(at: .immediate) }
+            self.speechEnded(utterance, cancelled: stuck)
+        }
     }
 
     // MARK: Hear myself
@@ -371,6 +393,13 @@ final class SpeechCoach: NSObject, ObservableObject {
         stopRequested = false
         let started = Date()
         while generation == mine, !stopRequested {
+            // A cancelled task's sleep returns at once: without this the loop would spin on the main thread.
+            if Task.isCancelled {
+                cancelListening()
+                task?.cancel()
+                state = restingState()
+                return
+            }
             try? await Task.sleep(nanoseconds: 50_000_000)
             let elapsed = Date().timeIntervalSince(started)
             let now = capture.snapshot()
@@ -388,7 +417,7 @@ final class SpeechCoach: NSObject, ObservableObject {
         useSession(recording: false)
         if task != nil {
             let waitStarted = Date()
-            while generation == mine, !heardBox.isFinished, Date().timeIntervalSince(waitStarted) < 3 {
+            while generation == mine, !heardBox.isFinished, !Task.isCancelled, Date().timeIntervalSince(waitStarted) < 3 {
                 try? await Task.sleep(nanoseconds: 50_000_000)
             }
         }
@@ -526,7 +555,7 @@ final class SpeechCoach: NSObject, ObservableObject {
         let box = SampleBox()
         Self.startWriting(writer, utterance, box)
         let started = Date()
-        while !box.isFinished, Date().timeIntervalSince(started) < 2.5 {
+        while !box.isFinished, !Task.isCancelled, Date().timeIntervalSince(started) < 2.5 {
             try? await Task.sleep(nanoseconds: 50_000_000)
         }
         let finished = box.isFinished
@@ -584,17 +613,18 @@ final class SpeechCoach: NSObject, ObservableObject {
 
 extension SpeechCoach: AVSpeechSynthesizerDelegate {
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        let finished = ObjectIdentifier(utterance)
+        // The utterance itself is carried over (not its address), so it stays alive until compared.
+        let finished = utterance
         Task { @MainActor [weak self] in self?.speechEnded(finished, cancelled: false) }
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-        let finished = ObjectIdentifier(utterance)
+        let finished = utterance
         Task { @MainActor [weak self] in self?.speechEnded(finished, cancelled: true) }
     }
 
-    private func speechEnded(_ utterance: ObjectIdentifier, cancelled: Bool) {
-        guard utterance == currentUtterance else { return }   // An older utterance that was cut off.
+    private func speechEnded(_ utterance: AVSpeechUtterance, cancelled: Bool) {
+        guard let current = currentUtterance, current === utterance else { return }   // An older utterance that was cut off.
         currentUtterance = nil
         isSpeaking = false
         let playMine = playRecordingAfterSpeech && !cancelled
@@ -715,7 +745,11 @@ private final class AudioCapture: @unchecked Sendable {
         let engine = AVAudioEngine()
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
-        guard format.sampleRate > 0, format.channelCount > 0 else { throw CaptureError.noMicrophone }
+        // During a phone call, with no microphone, or with the session not yet switched to recording, the
+        // hardware side reads 0 Hz or 0 channels; a tap installed then ends the app (an Objective-C exception).
+        let hardware = input.inputFormat(forBus: 0)
+        guard format.sampleRate > 0, format.channelCount > 0,
+              hardware.sampleRate > 0, hardware.channelCount > 0 else { throw CaptureError.noMicrophone }
         let limit = Int(format.sampleRate * maxSeconds)
         lock.lock()
         samples = []
@@ -727,9 +761,11 @@ private final class AudioCapture: @unchecked Sendable {
         self.engine = engine
         lock.unlock()
 
-        input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
+        // No format is passed: the tap then uses the bus's own format, and can never fail the
+        // "format.sampleRate == hwFormat.sampleRate" check that ends the app when the route changes in between.
+        input.installTap(onBus: 0, bufferSize: 1024, format: nil) { [weak self] buffer, _ in
             request?.append(buffer)
-            self?.take(AudioCapture.monoSamples(buffer), limit: limit)
+            self?.take(AudioCapture.monoSamples(buffer), rate: buffer.format.sampleRate, limit: limit)
         }
         engine.prepare()
         do {
@@ -743,12 +779,14 @@ private final class AudioCapture: @unchecked Sendable {
         }
     }
 
-    private func take(_ more: [Float], limit: Int) {
+    private func take(_ more: [Float], rate: Double, limit: Int) {
         guard !more.isEmpty else { return }
         var sum: Float = 0
         for sample in more { sum += sample * sample }
         let loudness = (sum / Float(more.count)).squareRoot()
         lock.lock(); defer { lock.unlock() }
+        // The recording is played back at the rate the buffers really came in at.
+        if samples.isEmpty, rate > 0 { sampleRate = rate }
         if samples.count < limit { samples.append(contentsOf: more.prefix(limit - samples.count)) }
         level = loudness
         if loudness >= AudioCapture.voiceLevel {

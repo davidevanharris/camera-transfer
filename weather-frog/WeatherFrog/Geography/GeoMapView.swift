@@ -275,24 +275,35 @@ struct GeoMapView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let vp = liveViewport(geo.size)
-            ZStack(alignment: .topTrailing) {
-                Canvas { context, _ in draw(in: &context, vp) }
-                    .accessibilityHidden(true)
-                markerLayer(vp)
-                if interactive { accessibilityLayer(vp) }
-                if interactive { zoomButtons(geo.size) }
+            // Zoom and pan go through GeoAnimating, so "+", "-", "Whole country" and a new focus glide on the Canvas
+            // too (a Canvas does not animate by itself), in step with the markers drawn over it.
+            GeoAnimating(AnimatablePair(zoom * pinch, AnimatablePair(pan.width + drag.width, pan.height + drag.height))) { value in
+                let vp = GeoMapViewport(size: geo.size, box: box, zoom: value.first,
+                                        pan: CGSize(width: value.second.first, height: value.second.second)).clamped()
+                ZStack(alignment: .topTrailing) {
+                    Canvas { context, _ in draw(in: &context, vp) }
+                        .accessibilityHidden(true)
+                    highlightPulse(vp)
+                    markerLayer(vp)
+                    if interactive { accessibilityLayer(vp) }
+                    if interactive { zoomButtons(geo.size) }
+                }
             }
             .contentShape(Rectangle())
             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             .gesture(SpatialTapGesture().onEnded { value in
-                onTap?(hit(at: value.location, vp))
+                onTap?(hit(at: value.location, liveViewport(geo.size)))
             }, including: interactive ? .all : .subviews)
             .simultaneousGesture(pinchZoom(geo.size), including: interactive ? .all : .subviews)
             // Dragging pans only when zoomed in; at 1x the map cannot move, so a drag scrolls the screen instead.
             .gesture(panDrag(geo.size), including: interactive && zoom > 1.001 ? .all : .subviews)
             .onAppear { applyFocus(geo.size, animated: false) }
             .onChange(of: focus) { _, _ in applyFocus(geo.size, animated: true) }
+            // The first layout pass can report a zero size, when onAppear cannot fit the focus yet; fit it once the
+            // real size is known.
+            .onChange(of: geo.size) { old, new in
+                if old.width <= 0 { applyFocus(new, animated: false) }
+            }
         }
         .aspectRatio(aspect, contentMode: .fit)
         .accessibilityElement(children: .contain)
@@ -597,6 +608,36 @@ struct GeoMapView: View {
 
     // MARK: Overlays
 
+    /// Where the highlighted thing is on screen, for the one-off pulse.
+    private func highlightPoint(_ vp: GeoMapViewport) -> CGPoint? {
+        guard let highlight else { return nil }
+        switch highlight {
+        case .region(let id):
+            return country.map.regions.first(where: { $0.id == id }).map { screen($0.labelAt, vp) }
+        case .place(let id):
+            return country.map.places.first(where: { $0.id == id }).map { screen($0.at, vp) }
+        case .line(let id):
+            guard let line = country.map.lines.first(where: { $0.id == id }),
+                  let mid = line.points.dropFirst(line.points.count / 2).first else { return nil }
+            return screen(mid, vp)
+        }
+    }
+
+    /// A soft ring that grows and fades once each time the highlight changes ("Here it is", a right answer).
+    /// It never repeats and never takes a tap; with Reduce Motion it is not drawn.
+    @ViewBuilder
+    private func highlightPulse(_ vp: GeoMapViewport) -> some View {
+        if let highlight, let point = highlightPoint(vp), point.x.isFinite, point.y.isFinite {
+            ZStack {
+                GeoBurst(color: GeoMapSupport.lit, lineWidth: 5)
+                    .frame(width: 84, height: 84)
+                    .position(point)
+            }
+            .id("pulse-\(String(describing: highlight))")
+            .allowsHitTesting(false)
+        }
+    }
+
     private func markerLayer(_ vp: GeoMapViewport) -> some View {
         ZStack {
             ForEach(markers) { marker in
@@ -659,15 +700,19 @@ struct GeoMapMarkerBadge: View {
     var body: some View {
         VStack(spacing: 0) {
             if marker.pic == "ring" {
+                // The repeating animation is scoped to the scale alone (not started with withAnimation), so it can
+                // never catch the marker's position too and make the ring drift across the map.
                 Circle()
                     .stroke(GeoMapSupport.lit, lineWidth: 4)
                     .background(Circle().fill(GeoMapSupport.lit.opacity(0.3)))
                     .frame(width: 46, height: 46)
                     .scaleEffect(reduceMotion ? 1 : (pulsing ? 1.25 : 0.9))
+                    .animation(reduceMotion ? nil : Animation.easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: pulsing)
                     .onAppear {
                         guard !reduceMotion else { return }
-                        withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { pulsing = true }
+                        pulsing = true
                     }
+                    .onDisappear { pulsing = false }
             } else if let a = GeoMapSupport.animal(in: marker.pic), let image = SpriteStore.image(id: a.id, cell: a.cell) {
                 Image(uiImage: image)
                     .resizable()
@@ -742,40 +787,60 @@ struct GeoWorldMapView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let vp = viewport(geo.size)
-            ZStack {
-                Canvas { context, _ in draw(in: &context, vp) }
-                    .accessibilityHidden(true)
-                ForEach(world.continents, id: \.id) { c in
-                    Color.clear
-                        .frame(width: 60, height: 44)
-                        .position(screen(c.labelAt, vp))
-                        .accessibilityElement()
-                        .accessibilityLabel(c.name)
-                        .accessibilityAddTraits(lit == c.id ? [.isButton, .isSelected] : .isButton)
-                        .accessibilityAction { onTap?(c.id) }
-                }
-                if let home {
-                    GeoMapMarkerBadge(marker: GeoMapMarker(id: "home", at: home, label: "You are here", pic: nil))
-                        .position(screen(home, vp))
-                        .allowsHitTesting(false)
-                }
-                if let marker {
-                    GeoMapMarkerBadge(marker: GeoMapMarker(id: "spot", at: marker, label: "", pic: "ring"))
-                        .position(screen(marker, vp))
-                        .allowsHitTesting(false)
-                }
+            // "Closer" and "Whole world" glide: the zoom and pan go through GeoAnimating so the Canvas moves with
+            // the ring and the pin instead of jumping while they slide.
+            let target = viewport(geo.size)
+            GeoAnimating(AnimatablePair(target.zoom, AnimatablePair(target.pan.width, target.pan.height))) { value in
+                let vp = GeoMapViewport(size: geo.size, box: box, zoom: value.first,
+                                        pan: CGSize(width: value.second.first, height: value.second.second), pad: 4).clamped()
+                layers(vp)
             }
-            .contentShape(Rectangle())
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .gesture(SpatialTapGesture().onEnded { value in
-                if let id = hit(value.location, vp) { onTap?(id) }
-            }, including: onTap == nil ? .subviews : .all)
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.6), value: focus)
         }
         .aspectRatio(max(1, box.width / max(box.height, 1)), contentMode: .fit)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Map of the world")
+    }
+
+    private func layers(_ vp: GeoMapViewport) -> some View {
+        ZStack {
+            Canvas { context, _ in draw(in: &context, vp) }
+                .accessibilityHidden(true)
+            if let lit, let c = world.continents.first(where: { $0.id == lit }) {
+                // A one-off glow where the lit continent is (never repeating, nothing with Reduce Motion).
+                ZStack {
+                    GeoBurst(color: GeoMapSupport.lit, lineWidth: 5)
+                        .frame(width: 90, height: 90)
+                        .position(screen(c.labelAt, vp))
+                }
+                .id("lit-\(c.id)")
+                .allowsHitTesting(false)
+            }
+            ForEach(world.continents, id: \.id) { c in
+                Color.clear
+                    .frame(width: 60, height: 44)
+                    .position(screen(c.labelAt, vp))
+                    .accessibilityElement()
+                    .accessibilityLabel(c.name)
+                    .accessibilityAddTraits(lit == c.id ? [.isButton, .isSelected] : .isButton)
+                    .accessibilityAction { onTap?(c.id) }
+            }
+            if let home {
+                GeoMapMarkerBadge(marker: GeoMapMarker(id: "home", at: home, label: "You are here", pic: nil))
+                    .position(screen(home, vp))
+                    .allowsHitTesting(false)
+            }
+            if let marker {
+                GeoMapMarkerBadge(marker: GeoMapMarker(id: "spot", at: marker, label: "", pic: "ring"))
+                    .position(screen(marker, vp))
+                    .allowsHitTesting(false)
+            }
+        }
+        .contentShape(Rectangle())
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .gesture(SpatialTapGesture().onEnded { value in
+            if let id = hit(value.location, vp) { onTap?(id) }
+        }, including: onTap == nil ? .subviews : .all)
     }
 
     private func viewport(_ size: CGSize) -> GeoMapViewport {

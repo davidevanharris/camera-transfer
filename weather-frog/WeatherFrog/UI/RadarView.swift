@@ -203,13 +203,20 @@ struct RadarView: View {
 
     /// Changes when the layer, the units or the part of the world on screen changes.
     private var fieldKey: String {
-        guard layer != .rain, let rect = visible else { return "none" }
+        guard layer != .rain, let rect = visible, Self.usable(rect) else { return "none" }
         let step = max(rect.size.width / 12, 1)
         return "\(layer.rawValue)-\(model.units.rawValue)-\(retry)-\(Int(rect.origin.x / step))-\(Int(rect.origin.y / step))-\(Int(rect.size.width / step * 4))-\(Int(log2(max(rect.size.width, 1)) * 4))"
     }
 
+    /// A part of the map that has been laid out: a null rect (infinite origin) or one with no size would turn into
+    /// a crash in `Int(...)` above, or into points that mean nothing.
+    nonisolated static func usable(_ rect: MKMapRect) -> Bool {
+        !rect.isNull && rect.origin.x.isFinite && rect.origin.y.isFinite
+            && rect.size.width.isFinite && rect.size.height.isFinite && rect.size.width > 0 && rect.size.height > 0
+    }
+
     private func loadField() async {
-        guard layer != .rain, let rect = visible else { return }
+        guard layer != .rain, let rect = visible, Self.usable(rect) else { return }
         let wanted = layer
         // Wait until the map has stopped moving.
         try? await Task.sleep(nanoseconds: 600_000_000)
@@ -223,7 +230,7 @@ struct RadarView: View {
                 let x = rect.minX + rect.size.width * Double(column) / Double(MapField.columns - 1)
                 let y = rect.minY + rect.size.height * Double(row) / Double(MapField.rows - 1)
                 let coordinate = MKMapPoint(x: x, y: y).coordinate
-                points.append((coordinate.latitude, coordinate.longitude))
+                points.append(MapField.servicePoint(latitude: coordinate.latitude, longitude: coordinate.longitude))
             }
         }
         do {

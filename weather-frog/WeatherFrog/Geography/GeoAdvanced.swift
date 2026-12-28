@@ -935,6 +935,7 @@ struct GeoAdvancedSections: View {
     @StateObject private var advStore = GeoAdvStore()
     @Environment(AppModel.self) private var model
     @Environment(\.palette) private var palette
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var openKey: String?
     @State private var tool: GeoAdvToolID?
 
@@ -1043,13 +1044,15 @@ struct GeoAdvancedSections: View {
         let isOpen = openKey == key
         return VStack(alignment: .leading, spacing: 10) {
             Button {
-                openKey = isOpen ? nil : key
+                // The section opens and closes smoothly (at once with Reduce Motion); the chevron turns with it.
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) { openKey = isOpen ? nil : key }
             } label: {
                 HStack {
                     Text(title).font(.headline).multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 8)
-                    Image(systemName: isOpen ? "chevron.up" : "chevron.down").font(.footnote.weight(.bold))
+                    Image(systemName: "chevron.down").font(.footnote.weight(.bold))
+                        .rotationEffect(.degrees(isOpen ? 180 : 0))
                 }
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
@@ -1057,7 +1060,10 @@ struct GeoAdvancedSections: View {
             .buttonStyle(.plain)
             .accessibilityAddTraits(.isHeader)
             .accessibilityValue(isOpen ? "Open" : "Closed")
-            if isOpen { content() }
+            if isOpen {
+                VStack(alignment: .leading, spacing: 10) { content() }
+                    .transition(.opacity)
+            }
         }
         .padding(12)
         .background(palette.card.opacity(0.85), in: RoundedRectangle(cornerRadius: 18, style: .continuous))

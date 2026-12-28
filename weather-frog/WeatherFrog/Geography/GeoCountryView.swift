@@ -165,13 +165,32 @@ struct GeoCountryView: View {
         .onChange(of: store.stamps) { _, stamps in
             let has = store.hasStamp(country.iso2)
             if hadStamp == false, has {
-                // Inside an animation, so the stamp's scale-in transition actually plays (a fade with Reduce Motion).
-                withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.5)) { stampDay = stamps[country.iso2] ?? "" }
+                // Inside an animation, so the card fades in; the stamp itself lands with its own spring.
+                withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .easeOut(duration: 0.25)) {
+                    stampDay = stamps[country.iso2.lowercased()] ?? ""
+                }
             }
             hadStamp = has
         }
         .overlay {
-            if let day = stampDay { stampMoment(day) }
+            if let day = stampDay {
+                stampMoment(day)
+                    // On the card itself: a transition on a view inside it would not play, because only the
+                    // outermost view that comes and goes is transitioned.
+                    .transition(.opacity)
+            }
+        }
+        .sensoryFeedback(.success, trigger: stampDay) { old, new in old == nil && new != nil }
+    }
+
+    private var pageMotion: Animation? { GeoMotion.animation(GeoMotion.page, reduceMotion: reduceMotion) }
+
+    /// Shows part `next` (b1 and b2) and brings its top into view: after "Next" at the bottom of a long part the
+    /// child would otherwise land in the middle of the new one.
+    private func show(_ next: Int, _ proxy: ScrollViewProxy) {
+        withAnimation(pageMotion) {
+            index = next
+            proxy.scrollTo("geo-current-part", anchor: .top)
         }
     }
 
@@ -201,12 +220,21 @@ struct GeoCountryView: View {
         if parts.isEmpty {
             Text("More about \(country.name) is coming.")
         } else {
-            let i = min(index, parts.count - 1)
-            GeoPartView(country: country, part: parts[i]).id("part-\(parts[i])")
+            let i = min(max(index, 0), parts.count - 1)
+            // One part at a time; the new part slides in from the side it comes from (a fade with Reduce Motion).
+            // The ZStack keeps the old and new part on top of each other while they change, so nothing below jumps.
+            ZStack(alignment: .topLeading) {
+                GeoPartView(country: country, part: parts[i])
+                    .id("part-\(parts[i])")
+                    .transition(reduceMotion ? AnyTransition.opacity : AnyTransition.asymmetric(
+                        insertion: AnyTransition.opacity.combined(with: .offset(x: 28)),
+                        removal: .opacity))
+            }
+            .id("geo-current-part")
             HStack(spacing: 12) {
                 if i > 0 {
                     Button {
-                        index = i - 1
+                        show(i - 1, proxy)
                     } label: {
                         Label("Back", systemImage: "chevron.left").frame(maxWidth: .infinity, minHeight: 56)
                     }
@@ -214,7 +242,7 @@ struct GeoCountryView: View {
                 }
                 if i + 1 < parts.count {
                     Button {
-                        index = i + 1
+                        show(i + 1, proxy)
                     } label: {
                         VStack(spacing: 2) {
                             Text("Next").font(.headline)
@@ -226,7 +254,7 @@ struct GeoCountryView: View {
                     .accessibilityLabel("Next: \(GeoPartInfo.title(country, parts[i + 1]))")
                 } else {
                     Button {
-                        index = 0
+                        show(0, proxy)
                     } label: {
                         Label("Start again from the top", systemImage: "arrow.up").frame(maxWidth: .infinity, minHeight: 56)
                     }
@@ -272,13 +300,13 @@ struct GeoCountryView: View {
                         .accessibilityHidden(true)
                 }
                 GeoStampView(country: country, day: day, size: 180)
-                    .transition(reduceMotion ? .opacity : .scale(scale: 1.6).combined(with: .opacity))
+                    .modifier(GeoStampLanding())
                 if let line = country.stamp?.line?.text(band), !line.isEmpty {
                     Text(line).font(.title3.bold()).multilineTextAlignment(.center)
                 }
                 Text("The stamp is in your passport.").font(.subheadline)
                 Button {
-                    stampDay = nil
+                    withAnimation(reduceMotion ? nil : .easeIn(duration: 0.2)) { stampDay = nil }
                 } label: {
                     Text("Lovely").frame(minWidth: 160, minHeight: 44)
                 }
@@ -290,6 +318,33 @@ struct GeoCountryView: View {
             .accessibilityElement(children: .contain)
             .accessibilityAddTraits(.isModal)
         }
+    }
+}
+
+/// The stamp coming down onto the passport page: from big and tilted to its place with a small bounce, then a soft
+/// ring once. Plays once when the card appears; with Reduce Motion the stamp is simply there.
+private struct GeoStampLanding: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var landed = false
+
+    private var settled: Bool { reduceMotion || landed }
+
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(settled ? 1 : 1.7)
+            .rotationEffect(.degrees(settled ? 0 : -14))
+            .opacity(settled ? 1 : 0)
+            .background {
+                if landed && !reduceMotion { GeoBurst(color: Color(red: 0.55, green: 0.12, blue: 0.20), lineWidth: 5) }
+            }
+            .onAppear {
+                guard !landed else { return }
+                if reduceMotion {
+                    landed = true
+                } else {
+                    withAnimation(.spring(response: 0.45, dampingFraction: 0.55).delay(0.08)) { landed = true }
+                }
+            }
     }
 }
 
@@ -324,6 +379,8 @@ struct GeoPartView: View {
                 if part != "history" { endMarker }
             }
         }
+        // A word still being said stops when its part goes away (Next, Back, or leaving the country).
+        .onDisappear { speaker.stop() }
     }
 
     private var endMarker: some View {
@@ -638,25 +695,78 @@ private struct GeoPartLanguageDoor: View {
 
 /// Says a word in its own language with the device's voice, when the device has one. Nothing is sent or recorded.
 @MainActor
-final class GeoPartSpeaker: ObservableObject {
+final class GeoPartSpeaker: NSObject, ObservableObject {
     private let synthesizer = AVSpeechSynthesizer()
+
+    override init() {
+        super.init()
+        synthesizer.delegate = self
+    }
+
+    /// Language Animals' own file for a language it teaches (one small file, read once per code).
+    private static var packs: [String: LanguagePack] = [:]
+    /// Codes Language Animals does not teach.
+    private static var notTaught: Set<String> = []
+
+    private static func pack(_ code: String) -> LanguagePack? {
+        if let kept = packs[code] { return kept }
+        guard !notTaught.contains(code) else { return nil }
+        guard let url = Bundle.main.url(forResource: "lang-\(code)", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let pack = LanguagePack.decode(data, code: code) else {
+            notTaught.insert(code)
+            return nil
+        }
+        packs[code] = pack
+        return pack
+    }
 
     static func voice(_ code: String) -> AVSpeechSynthesisVoice? {
         guard !code.isEmpty else { return nil }
-        // The same voice Language Animals uses for this language.
+        // The same voice Language Animals uses for this language (its file's list, e.g. "es-MX" before "es"), so a
+        // word sounds the same in both places: "es" alone could pick a voice from Spain here and Mexico there.
+        // A language it teaches with no voice on this device gets no button, as there.
+        if let pack = pack(code) { return LangPlusContext.systemVoice(pack) }
         return SpeechCoach.voice(for: [code])
     }
+
+    /// The voice is chosen fresh each time (a voice downloaded meanwhile is picked up), so this is only for
+    /// showing or hiding a button.
 
     static func canSpeak(_ code: String) -> Bool { voice(code) != nil }
 
     func say(_ text: String, code: String) {
         guard let voice = Self.voice(code), !text.isEmpty else { return }
+        // One voice at a time: "Read it to me" stops first, so the two never talk over each other.
+        ReadAloud.shared.stop()
         synthesizer.stopSpeaking(at: .immediate)
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
         let u = AVSpeechUtterance(string: text)
         u.voice = voice
         u.rate = AVSpeechUtteranceDefaultSpeechRate * 0.85
         synthesizer.speak(u)
+    }
+
+    /// Stops the voice (safe when it is quiet).
+    func stop() {
+        guard synthesizer.isSpeaking else { return }
+        synthesizer.stopSpeaking(at: .immediate)
+    }
+
+    /// When the word is said (or stopped), other sound comes back up: the session asked other apps to get quieter.
+    fileprivate func finished() {
+        guard !synthesizer.isSpeaking, ReadAloud.shared.reading == nil else { return }
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    }
+}
+
+extension GeoPartSpeaker: AVSpeechSynthesizerDelegate {
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        Task { @MainActor in self.finished() }
+    }
+
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+        Task { @MainActor in self.finished() }
     }
 }
 

@@ -191,7 +191,9 @@ export function setScene(args) {
   const { day, land, list, mood, night: isNight, W, H, wide, fromTop, bottomPad } = args;
   if (!(W > 0) || !(H > 0)) return sc;   // a view that has no size yet: wait for the resize that gives it one
   const key = `${day}:${land.id}`, set = artStyle(S.art).set || "";   // a photo art set has its own pictures, so its own cast
+  const prev = sc;
   let fresh = false;
+  try {
   if (!sc || sc.key !== key || sc.set !== set || sc.list.map((x) => x.id).join() !== list.map((x) => x.id).join()) {
     // Scene time starts at 0 for each day's scene; the loop is a function of that time.
     sc = { key, day, land, list, members: makeMembers(list, land.id), start: clock.t, t: 0, cmd: null, mood, found: loadFound(key), layout: null, els: [],
@@ -211,6 +213,18 @@ export function setScene(args) {
   build();
   draw(true);
   return sc;
+  } catch (err) {
+    // A new scene that could not be built must not leave a half-built page behind: the last good scene comes back
+    // (or, with none, an empty stage with no buttons over nothing). The caller still hears of the error.
+    if (fresh) {
+      sc = prev;
+      try { if (sc) { build(); draw(true); } else clearStage(); } catch (again) { sc = null; clearStage(); }
+    }
+    throw err;
+  }
+}
+function clearStage() {
+  for (const id of ["spots", "animals", "tags"]) { const el = document.getElementById(id); if (el) el.innerHTML = ""; }
 }
 
 function build() {
@@ -370,11 +384,22 @@ function placeTags() {
 
 // ---------------- The clock ----------------
 // In the iPhone app the page is only ever shown on screen, so its own idea of being hidden is not trusted there.
-const hiddenPage = () => document.hidden && !window.WF_OWN_STILLNESS;
+// The app says itself when its view has left the screen (WFScene.away in ios-scene.js): then nothing is stepped or drawn.
+const hiddenPage = () => (document.hidden && !window.WF_OWN_STILLNESS) || window.WF_AWAY === true;
 let last = 0, lastDraw = 0, running = false, lastTick = 0;
+// An error in one frame must not stop the scene or fill the log 60 times a second: the first few are reported.
+let frameErrors = 0;
 function frame(now, fromTimer) {
   if (!fromTimer) requestAnimationFrame(frame);
   if (!fromTimer) lastTick = now;   // only real animation frames quiet the stand-in timer
+  try { tick(now); } catch (err) {
+    if (++frameErrors <= 3) {
+      const text = "frame: " + (err && err.message ? err.message : String(err));
+      try { if (typeof window.WF_REPORT === "function") window.WF_REPORT(text, false); else console.error(text); } catch (e) { /* nothing more to do */ }
+    }
+  }
+}
+function tick(now) {
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
   if (!clock.auto || hiddenPage() || S.tab !== "forecast" || still()) { lastDraw = now; return; }
   clock.t += dt * S.speed;

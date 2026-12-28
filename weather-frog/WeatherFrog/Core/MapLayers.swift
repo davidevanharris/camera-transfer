@@ -99,6 +99,17 @@ enum MapField {
         }
     }
 
+    /// A point on the map as the weather service accepts it. Past the date line the map repeats sideways and gives
+    /// longitudes such as -200 or 190, which the service refuses (the whole layer then failed): they are brought
+    /// back into -180 to 180. Latitude stays inside -85 to 85, as far as the map goes.
+    static func servicePoint(latitude: Double, longitude: Double) -> (latitude: Double, longitude: Double) {
+        let lat = latitude.isFinite ? min(max(latitude, -85), 85) : 0
+        guard longitude.isFinite else { return (lat, 0) }
+        var lon = (longitude + 180).truncatingRemainder(dividingBy: 360)
+        if lon < 0 { lon += 360 }
+        return (lat, lon - 180)
+    }
+
     /// The value at a point inside the grid (x and y from 0 to 1, y downwards), blended from the four nearest points.
     /// Missing points are left out of the blend; nil when all four are missing.
     static func sample(_ field: GridField, x: Double, y: Double) -> Double? {

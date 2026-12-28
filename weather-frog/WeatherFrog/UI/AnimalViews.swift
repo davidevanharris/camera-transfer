@@ -467,7 +467,8 @@ struct LandscapeView: View {
 
     @ViewBuilder
     private func background(width: CGFloat, height: CGFloat, picture: CGFloat) -> some View {
-        let extra = height - picture
+        // Never a negative height: a squeezed scene (a short iPad window) can be wider than it is tall.
+        let extra = max(0, height - picture)
         if let id = landscape?.id, let image = SpriteStore.landscapeImage(id: id) {
             VStack(spacing: 0) {
                 Image(uiImage: image)
@@ -492,7 +493,7 @@ struct LandscapeView: View {
                 HillShape.mid.fill(colors[1])
                 HillShape.near.fill(colors[2])
             }
-            .frame(width: width, height: height - picture * 0.3)
+            .frame(width: width, height: max(0, height - picture * 0.3))
             .offset(y: picture * 0.3)
             .accessibilityHidden(true)
         }
@@ -624,7 +625,7 @@ struct SceneNameTag: View {
 
     var body: some View {
         let near = member.depth > 0.5
-        let single: CGFloat = min(near ? 200 : 168, width / 2 - 6)
+        let single: CGFloat = max(0, min(near ? 200 : 168, width / 2 - 6))
         let grouped: CGFloat = max(96, CGFloat(member.spacing) * width - 4)
         let tagWidth: CGFloat = member.groupSize > 1 ? min(grouped, single) : single
         let base: CGFloat = picture * CGFloat(LandscapeView.baselineShare(depth: member.depth))

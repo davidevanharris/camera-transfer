@@ -102,6 +102,8 @@ final class LangRunnerModel: ObservableObject {
     private var repeats: [String: Int] = [:]
     private var nextID = 0
     private var generation = 0
+    /// Set by `leave()`: the screen has closed.
+    private var gone = false
     private var startedAt = Date()
     /// How many times an item may come back in one session.
     static let maxRepeats = 2
@@ -120,6 +122,7 @@ final class LangRunnerModel: ObservableObject {
 
     func start(_ rounds: [any LangRound]) {
         generation += 1
+        gone = false
         repeats = [:]
         practised = []
         finished = false
@@ -143,7 +146,12 @@ final class LangRunnerModel: ObservableObject {
         }
         let made = LangRoundAPI(ctx: ctx, key: step.round.key, isRepeat: step.isRepeat, slow: slow)
         made.answerHandler = { [weak self] result in self?.answered(result) }
-        made.finishHandler = { [weak self] in self?.advance() }
+        // Only the round in front may move on, and only once: two quick taps on the right tile after a miss
+        // (or a late call from a round already gone) would otherwise skip the next round.
+        made.finishHandler = { [weak self, weak made] in
+            guard let self = self, let made = made, let front = self.api, front === made else { return }
+            self.advance()
+        }
         api = made
     }
 
@@ -158,6 +166,9 @@ final class LangRunnerModel: ObservableObject {
             ctx.store.record(ctx.code, step.round.key, skill: step.round.skill, result: result)
         }
         if !practised.contains(step.round.key) { practised.append(step.round.key) }
+        // The screen has closed (an answer can arrive as the voice is stopped on the way out): the answer is
+        // kept, but nothing more is said or shown.
+        guard !gone else { return }
 
         let mine = generation
         switch result {
@@ -246,6 +257,7 @@ final class LangRunnerModel: ObservableObject {
 
     func leave() {
         generation += 1
+        gone = true
         ctx.stopSaying()
         if !finished { saveTime() }
     }

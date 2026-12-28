@@ -45,7 +45,31 @@ button{font:inherit;border:0;background:none;padding:0;margin:0;-webkit-tap-high
   <p class="sr" id="spotsLine"></p>
   <p class="sr" id="spotsLive" aria-live="polite"></p>
 </div>
-<script>window.WF_SPRITES = ""; window.WF_OWN_STILLNESS = true;</script>
+<script>
+window.WF_SPRITES = ""; window.WF_OWN_STILLNESS = true;
+// Script errors go to the app (window.webkit.messageHandlers.wf, { type: "error", message, fatal }), a few at most:
+// the app logs them, and a fatal one (no scene can be shown at all) makes it show its own scene instead.
+// Set before the scene's script, so an error while that script starts is caught too.
+(function () {
+  var sent = 0, seen = {}, fatalSent = false;
+  function send(m) {
+    try { if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.wf) window.webkit.messageHandlers.wf.postMessage(m); } catch (e) { /* nobody to tell */ }
+  }
+  window.WF_REPORT = function (text, fatal) {
+    try {
+      text = String(text == null ? "error" : text).slice(0, 300);
+      if (fatal) { if (fatalSent) return; fatalSent = true; send({ type: "error", message: text, fatal: true }); return; }
+      if (sent >= 5 || seen[text]) return;
+      sent++; seen[text] = true;
+      send({ type: "error", message: text, fatal: false });
+    } catch (e) { /* never throw from the reporter */ }
+  };
+  var where = function (file, line) { return file ? " (" + String(file).split("/").pop() + ":" + (line || 0) + ")" : ""; };
+  // Only script errors reach window here (a picture that fails to load does not bubble up to it).
+  window.addEventListener("error", function (e) { window.WF_REPORT((e && e.message || "error") + where(e && e.filename, e && e.lineno)); });
+  window.addEventListener("unhandledrejection", function (e) { var r = e && e.reason; window.WF_REPORT("unhandled: " + (r && r.message || r)); });
+})();
+</script>
 <script src="scene.bundle.js"></script>
 </body>
 </html>

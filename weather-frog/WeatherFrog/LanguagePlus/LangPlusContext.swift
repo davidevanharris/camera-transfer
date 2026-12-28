@@ -278,7 +278,9 @@ final class LangVoice: NSObject, AVSpeechSynthesizerDelegate {
     static let slowRate: Float = 0.3
 
     private let synthesizer = AVSpeechSynthesizer()
-    private var finishers: [ObjectIdentifier: () -> Void] = [:]
+    /// Who is waiting, by utterance. The utterance itself is held too, so while it waits no new utterance
+    /// can be made at the same address (a late "finished" for an old one would otherwise end a new one).
+    private var finishers: [ObjectIdentifier: (utterance: AVSpeechUtterance, finished: () -> Void)] = [:]
     private var sessionReady = false
 
     override init() {
@@ -288,7 +290,7 @@ final class LangVoice: NSObject, AVSpeechSynthesizerDelegate {
 
     deinit {
         // Nobody is left waiting when the voice goes away.
-        for finished in finishers.values { finished() }
+        for entry in finishers.values { entry.finished() }
     }
 
     var isSpeaking: Bool { synthesizer.isSpeaking }
@@ -314,8 +316,16 @@ final class LangVoice: NSObject, AVSpeechSynthesizerDelegate {
         let utterance = AVSpeechUtterance(string: speakable)
         utterance.voice = voice
         utterance.rate = slow ? LangVoice.slowRate : LangVoice.normalRate
-        if let finished = finished { finishers[ObjectIdentifier(utterance)] = finished }
+        if let finished = finished {
+            finishers[ObjectIdentifier(utterance)] = (utterance: utterance, finished: finished)
+            watch(utterance, waited: 0, limit: LangVoice.longestWait(for: speakable, slow: slow))
+        }
         synthesizer.speak(utterance)
+    }
+
+    /// The longest a line may take before the voice is treated as stuck, in seconds: far more than any voice needs.
+    static func longestWait(for text: String, slow: Bool) -> Double {
+        20 + Double(text.count) * (slow ? 1.0 : 0.6)
     }
 
     func stop() {
@@ -323,22 +333,47 @@ final class LangVoice: NSObject, AVSpeechSynthesizerDelegate {
         // Anything waiting is told at once, so no round is left hanging.
         let waiting = finishers
         finishers = [:]
-        for finished in waiting.values { finished() }
+        for entry in waiting.values { entry.finished() }
     }
 
-    private func ended(_ id: ObjectIdentifier) {
+    /// Calls the finisher once and forgets it, only when it still belongs to this utterance.
+    private func end(_ utterance: AVSpeechUtterance) {
+        let id = ObjectIdentifier(utterance)
+        guard let entry = finishers[id], entry.utterance === utterance else { return }
+        finishers[id] = nil
+        entry.finished()
+    }
+
+    /// The system voice now and then never says that it has finished (an interruption such as a phone call,
+    /// a voice that failed to load). A lesson waiting for it would then wait for ever. So: once the voice
+    /// has gone quiet, or after `limit` seconds in all, the waiting code is told the words have ended.
+    private func watch(_ utterance: AVSpeechUtterance, waited: Double, limit: Double) {
+        let step = waited == 0 ? 4.0 : 1.5
+        DispatchQueue.main.asyncAfter(deadline: .now() + step) { [weak self] in
+            guard let self = self, let entry = self.finishers[ObjectIdentifier(utterance)], entry.utterance === utterance else { return }
+            let total = waited + step
+            if self.synthesizer.isSpeaking && total < limit {
+                self.watch(utterance, waited: total, limit: limit)
+                return
+            }
+            if self.synthesizer.isSpeaking { self.synthesizer.stopSpeaking(at: .immediate) }
+            self.end(utterance)
+        }
+    }
+
+    private func ended(_ utterance: AVSpeechUtterance) {
+        // The utterance is held by this block until it runs, so its address cannot be reused meanwhile.
         DispatchQueue.main.async { [weak self] in
-            guard let self = self, let finished = self.finishers.removeValue(forKey: id) else { return }
-            finished()
+            self?.end(utterance)
         }
     }
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        ended(ObjectIdentifier(utterance))
+        ended(utterance)
     }
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-        ended(ObjectIdentifier(utterance))
+        ended(utterance)
     }
 }
 
@@ -354,6 +389,8 @@ final class LangSpeech {
     private let store: LangProgressStore
     private var recognitionChecked = false
     private var recognitionOnDevice = false
+    /// Set by `endRound()` and `stopEverything()`: a try that was listening then was ended on purpose.
+    private var endedDuringTry = false
     /// Set by the context, so its own voice goes quiet before the microphone opens.
     var beforeListening: () -> Void = {}
     /// Set by the context: turns "w:rain" into its words.
@@ -404,11 +441,22 @@ final class LangSpeech {
         guard !target.isEmpty else { return LangSpeechAttempt(mode: wanted, stars: 0, heard: "") }
         beforeListening()
         let locales = wanted == .asr ? PronunciationScore.recognitionLocales(for: code) : []
+        endedDuringTry = false
         await coach.listen(target: target, languageCode: code, localeCandidates: locales, modelVoices: voices,
                            speakingEnabled: true)
         guard coach.state == .result, let result = coach.attempt else {
-            // The microphone was refused or is missing: no recording was made.
-            return LangSpeechAttempt(mode: .off, stars: 0, heard: "")
+            switch coach.state {
+            case .off, .denied, .unavailable:
+                // The microphone was refused or is missing: no recording was made.
+                return LangSpeechAttempt(mode: .off, stars: 0, heard: "")
+            default:
+                // The round ended or the screen closed while listening: as before, no try is counted.
+                if endedDuringTry { return LangSpeechAttempt(mode: .off, stars: 0, heard: "") }
+                // Cut short (a phone call, Control Center pulled down, the app sent to the background) or
+                // another try already listening: nothing was heard this time, but the microphone still works.
+                // "Off" here would turn speaking off for the rest of the visit.
+                return LangSpeechAttempt(mode: wanted, stars: 0, heard: "")
+            }
         }
         switch result.kind {
         case .recognised:
@@ -444,12 +492,14 @@ final class LangSpeech {
     /// Drops the recording. Call when a round ends.
     @MainActor
     func endRound() {
+        endedDuringTry = true
         coach.reset()
     }
 
     /// Stops the microphone and every sound, and drops the recording. Call when the screen closes.
     @MainActor
     func stopEverything() {
+        endedDuringTry = true
         coach.stopEverything()
     }
 }

@@ -72,8 +72,7 @@ final class AppModel {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        if let data = defaults.data(forKey: "places"),
-           let saved = try? JSONDecoder().decode([Place].self, from: data) {
+        if let data = defaults.data(forKey: "places"), let saved = Place.savedList(from: data) {
             places = saved
         }
         selectedID = defaults.string(forKey: "selectedID") ?? places.first?.id
@@ -96,7 +95,7 @@ final class AppModel {
         // "nature" was an earlier style; anyone who had picked it now gets the lifelike pictures.
         if artStyle == "nature" { artStyle = "photo" }
         if defaults.object(forKey: "animationSpeed") != nil {
-            animationSpeed = min(max(defaults.double(forKey: "animationSpeed"), 0.25), 3)
+            animationSpeed = Self.speed(defaults.double(forKey: "animationSpeed"))
         }
         morningBriefing = defaults.bool(forKey: "morningBriefing")
         diary = LookOutsideDiary.load(from: defaults)
@@ -256,8 +255,14 @@ final class AppModel {
     }
 
     func setAnimationSpeed(_ newValue: Double) {
-        animationSpeed = min(max(newValue, 0.25), 3)
+        animationSpeed = Self.speed(newValue)
         defaults.set(animationSpeed, forKey: "animationSpeed")
+    }
+
+    /// A speed the scene can use: 0.25 to 3. Not-a-number (a damaged setting) is the gentle default, because every
+    /// animal position is multiplied by it and a position that is not a number stops the app.
+    nonisolated static func speed(_ value: Double) -> Double {
+        value.isFinite ? min(max(value, 0.25), 3) : 1
     }
 
     func setArtStyle(_ newValue: String) {
@@ -332,6 +337,33 @@ final class AppModel {
            Date().timeIntervalSince(cached.fetchedAt) < 600 {
             return
         }
+        // One request at a time for the same place and units: repeated "Try again" taps, pull to refresh, the app
+        // coming back and the internet coming back all wait for the request already on its way instead of starting
+        // another (and an older answer can then never land on top of a newer one).
+        let key = Self.loadKey(place, units: units)
+        if let running = loads[key] {
+            await running.task.value
+            return
+        }
+        let id = UUID()
+        let task = Task { [weak self] in
+            guard let self else { return }
+            await self.fetch(place)
+            if self.loads[key]?.id == id { self.loads[key] = nil }
+        }
+        loads[key] = (id, task)
+        await task.value
+    }
+
+    /// Requests on their way, by place, where it is and units (see `refresh`).
+    @ObservationIgnored private var loads: [String: (id: UUID, task: Task<Void, Never>)] = [:]
+
+    nonisolated static func loadKey(_ place: Place, units: Units) -> String {
+        "\(place.id)|\(place.latitude)|\(place.longitude)|\(units.rawValue)"
+    }
+
+    /// One forecast request for `place`, and what to do with the answer.
+    private func fetch(_ place: Place) async {
         isLoading = true
         defer { isLoading = false }
         // Show the saved copy straight away while the fresh forecast loads.
@@ -375,7 +407,8 @@ final class AppModel {
 
     /// Fills in weather for places in the list that have none yet, or whose forecast has gone old.
     func loadMissing() async {
-        for place in places where needsLoading(place) {
+        // A place whose forecast is already on its way (`refresh`) is not asked for twice.
+        for place in places where needsLoading(place) && loads[Self.loadKey(place, units: units)] == nil {
             let requested = units
             if let result = try? await WeatherService.weather(for: place, units: requested), requested == units,
                let still = places.first(where: { $0.id == place.id }),

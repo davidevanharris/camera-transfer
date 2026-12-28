@@ -13,6 +13,42 @@ struct Place: Codable, Identifiable, Hashable {
     static let currentLocationID = "current-location"
 }
 
+extension Place {
+    private enum StoredKeys: String, CodingKey {
+        case id, name, region, latitude, longitude, isCurrentLocation
+    }
+
+    /// Reads a saved place. Only the id, name and position are needed: a place saved without its region or its
+    /// "my location" mark (another version of the app) still loads, instead of the whole saved list being lost.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: StoredKeys.self)
+        self.init(id: try c.decode(String.self, forKey: .id),
+                  name: try c.decode(String.self, forKey: .name),
+                  region: (try? c.decodeIfPresent(String.self, forKey: .region)) ?? "",
+                  latitude: try c.decode(Double.self, forKey: .latitude),
+                  longitude: try c.decode(Double.self, forKey: .longitude),
+                  isCurrentLocation: (try? c.decodeIfPresent(Bool.self, forKey: .isCurrentLocation)) ?? false)
+    }
+
+    /// The saved list of places: one that cannot be read, or that is not a real spot on Earth, is left out (the
+    /// others stay), and a repeated id is kept once, because the lists on screen need each id once.
+    static func savedList(from data: Data) -> [Place]? {
+        struct Loose: Decodable {
+            let place: Place?
+            init(from decoder: Decoder) throws { place = try? Place(from: decoder) }
+        }
+        guard let list = try? JSONDecoder().decode([Loose].self, from: data) else { return nil }
+        var seen = Set<String>()
+        var result: [Place] = []
+        for case let place? in list.map(\.place)
+        where (-90...90).contains(place.latitude) && (-180...180).contains(place.longitude) && !seen.contains(place.id) {
+            seen.insert(place.id)
+            result.append(place)
+        }
+        return result
+    }
+}
+
 // MARK: - Units
 
 enum Units: String, CaseIterable, Identifiable, Codable {
@@ -263,19 +299,27 @@ enum Moon {
 
 enum Fmt {
     /// With a real minus sign, which is as wide as a digit and is read aloud as "minus".
-    static func temp(_ value: Double) -> String { "\(Int(value.rounded()))°".replacingOccurrences(of: "-", with: "\u{2212}") }
+    /// A number that is not a number (a sum gone wrong) shows as a dash: `Int(_:)` of one stops the app.
+    static func temp(_ value: Double) -> String {
+        guard value.isFinite, abs(value) < 1e9 else { return "\u{2013}°" }
+        return "\(Int(value.rounded()))°".replacingOccurrences(of: "-", with: "\u{2212}")
+    }
+
+    /// Which of the eight directions (0 north, 1 northeast ... 7 northwest). Negative or huge degrees still give one.
+    private static func compassIndex(_ degrees: Double) -> Int {
+        guard degrees.isFinite else { return 0 }
+        var turn = (degrees + 22.5).truncatingRemainder(dividingBy: 360)
+        if turn < 0 { turn += 360 }
+        return max(0, min(7, Int(turn / 45)))
+    }
 
     static func compass(_ degrees: Double) -> String {
-        let names = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
-        let index = Int(((degrees + 22.5).truncatingRemainder(dividingBy: 360)) / 45)
-        return names[max(0, min(7, index))]
+        ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][compassIndex(degrees)]
     }
 
     /// "northeast", for sentences and VoiceOver.
     static func compassWord(_ degrees: Double) -> String {
-        let names = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"]
-        let index = Int(((degrees + 22.5).truncatingRemainder(dividingBy: 360)) / 45)
-        return names[max(0, min(7, index))]
+        ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"][compassIndex(degrees)]
     }
 
     static func pressure(_ hPa: Double, units: Units) -> String {
@@ -317,19 +361,36 @@ enum Fmt {
         units == .imperial ? String(format: "%.2f in", amount) : String(format: "%.1f mm", amount)
     }
 
-    static func time(_ date: Date, in zone: TimeZone) -> String {
+    /// Date formatters are slow to make, and one screen update of the forecast asks for dozens (every hour and day
+    /// row, again at each step of the day slider). One is made per pattern, time zone and language, then kept.
+    /// Formatting with a shared DateFormatter is safe from any thread; NSCache is too.
+    private static let formatters: NSCache<NSString, DateFormatter> = {
+        let cache = NSCache<NSString, DateFormatter>()
+        // A new language, region or 12/24-hour setting: make them again.
+        _ = NotificationCenter.default.addObserver(forName: NSLocale.currentLocaleDidChangeNotification,
+                                                   object: nil, queue: nil) { _ in cache.removeAllObjects() }
+        return cache
+    }()
+
+    private static func formatter(_ pattern: String, zone: TimeZone, setUp: (DateFormatter) -> Void) -> DateFormatter {
+        let key = "\(pattern)|\(zone.identifier)|\(Locale.current.identifier)" as NSString
+        if let kept = formatters.object(forKey: key) { return kept }
         let f = DateFormatter()
         f.timeZone = zone
-        f.timeStyle = .short
-        f.dateStyle = .none
-        return f.string(from: date)
+        setUp(f)
+        formatters.setObject(f, forKey: key)
+        return f
+    }
+
+    static func time(_ date: Date, in zone: TimeZone) -> String {
+        formatter("time", zone: zone) { f in
+            f.timeStyle = .short
+            f.dateStyle = .none
+        }.string(from: date)
     }
 
     static func hour(_ date: Date, in zone: TimeZone) -> String {
-        let f = DateFormatter()
-        f.timeZone = zone
-        f.setLocalizedDateFormatFromTemplate("j")
-        return f.string(from: date)
+        formatter("hour", zone: zone) { $0.setLocalizedDateFormatFromTemplate("j") }.string(from: date)
     }
 
     /// "Today", "Tonight", "Tomorrow" or a weekday, for the start of a stretch of time.
@@ -344,19 +405,13 @@ enum Fmt {
 
     /// "Thursday, December 17"
     static func longDay(_ date: Date, in zone: TimeZone) -> String {
-        let f = DateFormatter()
-        f.timeZone = zone
-        f.setLocalizedDateFormatFromTemplate("EEEEMMMMd")
-        return f.string(from: date)
+        formatter("longDay", zone: zone) { $0.setLocalizedDateFormatFromTemplate("EEEEMMMMd") }.string(from: date)
     }
 
     static func weekday(_ date: Date, in zone: TimeZone, midSentence: Bool = false) -> String {
         var calendar = Calendar.current
         calendar.timeZone = zone
         if calendar.isDateInToday(date) { return midSentence ? "today" : "Today" }
-        let f = DateFormatter()
-        f.timeZone = zone
-        f.dateFormat = "EEE"
-        return f.string(from: date)
+        return formatter("weekday", zone: zone) { $0.dateFormat = "EEE" }.string(from: date)
     }
 }
