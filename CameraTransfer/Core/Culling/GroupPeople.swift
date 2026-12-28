@@ -27,6 +27,8 @@ import Foundation
 // that face is judged on smiling and eyes only, and the words then do not claim "looking at the camera".
 // Within a burst the share is out of the burst's stable people count
 // (`stableCount`), so a frame where someone turned away or left does not win on 100% of fewer people.
+// People beyond the stable count in a frame (a passer-by crossing a few frames) are left out of that
+// frame's judgement (`withoutExtras`): they neither make the burst a group nor pull a frame down.
 //
 // Detection only: faces are counted and compared by position and measurements; nobody is recognised,
 // identified or matched across photos. All numbers are first guesses (heuristics), not learned from data.
@@ -115,6 +117,15 @@ struct GroupPeopleScore: Hashable, Sendable {
         return (everyone ? 1e13 : 0) + shareSteps * pow(base, 4) + soft
     }
 
+    /// 0...1: eyes open, then looking, then smiling, out of the reference people (the soft counts of
+    /// `isBetter`), weighted so one more open pair of eyes outweighs any number of looks and smiles.
+    var softShare: Double {
+        guard reference > 0 else { return 0 }
+        let base = 13.0
+        return min(1, (Double(eyesOpen) * base * base + Double(looking) * base + Double(smiling))
+            / (Double(reference) * (base * base + base + 1)))
+    }
+
     /// 0...1 for the score of a frame within a burst (where frames share the reference count): the share
     /// counts most (0.85), everyone adds 0.1, and the soft counts (eyes, then looking, then smiling) at
     /// most 0.05, less than one step of share, so the order is that of `isBetter`.
@@ -192,17 +203,45 @@ enum GroupPeople {
                                 lookingMeasured: all.filter(\.lookingMeasured).count)
     }
 
-    /// The burst's stable people count: the largest count reached by at least `max(2, 20%)` of the frames
-    /// with counted people (one stray detection does not raise it); with two frames or fewer, the largest.
+    /// The burst's stable people count: the largest count reached by at least a third of the frames with
+    /// counted people, and at least two of them (one stray detection, or a passer-by crossing two or three
+    /// frames of ten, does not raise it); with two frames or fewer, the largest.
     static func stableCount(_ counts: [Int]) -> Int {
         let present = counts.filter { $0 > 0 }
         guard let maximum = present.max() else { return 0 }
         if present.count <= 2 { return maximum }
-        let needed = max(2, Int((Double(present.count) * 0.2).rounded(.up)))
+        let needed = max(2, Int((Double(present.count) / 3).rounded(.up)))
         for n in stride(from: maximum, to: 0, by: -1) where present.filter({ $0 >= n }).count >= needed {
             return n
         }
         return maximum
+    }
+
+    /// The faces of a burst with, in frames that count more people than the burst's stable count, the extra
+    /// ones left out: the counted faces kept are those nearest to where people are in the frames with exactly
+    /// the stable count (position only; nobody is recognised). Faces that are not counted at all (small,
+    /// cut off) stay as they are. Unchanged when no frame has more people than the stable count.
+    static func withoutExtras(_ faces: [CullContentID: [CullFace]], group: GroupPeopleConfig = .standard) -> [CullContentID: [CullFace]] {
+        let people = faces.mapValues { counted($0, group: group) }
+        let stable = stableCount(Array(people.values.map(\.count)))
+        guard stable > 0, people.values.contains(where: { $0.count > stable }) else { return faces }
+        func centre(_ face: CullFace) -> (Double, Double) { (face.box.x + face.box.width / 2, face.box.y + face.box.height / 2) }
+        let anchors = people.values.filter { $0.count == stable }.flatMap { $0.map(centre) }
+        guard !anchors.isEmpty else { return faces }
+        func distance(_ face: CullFace) -> Double {
+            let (x, y) = centre(face)
+            return anchors.map { ($0.0 - x) * ($0.0 - x) + ($0.1 - y) * ($0.1 - y) }.min() ?? 0
+        }
+        var result = faces
+        for (id, list) in people where list.count > stable {
+            let ranked = list.sorted { a, b in
+                let da = distance(a), db = distance(b)
+                return da != db ? da < db : centre(a) < centre(b)
+            }
+            let extras = Set(ranked.dropFirst(stable))
+            result[id] = faces[id]?.filter { !extras.contains($0) }
+        }
+        return result
     }
 
     /// Group scores for the frames of a burst, each judged against the burst's stable people count. nil

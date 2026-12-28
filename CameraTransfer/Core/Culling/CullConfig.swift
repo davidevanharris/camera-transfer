@@ -74,6 +74,14 @@ struct CullConfig: Codable, Equatable, Sendable {
     var peopleWeight: Double = 0.15
     /// Share of that for the group term (people smiling with eyes open); the rest is "most flattering".
     var peopleGroupShare: Double = 0.6
+    /// Group bursts (two or more people, GroupPeople.swift) use these instead of the group term above:
+    /// everyone smiling with eyes open (and looking) adds `groupEveryoneWeight`, the share of people who are
+    /// adds up to `groupShareWeight`, eyes / looks / smiles up to `groupSoftWeight` (less than one person of
+    /// share). Tuned on synthetic cases (GroupPhotographerCasesTests): everyone good beats a frame up to
+    /// about 10% sharper with one blink, for 2 to 20 people; a frame 25% softer or worse still loses.
+    var groupEveryoneWeight: Double = 0.08
+    var groupShareWeight: Double = 0.10
+    var groupSoftWeight: Double = 0.005
     /// "Most flattering" = weighted mix of these.
     var peopleQualityWeight: Double = 0.4
     var peopleEyesWeight: Double = 0.3
