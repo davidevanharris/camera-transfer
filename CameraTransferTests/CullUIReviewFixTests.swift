@@ -120,4 +120,20 @@ final class CullUIReviewFixTests: XCTestCase {
         model.undo()
         XCTAssertEqual(ids[0..<3].map { model.decision($0) }, [.undecided, .undecided, .undecided], "one undo step")
     }
+
+    // MARK: cull-ui-07: a sync refresh keeps a mark saved for the other half of a pair
+
+    func testRefreshFromStoreKeepsAMarkSavedUnderAPairedFile() async {
+        let store = CullDecisionStore(directory: folder)
+        let model = makeModel(decisionStore: store)
+        let items = [shot("P0", at: base, paired: ["raw-0"]), shot("P1", at: base + 0.1, paired: ["raw-1"])]
+        // Another device marked only the RAW of P0.
+        store.set([CullContentID.photosAsset("raw-0"): .keep])
+        await start(model, items)
+        model.selectedBurstID = nil
+        XCTAssertEqual(model.decision(items[0].id), .keep, "found on load through the pair")
+
+        model.refreshDecisionsFromStore()                      // the next marks-arrived notification
+        XCTAssertEqual(model.decision(items[0].id), .keep, "a refresh must not clear it")
+    }
 }

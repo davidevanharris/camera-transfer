@@ -1345,7 +1345,8 @@ final class CullSessionModel {
     /// The selection, the list order and the undo history are not touched.
     func refreshDecisionsFromStore() {
         guard !items.isEmpty, phase != .loading else { return }
-        let stored = decisionStore.decisions(for: items.map(\.id))
+        // By shot, as on load: a mark another device saved for one file of a pair only is found too.
+        let stored = decisionStore.decisions(forItems: items)
         let open = Set(selectedBurstID.flatMap { burst($0)?.frameIDs } ?? [])
         var held = false
         var changed = false
