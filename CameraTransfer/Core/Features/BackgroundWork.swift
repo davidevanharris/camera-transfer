@@ -109,6 +109,11 @@ struct BackgroundWorkMachine: Equatable, Sendable {
     private(set) var realUnits: Int64 = 0
     /// Progress shown to the system (never goes backwards).
     private(set) var shownUnits: Int64 = 0
+    /// Once nudges reach the cap, progress is sent at a finer scale (`padScale` times the units) and each
+    /// further nudge adds one fine unit: the value keeps changing (an unchanged value reads as stalled)
+    /// while the shown fraction stays below the next whole unit.
+    private(set) var padUnits: Int64 = 0
+    static let padScale: Int64 = 1_000
     private var lastProgressSent: Date?
     private var lastTitleSent: Date?
     private var sentSubtitle: String?
@@ -145,6 +150,7 @@ struct BackgroundWorkMachine: Equatable, Sendable {
         self.subtitle = subtitle
         realUnits = 0
         shownUnits = 0
+        padUnits = 0
         lastProgressSent = nil
         lastTitleSent = nil
         sentSubtitle = nil
@@ -185,8 +191,10 @@ struct BackgroundWorkMachine: Equatable, Sendable {
         guard phase == .running else { return [] }
         var commands: [Command] = []
         if realUnits > shownUnits {
+            // A whole unit more is above any padded value, so the plain scale goes back on.
+            padUnits = 0
             shownUnits = realUnits
-            commands.append(.setProgress(completed: shownUnits, total: Self.totalUnits))
+            commands.append(shownProgress)
             lastProgressSent = now
         }
         commands.append(contentsOf: titleUpdate(now: now, force: false))
@@ -199,10 +207,15 @@ struct BackgroundWorkMachine: Equatable, Sendable {
         var commands = titleUpdate(now: now, force: false)
         if let last = lastProgressSent, now.timeIntervalSince(last) < stallAfter { return commands }
         let cap = min(Self.totalUnits - 1, realUnits + maxNudgeUnits)
-        if shownUnits < cap { shownUnits += 1 }
-        commands.append(.setProgress(completed: shownUnits, total: Self.totalUnits))
+        if shownUnits < cap { shownUnits += 1 } else if padUnits < Self.padScale - 1 { padUnits += 1 }
+        commands.append(shownProgress)
         lastProgressSent = now
         return commands
+    }
+
+    private var shownProgress: Command {
+        guard padUnits > 0 else { return .setProgress(completed: shownUnits, total: Self.totalUnits) }
+        return .setProgress(completed: shownUnits * Self.padScale + padUnits, total: Self.totalUnits * Self.padScale)
     }
 
     /// The work ended. The final words go out at once (not throttled), then the completion.
@@ -264,6 +277,7 @@ struct BackgroundWorkMachine: Equatable, Sendable {
         sentSubtitle = ending.subtitle
         if ending.fullProgress {
             shownUnits = Self.totalUnits
+            padUnits = 0
             commands.append(.setProgress(completed: Self.totalUnits, total: Self.totalUnits))
         }
         commands.append(.complete(success: ending.success))
