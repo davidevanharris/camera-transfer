@@ -114,11 +114,15 @@ final class PhotoEditRenderService: @unchecked Sendable {
         ])
     }
 
+    static let maxBitmapPixels = 64_000_000
+
     /// Renders `image` (its extent, at the origin) into an RGBA8 Display P3 bitmap and measures it.
     func bitmap(_ image: CIImage, measure: Bool = true) -> PhotoEditBitmap? {
         let extent = image.extent.integral
         guard extent.width >= 1, extent.height >= 1, extent.width < 20_000, extent.height < 20_000 else { return nil }
         let width = Int(extent.width), height = Int(extent.height)
+        // At most 64 megapixels (256 MB): every caller fits the image first; a larger one is refused, not allocated.
+        guard AnalysisBudget.pixelCount(width: width, height: height, limit: PhotoEditRenderService.maxBitmapPixels) != nil else { return nil }
         let bytesPerRow = width * 4
         var data = Data(count: bytesPerRow * height)
         data.withUnsafeMutableBytes { buffer in

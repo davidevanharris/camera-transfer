@@ -40,6 +40,37 @@ final class MemoryStressTests: XCTestCase {
         XCTAssertEqual(analysed.value, items.count)
     }
 
+    /// The overnight path: the analysis as the night worker runs it (two at once asked for, batches of 16) with the
+    /// app in the background, where the limits of the background apply. Prints "MEMSTRESS night".
+    func testNightPathInTheBackground() async throws {
+        let folder = try MemoryStressPhotos.folder(count: count, longEdge: edge)
+        let source = FileCullSource(folder: folder, metadataCache: CullMetadataCache(directory: folder.appendingPathComponent(".meta")))
+        defer { source.close() }
+        let items = try await source.loadItems { _ in }
+        BackgroundCompute.set(background: true)
+        defer { BackgroundCompute.set(background: false) }
+        let cacheFolder = CullTestSupport.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: cacheFolder) }
+        let cache = CullAnalysisCache(directory: cacheFolder)
+        let sampler = FootprintSampler()
+        sampler.start()
+        let baseline = sampler.current
+        let started = Date()
+        let analysed = Counter()
+        AnalysisGate.shared.resetPeak()
+        for range in CullIncremental.batches(count: items.count, size: NightPlanner.batchSize) {
+            var pipeline = CullPipeline(source: source, analyzer: VisionFrameAnalyzer(), cache: cache, config: CullConfig())
+            pipeline.concurrency = 2
+            pipeline.keepOrder = true
+            await pipeline.run(items: Array(items[range])) { batch in if !batch.fromCache { analysed.add(batch.analyses.count) } }
+        }
+        let peak = sampler.stop()
+        print(String(format: "MEMSTRESS night photos=%d edge=%d analyzed=%d atOnce=%d baseline=%.0fMB peak=%.0fMB seconds=%.1f",
+                     items.count, edge, analysed.value, AnalysisGate.shared.peakInUse, baseline, peak, Date().timeIntervalSince(started)))
+        XCTAssertEqual(analysed.value, items.count)
+        XCTAssertEqual(AnalysisGate.shared.peakInUse, 1, "one photo at a time in the background")
+    }
+
     /// The main analysis, the people check and the gaze refresh at once over the same photos (as when the
     /// Cull tab analyses while Best Photos refreshes faces and the Wildlife log checks for people).
     func testOverlappingJobsOnLargePhotos() async throws {

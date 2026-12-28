@@ -132,6 +132,8 @@ enum NightStopReason: String, Codable, Equatable, Sendable {
     case budget
     case turnedOff
     case noPhotosAccess
+    /// Memory ran short while the app was in the background: paused before it could end the app.
+    case lowMemory
 }
 
 /// Checked between batches. Pure.
@@ -139,9 +141,10 @@ enum NightConditions {
     enum Thermal: Int, Sendable { case nominal, fair, serious, critical }
 
     static func stopReason(expired: Bool, lowPower: Bool, thermal: Thermal, analysedTonight: Int,
-                           budget: Int = NightPlanner.photoBudget, enabled: Bool) -> NightStopReason? {
+                           budget: Int = NightPlanner.photoBudget, enabled: Bool, memoryShort: Bool = false) -> NightStopReason? {
         if expired { return .expired }
         if !enabled { return .turnedOff }
+        if memoryShort { return .lowMemory }
         if lowPower { return .lowPower }
         if thermal.rawValue >= Thermal.serious.rawValue { return .hot }
         if analysedTonight >= budget { return .budget }
@@ -337,6 +340,7 @@ enum NightAnalysisWording {
         case .lowPower?: text += " Stopped for Low Power Mode."
         case .hot?: text += " Stopped because the device was warm."
         case .budget?: text += " The rest is analyzed on the next nights."
+        case .lowMemory?: text += " Paused when memory ran short; it continues next time."
         case .noPhotosAccess?: text = when + ": could not see your photos."
         case .turnedOff?, nil: break
         }
