@@ -664,7 +664,19 @@ final class CullDecisionStore: @unchecked Sendable {
     let logURL: URL
     private let lock = NSLock()
     private var entries: [String: CullDecision]?
-    private let writeQueue = DispatchQueue(label: "CullDecisionStore.write", qos: .utility)
+    /// One serial queue per decisions file, shared by every store on it, so a store made after another one queued
+    /// writes to the same file waits for them before it reads (see `init`).
+    private let writeQueue: DispatchQueue
+    private static let queuesLock = NSLock()
+    nonisolated(unsafe) private static var queues: [String: DispatchQueue] = [:]
+    private static func writeQueue(for url: URL) -> DispatchQueue {
+        queuesLock.withLock {
+            if let queue = queues[url.path] { return queue }
+            let queue = DispatchQueue(label: "CullDecisionStore.write", qos: .utility)
+            queues[url.path] = queue
+            return queue
+        }
+    }
     /// Sizes of the two files, known on the write queue only (nil: not looked at yet).
     private var logBytes: Int?
     private var snapshotBytes: Int?
@@ -701,14 +713,24 @@ final class CullDecisionStore: @unchecked Sendable {
 
     init(directory: URL? = nil, reviewHistory: ReviewHistoryStore? = nil,
          writer: (@Sendable (Data, URL) throws -> Void)? = nil,
-         appender: (@Sendable ([Data], URL) throws -> Void)? = nil) {
+         appender: (@Sendable ([Data], URL) throws -> Void)? = nil,
+         betweenReads: (@Sendable () -> Void)? = nil) {
         let base = directory ?? CullStorage.directory
         fileURL = base.appendingPathComponent("decisions.json")
         logURL = base.appendingPathComponent("decisions.changes.jsonl")
         self.reviewHistory = reviewHistory
+        self.betweenReads = betweenReads
+        let queue = Self.writeQueue(for: fileURL)
+        writeQueue = queue
         self.writer = writer ?? { data, url in try data.write(to: url, options: .atomic) }
         self.appender = appender ?? { lines, url in try ChangeLog.append(lines, to: url) }
+        // Readers see the writes queued before them: a cull closed a moment ago (its marks still being appended or
+        // folded on the queue) and opened again reads them all.
+        queue.sync {}
     }
+
+    /// Tests: runs after the log is read and before the whole file is (another writer folds the log meanwhile).
+    private let betweenReads: (@Sendable () -> Void)?
 
     func decision(for id: CullContentID) -> CullDecision {
         lock.lock()
@@ -1076,6 +1098,12 @@ final class CullDecisionStore: @unchecked Sendable {
             return retrySnapshotLocked(entries)
         }
         var loaded: [String: CullDecision] = [:]
+        // The log is read before the whole file. A fold writes the file (with every logged mark in it) and only then
+        // removes the log, so whenever that happens between the two reads, the marks are in what was read. Read the
+        // other way round, a fold in between gave the file from before and no log: a Keep made just before a cull was
+        // closed was gone when it was opened again.
+        let logLines = ChangeLog.read(logURL)
+        betweenReads?()
         switch ChangeLog.readSnapshot(fileURL) {
         case .data(let data):
             if let decoded = try? JSONDecoder().decode([String: CullDecision].self, from: data) {
@@ -1095,7 +1123,7 @@ final class CullDecisionStore: @unchecked Sendable {
         }
         // Then the marks made since the file was written, in order (a torn last line is skipped).
         let decoder = JSONDecoder()
-        for line in ChangeLog.read(logURL) {
+        for line in logLines {
             guard let change = try? decoder.decode(LogLine.self, from: line) else { continue }
             applyLocked(change.d, key: change.k, to: &loaded)
         }
