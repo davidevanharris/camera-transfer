@@ -280,6 +280,8 @@ struct PhotoEditorSectionPanel: View {
 
 /// RAW develop: the system RAW decoder's own settings, applied when the file is decoded.
 struct PhotoEditorRAWPanel: View {
+    /// Points to the tool strip's own name for lens corrections.
+    static let noLensProfileNote = "iOS has no lens profile for this camera\u{2019}s RAW files; use the \(PhotoEditSection.optics.title) tool (\(PhotoEditSection.optics.longTitle)) for a manual fix."
     @Bindable var model: PhotoEditorModel
     let layout: PhotoEditPanelLayout
     @State private var selected = 0
@@ -370,7 +372,7 @@ struct PhotoEditorRAWPanel: View {
                     Text("Lens Correction (from the file's lens profile)").font(.footnote)
                 }
             } else {
-                Text("iOS has no lens profile for this camera's RAW files; use Lens Corrections in Detail for a manual fix.")
+                Text(Self.noLensProfileNote)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

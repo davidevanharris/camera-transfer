@@ -75,7 +75,8 @@ struct LivePhotoKeyPhotoSheet: View {
             .navigationTitle(LivePhotoPlan.changeKeyTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { CloseButton { dismiss() } }
+                // Not while changing: closing would delete the video the change still reads.
+                ToolbarItem(placement: .topBarTrailing) { CloseButton { dismiss() }.disabled(busy) }
             }
             .interactiveDismissDisabled(busy)
             .confirmationDialog("Change the key photo?", isPresented: $confirm, titleVisibility: .visible) {
