@@ -6486,7 +6486,12 @@ ${[0, 1, 2].map((i) => `
           this.part(ctx, "extra", -(-P2.extra[2] / 2), -(twigY - P2.extra[3] * 0.5));
           ctx.restore();
         }
-        if (hang > 0.5 && P2.leg) this.put(ctx, "leg", this.sway.x * this.legL * 0.3, twigY + (P2.extra ? P2.extra[3] * 0.1 : 0), this.sway.x, P2.leg[2] / 2, P2.leg[3] * 0.1);
+        if (hang > 0.5 && P2.leg) {
+          const tx = this.sway.x * this.legL * 0.3, ty = twigY + (P2.extra ? P2.extra[3] * 0.1 : 0), c2 = Math.cos(f.rot), sn = Math.sin(f.rot);
+          const hx = f.x - this.bw * 0.3 * c2 - tx, hy = f.y - this.bw * 0.3 * sn - ty, reach2 = Math.hypot(hx, hy), len = P2.leg[3] * 0.9;
+          const ok = Number.isFinite(reach2) && reach2 > 1e-6 && hy > 0;
+          this.put(ctx, "leg", tx, ty, ok ? Math.atan2(-hx, hy) : this.sway.x, P2.leg[2] / 2, P2.leg[3] * 0.1, 1, ok ? clamp5(reach2 / len, 1, 1.8) : 1);
+        }
         ctx.save();
         ctx.translate(f.x, f.y);
         ctx.rotate(f.rot);

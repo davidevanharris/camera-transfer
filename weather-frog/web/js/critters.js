@@ -921,7 +921,14 @@ class FlyerBody extends Body {
       const twigY = -ch.hangHeight / ch.k, hang = this.hang, air = ch.airborne;
       const st = ch.wingStretch > 0 && !air ? Math.sin(Math.PI * Math.min(1, ch.wingStretch / 0.9)) : 0, fan = this.fan * (1 - ch.asleep);
       if (hang > 0.02 && P.extra && !ch.roost) { ctx.save(); ctx.globalAlpha *= clamp(hang * 1.5, 0, 1); this.part(ctx, "extra", -(-P.extra[2] / 2), -(twigY - P.extra[3] * 0.5)); ctx.restore(); }
-      if (hang > 0.5 && P.leg) this.put(ctx, "leg", this.sway.x * this.legL * 0.3, twigY + (P.extra ? P.extra[3] * 0.1 : 0), this.sway.x, P.leg[2] / 2, P.leg[3] * 0.1);
+      if (hang > 0.5 && P.leg) {
+        // The feet hold the twig and the legs reach to the rump wherever the body has swung, nodded or shifted to:
+        // they turn towards it and stretch a little, so a leg never comes away from the body.
+        const tx = this.sway.x * this.legL * 0.3, ty = twigY + (P.extra ? P.extra[3] * 0.1 : 0), c = Math.cos(f.rot), sn = Math.sin(f.rot);
+        const hx = f.x - this.bw * 0.3 * c - tx, hy = f.y - this.bw * 0.3 * sn - ty, reach = Math.hypot(hx, hy), len = P.leg[3] * 0.9;
+        const ok = Number.isFinite(reach) && reach > 1e-6 && hy > 0;
+        this.put(ctx, "leg", tx, ty, ok ? Math.atan2(-hx, hy) : this.sway.x, P.leg[2] / 2, P.leg[3] * 0.1, 1, ok ? clamp(reach / len, 1, 1.8) : 1);
+      }
       ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot);
       const flying = air || hang < 0.9;
       if (flying && P.leg && hang < 0.5) this.put(ctx, "leg", -this.bw * 0.36, this.bh * 0.12, -Math.PI / 2 + 0.25 + 0.2 * Math.sin(this.flap - 1), P.leg[2] / 2, P.leg[3] * 0.95, K.flutter && !ch.life ? 0.36 : 0.5, K.flutter && !ch.life ? 0.36 : 0.5);   // feet trail behind in flight

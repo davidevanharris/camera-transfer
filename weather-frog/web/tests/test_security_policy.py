@@ -18,7 +18,7 @@ def policy_blocks_nothing_the_app_uses(browser, base):
     p.wait_for_selector("#verdict", timeout=60000)
     p.wait_for_timeout(4000)  # the forecast, air quality, alerts and the scene's pictures
     assert "Loading" not in (p.text_content("#verdict") or ""), p.text_content("#verdict")
-    for tab in ["plan", "radar", "places", "forecast"]:
+    for tab in ["plan", "radar", "forecast", "places"]:  # the gear is on Places
         p.click(f"#t-{tab}")
         if tab == "radar":
             p.wait_for_selector("#map .leaflet-tile-loaded", timeout=15000)

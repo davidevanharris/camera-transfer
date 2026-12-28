@@ -1075,7 +1075,7 @@ struct LangLevelCheckView: View {
         VStack(alignment: .center, spacing: 12) {
             HStack(alignment: .center, spacing: 10) {
                 Text(LangLevelWords.game)
-                    .font(.title3.bold())
+                    .font(.headline)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityAddTraits(.isHeader)
@@ -1372,6 +1372,12 @@ struct LangLevelResultCard: View {
 /// Wraps the parts of Language Animals that come after the language chooser. A language with no level
 /// gets the card before anything else; after it comes the game, then the result, then the parts
 /// themselves with a small "Change level" button above them.
+/// True while the "which words do you know" game is on screen.
+struct LangLevelGameOnScreenKey: PreferenceKey {
+    static var defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
+}
+
 struct LangLevelGate<Content: View>: View {
     var pack: LanguagePack
     @ObservedObject private var store: LangProgressStore
@@ -1414,6 +1420,8 @@ struct LangLevelGate<Content: View>: View {
                 content()
             }
         }
+        // The screen hides its title and the language chooser while the game is up, so the game fits one screen.
+        .preference(key: LangLevelGameOnScreenKey.self, value: checking != nil && context?.code == code)
         .onChange(of: pack.code) { _, _ in
             voice.stop()
             context?.stopSaying()
