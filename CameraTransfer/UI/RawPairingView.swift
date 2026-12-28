@@ -302,7 +302,7 @@ struct RawPairingSettingsSection: View {
                     }
                     Button("Cancel", role: .cancel) {}
                 } message: {
-                    Text("iOS will now ask about access to your photos. Either works: \"Limit Access...\" with no photos selected lets this app see only the photos it added itself; Full Access also enables albums and \"already in Photos\" detection (Settings > Photos library access). Everything stays on this device.")
+                    Text("iOS will now ask about access to your photos. Either works: \"Limit Access…\" with no photos selected lets this app see only the photos it added itself; Full Access also enables albums and \"already in Photos\" detection (Settings › Photos Access & Saving). Everything stays on this device.")
                 }
             PhotoSafetyLink()
             Toggle("Also import RAWs that have no field JPEG", isOn: $importUnmatched)
@@ -319,7 +319,7 @@ struct RawPairingSettingsSection: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             } else if enabled && !canRead {
-                Text("Photos access was removed in iOS Settings, so RAWs are stored in the app instead of being paired. Allow Limited or Full Access again in Settings > Privacy & Security > Photos.")
+                Text("Photos access was removed in iOS Settings, so RAWs are stored in the app instead of being paired. Allow Limited or Full Access again in Settings › Privacy & Security › Photos.")
                     .font(.footnote)
                     .foregroundStyle(.orange)
             }
@@ -350,7 +350,7 @@ struct RawPairingSettingsSection: View {
             message = "On, with Full Access."
         default:
             enabled = false
-            message = "Photos access was not allowed, so RAW pairing stays off. Everything else keeps working with add-only access. You can change this in Settings > Privacy & Security > Photos."
+            message = "Photos access was not allowed, so RAW pairing stays off. Everything else keeps working with add-only access. You can change this in Settings › Privacy & Security › Photos."
         }
     }
 }

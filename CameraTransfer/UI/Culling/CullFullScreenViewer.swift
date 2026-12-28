@@ -690,7 +690,7 @@ struct CullFullScreenViewer: View {
                     .foregroundStyle(.white)
             }
             .equatable()
-            .accessibilityLabel("Photo Actions")
+            .accessibilityLabel("More actions for this photo")
         }
     }
 
@@ -858,7 +858,7 @@ struct CullFullScreenViewer: View {
                 .frame(width: 44, height: 44)
         }
         .equatable()
-        .accessibilityLabel("More")
+        .accessibilityLabel("More compare options")
     }
 
     /// Focus Check stays on (filled) across frames until turned off. F on a keyboard.

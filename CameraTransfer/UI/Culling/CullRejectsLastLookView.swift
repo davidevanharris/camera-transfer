@@ -80,7 +80,8 @@ struct CullRejectsLastLookView: View {
     private var list: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("\(entries.count) rejected photos \(action.place). Nothing has been deleted. Tap Keep to rescue one, or a photo to look at it.")
+                Text("\(CountText.of(entries.count, "rejected photo").capitalizedFirst) \(action.place). Nothing has been deleted. "
+                     + (secondLook.isEmpty ? "Tap a photo to look at it; you can keep it from there." : "Tap Keep to rescue one, or a photo to look at it."))
                     .font(.body)
                     .fixedSize(horizontal: false, vertical: true)
                 if !secondLook.isEmpty {

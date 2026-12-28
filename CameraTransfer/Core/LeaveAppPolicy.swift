@@ -114,7 +114,7 @@ enum LeaveAppPolicy {
             return ImportNotificationContent(title: "\(camera): Done",
                                              body: "\(PhotosWording.items(done).capitalizedFirst) copied.")
         }
-        return ImportNotificationContent(title: "\(camera): Needs you",
+        return ImportNotificationContent(title: "\(camera): Needs You",
                                          body: "\(count) copied. Open the app to see what is left.")
     }
 }

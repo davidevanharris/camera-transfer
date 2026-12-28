@@ -278,10 +278,10 @@ enum PhotosVerifier {
 enum PhotosWording {
     static let addOnlyNote = "sent to Photos (can\u{2019}t check: this app can only add to Photos)"
 
-    static func items(_ n: Int) -> String { n == 1 ? "1 item" : "\(n) items" }
-    static func photos(_ n: Int) -> String { n == 1 ? "1 photo" : "\(n) photos" }
-    static func videos(_ n: Int) -> String { n == 1 ? "1 video" : "\(n) videos" }
-    static func files(_ n: Int) -> String { n == 1 ? "1 file" : "\(n) files" }
+    static func items(_ n: Int) -> String { n == 1 ? "1 item" : "\(n.formatted()) items" }
+    static func photos(_ n: Int) -> String { n == 1 ? "1 photo" : "\(n.formatted()) photos" }
+    static func videos(_ n: Int) -> String { n == 1 ? "1 video" : "\(n.formatted()) videos" }
+    static func files(_ n: Int) -> String { n == 1 ? "1 file" : "\(n.formatted()) files" }
 
     /// "Photos library, album “X”" or "Photos library".
     static func place(album: String?) -> String {

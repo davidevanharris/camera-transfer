@@ -5,7 +5,7 @@ import Foundation
 enum BestOfDayImportChoice {
     /// The picker row for a session: "Dec 12, 2025 · 48 photos".
     static func label(_ session: CullPhotosLibrary.ImportSession) -> String {
-        "\(dayText(session)) · \(session.identifiers.count) photos"
+        "\(dayText(session)) · \(CountText.of(session.identifiers.count, "photo"))"
     }
 
     /// The scope for the chosen session, nil when there are none. An index past either end is clamped

@@ -470,7 +470,7 @@ final class BestOfDayModel {
         let work = BackgroundWork(kind: .cullingAnalysis)
         work.onPause = { [weak self] in self?.stopVideos() }
         work.customWords = .videoAnalysis
-        work.begin(title: "Analyzing videos", subtitle: "\(list.count) videos")
+        work.begin(title: list.count == 1 ? "Analyzing a video" : "Analyzing videos", subtitle: CountText.of(list.count, "video"))
         videoBackgroundWork = work
         let analyzer = videoAnalyzer
         let cache = videoCache

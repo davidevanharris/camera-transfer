@@ -518,7 +518,7 @@ struct LibraryView: View {
                         .background(isOn ? Color.accentColor : Color.dsFill, in: Capsule())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("\(camera.displayName), \(count) files")
+                    .accessibilityLabel("\(camera.displayName), \(CountText.of(count, "file"))")
                     .accessibilityAddTraits(isOn ? .isSelected : [])
                 }
             }

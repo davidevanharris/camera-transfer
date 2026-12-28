@@ -1038,7 +1038,7 @@ struct BurstReviewView: View {
                            isOn: compareMode, isDisabled: burst.count < 2 && !compareMode) { toggleCompare(burst: burst) }
                 toolButton("Focus Peaking", symbol: "scope", isOn: showPeaking) { showPeaking.toggle() }
                 toolButton(CullClippingWarningModel.title, symbol: CullClippingWarningModel.symbol, isOn: showClipping) { showClipping.toggle() }
-                toolButton("Details", symbol: "info.circle", isOn: false) { showDetails = true }
+                toolButton("Photo Details", symbol: "info.circle", isOn: false) { showDetails = true }
             }
             .background(Color.dsFill, in: Capsule())
         }

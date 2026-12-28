@@ -292,7 +292,7 @@ struct SubjectAlbumPage: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
-            .accessibilityLabel("More")
+            .accessibilityLabel("Leave out or move this photo")
         }
         .accessibilityElement(children: .contain)
     }

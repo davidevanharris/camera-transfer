@@ -3,7 +3,7 @@ import XCTest
 
 /// What a long job says on the Lock Screen (the system's indicator and the app's Live Activity).
 final class JobStatusRulesTests: XCTestCase {
-    private let allWords: [JobWords] = [.analysis, .videoAnalysis, .importing, .download, .pairing, .backup, .export,
+    private let allWords: [JobWords] = [.analysis, .videoAnalysis, .importing, .download, .pairing, .backup, .export, .libraryAnalysis,
                                         .generic(running: "Finding duplicates")]
     private let allStates: [JobState] = [.running, .paused, .stopped, .finished, .failed]
 

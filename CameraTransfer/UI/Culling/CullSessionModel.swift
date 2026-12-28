@@ -1055,7 +1055,7 @@ final class CullSessionModel {
             backgroundWork = pausedWork ?? makeBackgroundWork()
             pausedWork = nil
             backgroundWork?.onPause = { [weak self] in self?.pauseForBackground() }
-            backgroundWork?.begin(title: "Analyzing \(sourceTitle)", subtitle: "\(total) photos")
+            backgroundWork?.begin(title: "Analyzing \(sourceTitle)", subtitle: CountText.of(total, "photo"))
         } else {
             backgroundWork?.report(done: 0, of: total, verb: "Analyzed", subtitle: sourceTitle)
         }
@@ -1384,7 +1384,7 @@ final class CullSessionModel {
     private func favoritesPending(_ ids: [CullContentID], value: Bool, reason: String) {
         for id in ids { pendingFavorites[id] = value }
         favoriteStore.set(value, for: ids)
-        reviewNotice = "Photos did not take the Favorite change (\(reason)). It is kept as pending and written when you Apply."
+        reviewNotice = "Photos did not take the Favorite change. It is kept and tried again when you tap Apply."
         appendLog("Favorite pending for \(ids.count) shot(s): \(reason)")
     }
 
@@ -1405,8 +1405,10 @@ final class CullSessionModel {
                 problems.append(error.localizedDescription)
             }
         }
-        if problems.isEmpty { return "\(done) pending favorite change(s) written" }
-        return "\(done) pending favorite change(s) written; still pending: \(pendingFavorites.count) (\(problems[0]))"
+        let written = "\(CountText.of(done, "Favorite change")) written to Photos"
+        if problems.isEmpty { return written }
+        appendLog("Favorites still pending after Apply: \(problems[0])")
+        return written + "; \(CountText.of(pendingFavorites.count, "change")) not taken by Photos, kept to try again"
     }
 
     /// After shots from a card were imported to Photos: the hearted ones become Favorites. When Photos
@@ -1417,11 +1419,11 @@ final class CullSessionModel {
         do {
             try await CullPhotosUserState.setFavorite(true, identifiers: assets)
             appendLog("Import: \(assets.count) hearted photos marked Favorite in Photos")
-            return "\(assets.count) photos you marked as Favorite are Favorites in Photos."
+            return assets.count == 1 ? "The photo you marked as Favorite is a Favorite in Photos." : "\(assets.count.formatted()) photos you marked as Favorite are Favorites in Photos."
         } catch {
             favoriteStore.set(true, for: assets.map(CullContentID.photosAsset))
             appendLog("Import: \(assets.count) hearted photos could not be made Favorites: \(error.localizedDescription)")
-            return "\(assets.count) photos you marked as Favorite are in Photos but not Favorites yet. To set them, cull those photos in Photos and tap Apply."
+            return assets.count == 1 ? "The photo you marked as Favorite is in Photos but not a Favorite yet. To set it, cull that photo in Photos and tap Apply." : "\(assets.count.formatted()) photos you marked as Favorite are in Photos but not Favorites yet. To set them, cull those photos in Photos and tap Apply."
         }
     }
 
@@ -1568,7 +1570,7 @@ final class CullSessionModel {
     func putInLookAlbum(_ id: CullContentID) async -> String {
         guard let item = item(id), !item.allAssetIdentifiers.isEmpty else { return "Only photos from Apple Photos can be put in an album." }
         guard CullPhotosAccess.canUseAlbums else {
-            return "Albums need full access to Photos (in Settings > Privacy)."
+            return "Albums need full access to Photos (Settings › Photos Access & Saving)."
         }
         do {
             try await CullPhotosActions.addToAlbum(titled: CullPhotosActions.lookAtThisAlbumTitle, identifiers: item.allAssetIdentifiers)

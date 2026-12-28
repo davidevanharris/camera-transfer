@@ -87,7 +87,7 @@ final class CullImportRun {
             pausedByIOS = true
             flag.set(true)
         }
-        work.begin(title: "Importing from \(title)", subtitle: "\(units.count) photos")
+        work.begin(title: "Importing from \(title)", subtitle: CountText.of(units.count, "photo"))
         session?.appendLog("Import (\(mode == .keepersOnly ? "keepers" : "during culling")): \(units.count) photos, \(split.already.count) already imported or in Photos")
         let queue = CullImportQueue(units: units, importer: importer, feed: feed)
         var handled = 0
@@ -118,7 +118,7 @@ final class CullImportRun {
         let rejected = feed.rejectedAfterImport()
         guard CullAlbumReadiness.current == .ready else {
             lateRejectNote = rejected.isEmpty ? nil
-                : "\(rejected.count) photos you rejected were already imported. They stay in Photos; with album access they would go to \"\(CullPhotosLibrary.rejectsAlbumTitle)\"."
+                : (rejected.count == 1 ? "1 photo you rejected was already imported. It stays in Photos; with album access it would go to" : "\(rejected.count.formatted()) photos you rejected were already imported. They stay in Photos; with album access they would go to") + " \"\(CullPhotosLibrary.rejectsAlbumTitle)\"."
             return
         }
         let plan = lateRejects.plan(rejected: rejected)
@@ -129,7 +129,7 @@ final class CullImportRun {
             lateRejects.applied(add: plan.add, remove: plan.remove)
             let count = lateRejects.inAlbum.count
             lateRejectNote = count == 0 ? nil
-                : "\(count) photos you rejected after they were imported are in the album \"\(CullPhotosLibrary.rejectsAlbumTitle)\". Nothing was deleted."
+                : (count == 1 ? "1 photo you rejected after it was imported is in the album" : "\(count.formatted()) photos you rejected after they were imported are in the album") + " \"\(CullPhotosLibrary.rejectsAlbumTitle)\". Nothing was deleted."
         } catch {
             lateRejectNote = PlainError.line("Couldn't update the album \"\(CullPhotosLibrary.rejectsAlbumTitle)\". Nothing was deleted, and the photos are unchanged.",
                                              detail: error.localizedDescription)
@@ -585,8 +585,8 @@ struct CullImportPlanSheet: View {
                     VStack(alignment: .leading, spacing: 4) {
                         if !plan.otherCameras.isEmpty {
                             Text(flow.includeOtherCameras
-                                 ? "The \(plan.otherCameras.count) photos from cameras you left out of culling are imported without culling."
-                                 : "The \(plan.otherCameras.count) photos from cameras you left out of culling stay on the card.")
+                                 ? "\(CountText.of(plan.otherCameras.count, "photo").capitalizedFirst) from cameras you left out of culling \(plan.otherCameras.count == 1 ? "is" : "are") imported without culling."
+                                 : "\(CountText.of(plan.otherCameras.count, "photo").capitalizedFirst) from cameras you left out of culling \(plan.otherCameras.count == 1 ? "stays" : "stay") on the card.")
                         }
                         Text(CullImportWording.beforeImport(left) + " Nothing is deleted from the card.")
                     }

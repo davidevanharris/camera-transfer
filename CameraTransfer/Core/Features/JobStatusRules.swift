@@ -58,9 +58,10 @@ struct JobWords: Equatable, Sendable {
                                    finished: "Download finished", failed: "Download needs you", doneVerb: "downloaded")
     static let pairing = JobWords(running: "Pairing RAW files", paused: "Pairing paused", stopped: "Pairing stopped",
                                   finished: "Pairing finished", failed: "Pairing needs you", doneVerb: "paired")
-    static let libraryAnalysis = JobWords(running: "Analyzing your library", paused: "Library analysis paused",
-                                          stopped: "Library analysis stopped", finished: "Library analysis finished",
-                                          failed: "Library analysis needs you", doneVerb: "analyzed")
+    // Titles within 22 characters (the Lock Screen rule above): "Library analysis paused" was cut off.
+    static let libraryAnalysis = JobWords(running: "Analyzing your library", paused: "Library paused",
+                                          stopped: "Library stopped", finished: "Library analyzed",
+                                          failed: "Library needs you", doneVerb: "analyzed")
     static let backup = JobWords(running: "Backing up", paused: "Backup paused", stopped: "Backup stopped",
                                  finished: "Backup finished", failed: "Backup needs you", doneVerb: "backed up")
     static let export = JobWords(running: "Exporting video", paused: "Export paused", stopped: "Export stopped",
@@ -68,7 +69,7 @@ struct JobWords: Equatable, Sendable {
 
     /// A job without words of its own: its running title, then plain state words.
     static func generic(running: String) -> JobWords {
-        JobWords(running: running, paused: "Paused", stopped: "Stopped", finished: "Finished", failed: "Needs you", doneVerb: nil)
+        JobWords(running: running, paused: "Paused", stopped: "Stopped", finished: "Finished", failed: "Needs You", doneVerb: nil)
     }
 
     /// The words of a kind; nil for kinds whose jobs differ too much to share them (they use `generic`).

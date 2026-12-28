@@ -138,7 +138,7 @@ enum BestPhotosPlan {
                          device: String = DeviceWords.word) -> (title: String, message: String) {
         let number = NumberFormatter.localizedString(from: NSNumber(value: photos), number: .decimal)
         let range = AnalysisEstimate.rangeText(photos: photos, measured: measuredSecondsPerPhoto)
-        return ("Analyze \(number) photos?",
+        return (photos == 1 ? "Analyze 1 photo?" : "Analyze \(number) photos?",
                 "\(range) on this \(device). Photos analyzed before are skipped. You can keep using the app.")
     }
 

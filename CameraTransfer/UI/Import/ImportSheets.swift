@@ -191,10 +191,10 @@ enum ImportDeleteWording {
         let jpeg = items.filter { $0.isJPEG }.count
         let other = items.count - raw - jpeg
         var parts: [String] = []
-        if raw > 0 { parts.append("\(raw) RAW") }
-        if jpeg > 0 { parts.append("\(jpeg) JPEG") }
-        if other > 0 { parts.append("\(other) other (videos and other photos)") }
+        if raw > 0 { parts.append("\(raw.formatted()) RAW") }
+        if jpeg > 0 { parts.append("\(jpeg.formatted()) JPEG") }
+        if other > 0 { parts.append("\(other.formatted()) other (videos and other photos)") }
         let breakdown = parts.isEmpty ? "" : " (" + parts.joined(separator: ", ") + ")"
-        return "\(items.count) files\(breakdown) are deleted from \(cardName). For RAW+JPEG pairs, both the RAW and the JPEG file are deleted. Only files whose copy Photos was read back to confirm (the RAW too, for pairs) and that were checked against the card are included; nothing else is touched. This cannot be undone."
+        return "\(ImportCountWording.files(items.count).capitalizedFirst)\(breakdown) \(items.count == 1 ? "is" : "are") deleted from \(cardName). For RAW+JPEG pairs, both the RAW and the JPEG file are deleted. Only files whose copy Photos was read back to confirm (the RAW too, for pairs) and that were checked against the card are included; nothing else is touched. This cannot be undone."
     }
 }

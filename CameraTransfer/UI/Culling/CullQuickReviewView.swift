@@ -179,7 +179,7 @@ struct CullQuickReviewView: View {
         // The full line when it fits; a short, timecode-like line ("12 / 80 · 34 kept") when it doesn't.
         return ViewThatFits(in: .horizontal) {
             HStack(spacing: 8) {
-                Text(index.map { "Burst \($0 + 1) of \(list.count)" } ?? "\(list.count) bursts").fontWeight(.semibold)
+                Text(index.map { "Burst \($0 + 1) of \(list.count)" } ?? CountText.of(list.count, "burst")).fontWeight(.semibold)
                 Text("\u{00B7}")
                 Text("\(totals.keep) kept").foregroundStyle(.secondary)
                 Text("\u{00B7}")

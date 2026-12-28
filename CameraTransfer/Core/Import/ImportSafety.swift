@@ -162,7 +162,9 @@ enum ImportSessionWording {
         let kept = state.stagedFailedIDs.count
         var parts: [String] = []
         if awaiting > 0 {
-            parts.append("\(awaiting) of its items are already copied to this device and go to Photos without the card: tap Resume.")
+            parts.append(awaiting == 1
+                         ? "1 of its items is already copied to this device and goes to Photos without the card: tap Resume."
+                         : "\(awaiting.formatted()) of its items are already copied to this device and go to Photos without the card: tap Resume.")
         }
         let needCard = remaining - awaiting
         if needCard > 0 {
@@ -172,7 +174,9 @@ enum ImportSessionWording {
                          : "\(count) still on the card. Connect the card, then tap Resume.")
         }
         if kept > 0 {
-            parts.append("\(kept) that Photos did not take are kept in this app until you try again or save them to Files.")
+            parts.append(kept == 1
+                         ? "1 that Photos did not take is kept in this app until you try again or save it to Files."
+                         : "\(kept.formatted()) that Photos did not take are kept in this app until you try again or save them to Files.")
         }
         let head = "The import from \(state.header.sourceName) is unfinished."
         return ([head] + parts).joined(separator: " ")
@@ -186,7 +190,7 @@ enum ImportSessionWording {
         let left = remaining == 1 ? " (1 item still to do)" : (remaining > 1 ? " (\(remaining.formatted()) items still to do)" : "")
         var text = "You won't be able to resume this import any more\(left). Items not copied yet stay on \(state.header.sourceName). Photos already imported stay in Photos."
         if onlyHere > 0 {
-            let files = onlyHere == 1 ? "1 file exists" : "\(onlyHere) files exist"
+            let files = onlyHere == 1 ? "1 file exists" : "\(onlyHere.formatted()) files exist"
             text += " \(files) only in this app (copied off the card, not in Photos) and will be deleted from this device. If the card was erased, they are gone for good."
         }
         // Photos that exist only on the card: removing this record does not copy them anywhere.
@@ -198,16 +202,20 @@ enum ImportSessionWording {
         }
         let pending = state.rawHeldIDs.count
         if pending > 0 {
-            let pairs = pending == 1 ? "1 pair is" : "\(pending) pairs are"
+            let pairs = pending == 1 ? "1 pair is" : "\(pending.formatted()) pairs are"
             let files = state.filesHeldForRAW
-            text += " \(pairs) already in Photos, but their RAW files are not checked yet: their copies (\(files == 1 ? "1 file" : "\(files) files")) are saved to \(AppIdentity.filesPath(ImportStagingJanitor.recoveredFolderName)), not deleted."
+            text += " \(pairs) already in Photos, but their RAW files are not checked yet: their copies (\(files == 1 ? "1 file" : "\(files.formatted()) files")) are saved to \(AppIdentity.filesPath(ImportStagingJanitor.recoveredFolderName)), not deleted."
         }
         return text
     }
 
     static func discardButtonTitle(_ state: ImportSessionState) -> String {
         let onlyHere = state.filesOnlyInStaging
-        return onlyHere > 0 ? "Delete \(onlyHere) Copies and Discard" : "Discard Unfinished Import"
+        switch onlyHere {
+        case 0: return "Discard Unfinished Import"
+        case 1: return "Delete 1 Copy and Discard"
+        default: return "Delete \(onlyHere.formatted()) Copies and Discard"
+        }
     }
 }
 

@@ -19,7 +19,7 @@ final class GroupCompositeModel {
     /// At most this many frames are aligned (the best-scored ones with faces), to keep it quick.
     static let maxFrames = 6
 
-    private(set) var state: State = .working("Aligning frames...")
+    private(set) var state: State = .working("Aligning frames…")
     private(set) var before: UIImage?
     private(set) var after: UIImage?
     private(set) var plan: GroupComposite.Plan?
@@ -63,7 +63,7 @@ final class GroupCompositeModel {
             state = .refused("The best frame could not be read.")
             return
         }
-        state = .working("Aligning \(others.count + 1) frames...")
+        state = .working("Aligning \(others.count + 1) frames…")
         let pending = others.compactMap { id in images[id].map { (id, $0) } }
         let aligned = await Task.detached(priority: .userInitiated) { () -> [(CullContentID, Result<GroupCompositeAligner.Alignment, Error>)] in
             let context = CIContext(options: [.cacheIntermediates: false])
@@ -215,14 +215,14 @@ struct GroupCompositeView: View {
                     .accessibilityLabel(showAfter ? "Composite preview" : "Best frame")
             }
             if let plan = model.plan {
-                Text("\(plan.replacements.count) faces taken from \(plan.frameCount - 1) other frames. Saved as a new photo named \"Composite of \(plan.frameCount) frames\"; it gets no rating or Favorite.")
+                Text("\(CountText.of(plan.replacements.count, "face").capitalizedFirst) taken from \(plan.frameCount == 2 ? "the other frame" : "\(plan.frameCount - 1) other frames"). Saved as a new photo named \"Composite of \(plan.frameCount) frames\"; it gets no rating or Favorite.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
             notesView
             switch model.state {
             case .saving:
-                ProgressView("Rendering at full size...")
+                ProgressView("Rendering at full size…")
             case .saved(let text):
                 Label(text, systemImage: "checkmark.circle").font(.footnote)
             case .failed(let text):

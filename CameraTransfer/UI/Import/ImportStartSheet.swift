@@ -183,12 +183,17 @@ struct ImportStartSheet: View {
                         }
                         .font(.subheadline)
                     }
-                    Text(remembered == nil
-                         ? "Deleting originals from the card is never remembered. It is off until you turn it on for one import."
-                         : "These are the options last used with \(cardName). Deleting originals from the card is never remembered. It is off until you turn it on for one import.")
+                    // The delete sentence only where Delete is offered (a camera or card that allows it).
+                    let deleteNote = model.options.allowsDelete
+                        ? "Deleting originals from the card is never remembered. It is off until you turn it on for one import." : nil
+                    let lastUsed = remembered == nil ? nil : "These are the options last used with \(cardName)."
+                    let footer = [lastUsed, deleteNote].compactMap({ $0 }).joined(separator: " ")
+                    if !footer.isEmpty {
+                    Text(footer)
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 .padding(.horizontal, Spacing.screen + Spacing.xs)
             }
@@ -274,7 +279,7 @@ struct ImportStartSheet: View {
         let facts = self.facts
         let alreadyInPhotos = model.alreadyInPhotosCount
         return ImportList {
-            ImportFigureRow(label: "Already in Photos", value: ImportCountWording.photos(alreadyInPhotos))
+            ImportFigureRow(label: "Already Imported", value: ImportCountWording.photos(alreadyInPhotos))
             Divider().padding(.leading, Spacing.screen)
             if facts.spaceIsShort {
                 ImportFigureRow(label: "Available Storage",

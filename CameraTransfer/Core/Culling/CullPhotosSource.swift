@@ -341,7 +341,7 @@ final class PhotosCullSource: CullSource, @unchecked Sendable {
             outcome.deletedItems = PhotosCullSource.deletedShotCount(items, existing: found.value)
             outcome.deletedIDs = items.filter { $0.assetIdentifier != nil }.map(\.id)
         } catch {
-            outcome.failures.append("Photos didn't delete them; they are still in Photos. Try again. (\(error.localizedDescription))")
+            outcome.failures.append(PlainError.line("Photos didn't delete them; they are still in Photos. Try again.", detail: error.localizedDescription))
         }
         return outcome
     }

@@ -641,7 +641,7 @@ struct StoryTranscriptsSheet: View {
             .navigationTitle("Transcripts")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { CloseButton { dismiss() } } }
-            .confirmationDialog("Delete all \(count) transcripts?", isPresented: $confirm, titleVisibility: .visible) {
+            .confirmationDialog(count == 1 ? "Delete the 1 transcript?" : "Delete all \(count.formatted()) transcripts?", isPresented: $confirm, titleVisibility: .visible) {
                 Button("Delete Transcripts", role: .destructive) {
                     StoryTranscriptStore.shared.deleteAll()
                     count = StoryTranscriptStore.shared.count

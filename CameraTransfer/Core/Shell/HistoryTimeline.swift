@@ -130,9 +130,9 @@ enum HistoryTimeline {
     /// One line of counts: "18 added · 4 already in Photos · 2 didn't import".
     static func countsLine(_ entry: ImportHistoryEntry) -> String {
         if let counts = entry.countsLine, !counts.isEmpty { return counts }
-        var parts = ["\(entry.imported) added"]
-        if entry.alreadyImported > 0 { parts.append("\(entry.alreadyImported) already imported") }
-        if entry.notImported > 0 { parts.append("\(entry.notImported) didn't import") }
+        var parts = ["\(entry.imported.formatted()) added"]
+        if entry.alreadyImported > 0 { parts.append("\(entry.alreadyImported.formatted()) already imported") }
+        if entry.notImported > 0 { parts.append("\(entry.notImported.formatted()) didn't import") }
         return parts.joined(separator: " \u{00B7} ")
     }
 

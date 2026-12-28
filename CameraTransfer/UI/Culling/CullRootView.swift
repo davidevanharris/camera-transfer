@@ -393,7 +393,7 @@ struct CullSourceChooserView: View {
                     Task {
                         let picked = await CullPhotosAccess.presentLimitedPicker()
                         if !picked.isEmpty { limitedPicked = picked }
-                        photosMessage = picked.isEmpty ? "No new photos were picked." : "\(picked.count) photos picked."
+                        photosMessage = picked.isEmpty ? "No new photos were picked." : "\(CountText.of(picked.count, "photo").capitalizedFirst) picked."
                     }
                 } label: {
                     Label("Pick Photos to Cull\u{2026}", systemImage: "photo.badge.plus")

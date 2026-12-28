@@ -91,7 +91,7 @@ final class StorySearchModel {
         listenTask = Task { [weak self] in
             guard let self else { return }
             KeepAwake.begin(.storyEdit)
-            self.work.begin(title: "Transcribing videos", subtitle: "\(items.count) videos")
+            self.work.begin(title: "Transcribing videos", subtitle: CountText.of(items.count, "video"))
             var outcome = BackgroundWorkOutcome.success
             _ = await StorySpeechLanguages.authorize()
             let locales = await StoryLanguageChoice.locales()
@@ -151,7 +151,7 @@ struct StorySearchView: View {
                     intro
                 } else if model.hits.isEmpty {
                     Section {
-                        Text("No Matches for \u{201C}\(model.query)\u{201D}." + (model.unlistened.isEmpty ? "" : " \(model.unlistened.count) videos are not transcribed yet."))
+                        Text("No Matches for \u{201C}\(model.query)\u{201D}." + (model.unlistened.isEmpty ? "" : (model.unlistened.count == 1 ? " 1 video is not transcribed yet." : " \(model.unlistened.count.formatted()) videos are not transcribed yet.")))
                             .foregroundStyle(.secondary)
                     }
                                     } else {

@@ -294,7 +294,7 @@ enum ImportDestinationKind: String, Codable, CaseIterable, Identifiable, Sendabl
         switch self {
         case .photos: return "Photos library"
         case .appFolder: return "This app's folder (Files)"
-        case .share: return "Share originals..."
+        case .share: return "Share originals…"
         }
     }
 }

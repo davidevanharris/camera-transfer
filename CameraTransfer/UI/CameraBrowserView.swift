@@ -357,9 +357,9 @@ struct CameraBrowserView: View {
                 HStack(spacing: Spacing.m) {
                     VStack(alignment: .leading, spacing: Spacing.xxs) {
                         Text(description).font(.headline)
-                        Text((model.newPhotos.isEmpty ? "\(model.photos.count) files · none new"
-                              : "\(model.photos.count) files · \(model.newPhotos.count) new")
-                             + (model.rejectedEarlierPhotos.isEmpty ? "" : " · \(model.rejectedEarlierPhotos.count) rejected earlier"))
+                        Text((model.newPhotos.isEmpty ? "\(CountText.of(model.photos.count, "file")) · none new"
+                              : "\(CountText.of(model.photos.count, "file")) · \(model.newPhotos.count.formatted()) new")
+                             + (model.rejectedEarlierPhotos.isEmpty ? "" : " · \(model.rejectedEarlierPhotos.count.formatted()) rejected earlier"))
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                             .monospaced()

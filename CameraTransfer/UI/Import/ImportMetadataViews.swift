@@ -278,7 +278,7 @@ struct AdjustCaptureTimeView: View {
                 dismiss()
             } catch {
                 applying = false
-                errorText = "Photos did not accept the change: \(error.localizedDescription). Nothing was changed."
+                errorText = PlainError.line("Photos did not accept the change, so nothing was changed. Try again.", detail: error.localizedDescription)
             }
         }
     }
@@ -524,7 +524,7 @@ struct MatchLocationsView: View {
                 dismiss()
             } catch {
                 applying = false
-                errorText = "Photos did not accept the change: \(error.localizedDescription). Nothing was changed."
+                errorText = PlainError.line("Photos did not accept the change, so nothing was changed. Try again.", detail: error.localizedDescription)
             }
         }
     }

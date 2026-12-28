@@ -634,7 +634,7 @@ struct ImportTabView: View {
                 .font(.title3)
                 .frame(width: HitTarget.minimum, height: HitTarget.minimum)
         }
-        .accessibilityLabel("More")
+        .accessibilityLabel("More import choices")
         .accessibilityHint("Shows the destination, Cull and selection choices.")
     }
 
@@ -711,7 +711,7 @@ struct ImportTabView: View {
     }
 
     private var barCount: some View {
-        Text(model.isSelecting ? "\(model.selection.count) selected" : (model.isScanning ? "Finding photos\u{2026}" : "\(model.visible.count) shown"))
+        Text(model.isSelecting ? "\(model.selection.count.formatted()) selected" : (model.isScanning ? "Finding photos\u{2026}" : "\(model.visible.count.formatted()) shown"))
             .font(.subheadline.weight(.semibold))
             .monospaced()
             .lineLimit(1)
@@ -735,7 +735,7 @@ struct ImportTabView: View {
                     .frame(width: HitTarget.minimum, height: HitTarget.minimum)
             }
             .equatable()
-            .accessibilityLabel("Selection")
+            .accessibilityLabel("Select all or none")
         } else {
             Button {
                 showCullImport = true
@@ -889,7 +889,7 @@ struct ImportTabView: View {
                         Button {
                             if let saved = model.session ?? model.pendingResume { model.keepFailedInAppFolder(saved) }
                         } label: {
-                            Label("Save \(state.notAddedCount) Not Added to Files", systemImage: "folder")
+                            Label(state.notAddedCount == 1 ? "Save the 1 Item Photos Didn\u{2019}t Take to Files" : "Save the \(state.notAddedCount.formatted()) Items Photos Didn\u{2019}t Take to Files", systemImage: "folder")
                         }
                     }
                 }

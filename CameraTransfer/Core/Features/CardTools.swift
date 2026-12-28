@@ -174,8 +174,11 @@ enum SafeToFormatWording {
         case .safe:
             guard coversWholeCard else { return "Every listed photo and video has a verified copy" }
             let inTwo = !report.files.isEmpty && report.files.allSatisfy { $0.verifiedLocations.count >= 2 }
-            return inTwo ? "All \(report.totalFiles) originals verified in two places"
-                         : "All \(report.totalFiles) originals have a verified copy"
+            if report.totalFiles == 1 {
+                return inTwo ? "The 1 original is verified in two places" : "The 1 original has a verified copy"
+            }
+            return inTwo ? "All \(report.totalFiles.formatted()) originals verified in two places"
+                         : "All \(report.totalFiles.formatted()) originals have a verified copy"
         }
     }
 
@@ -187,7 +190,7 @@ enum SafeToFormatWording {
             let n = report.unverified.count
             if n == 0 && report.listingProblems > 0 {
                 let m = report.listingProblems
-                return "\(m) \(m == 1 ? "item" : "items") on the card could not be read, so the card is not called safe to format."
+                return "\(m.formatted()) \(m == 1 ? "item" : "items") on the card could not be read, so the card is not called safe to format."
             }
             let k = report.cantRecheck.count
             if report.onlyNeedsPhotosAccess {
@@ -199,7 +202,7 @@ enum SafeToFormatWording {
             let strict = report.withoutRecord
             let m = strict.count
             let bytes = strict.reduce(Int64(0)) { $0 + $1.file.size }
-            let lose = "\(m) \(m == 1 ? "file has" : "files have") no verified copy (\(ImportFormat.bytes(bytes))). Formatting the card would lose \(m == 1 ? "it" : "them")."
+            let lose = "\(m.formatted()) \(m == 1 ? "file has" : "files have") no verified copy (\(ImportFormat.bytes(bytes))). Formatting the card would lose \(m == 1 ? "it" : "them")."
             guard k > 0 else { return lose }
             return lose + " \(k.formatted()) more \(k == 1 ? "was" : "were") added to Photos when imported; this app can only add to Photos, so it can\u{2019}t check \(k == 1 ? "it" : "them") now."
         case .safe:
@@ -208,7 +211,7 @@ enum SafeToFormatWording {
                 let whereText = places.isEmpty ? "" : " Copies were found in " + places.joined(separator: ", ") + "."
                 return "Every file on the card, including files from earlier imports, was compared with a copy it has.\(whereText) This app never formats your card."
             }
-            return "All \(report.totalFiles) photos and videos listed have a verified copy. Not checked: shots culling moved to the _Rejected folder, and other files on the card (settings, sidecar files). This is not a verdict on the whole card: to check every file, open the card with Browse Files."
+            return (report.totalFiles == 1 ? "The 1 photo or video listed has a verified copy." : "All \(report.totalFiles.formatted()) photos and videos listed have a verified copy.") + " Not checked: shots culling moved to the _Rejected folder, and other files on the card (settings, sidecar files). This is not a verdict on the whole card: to check every file, open the card with Browse Files."
         }
     }
 

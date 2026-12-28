@@ -10,7 +10,7 @@ final class ImportFlowTests: XCTestCase {
         XCTAssertEqual(StatusStyle.color(.needsYou), StatusStyle.amber)
         XCTAssertEqual(StatusStyle.color(.couldnt), StatusStyle.red)
         XCTAssertEqual(ImportTimeLeft.took(seconds: 660), "Took 11 min")
-        XCTAssertEqual(ImportTimeLeft.took(seconds: 3900), "Took 1 hr 5 min")
+        XCTAssertEqual(ImportTimeLeft.took(seconds: 3900), "Took 1 h 5 min")
         XCTAssertEqual(ImportTimeLeft.took(seconds: 10), "Took 1 min")
     }
 
@@ -62,7 +62,7 @@ final class ImportFlowTests: XCTestCase {
         paused.pauseCause = .you
         let block = try XCTUnwrap(ImportStatusWording.block(paused))
         XCTAssertEqual(block.status, .paused)
-        XCTAssertEqual(block.title, "Paused at 298 of 732")
+        XCTAssertEqual(block.title, "298 of 732 imported")
         XCTAssertEqual(block.sentences, ["You paused this import.",
                                          "298 photos are in Photos. The other 434 are still on Card A.",
                                          "Tap Resume to import the remaining 434."])

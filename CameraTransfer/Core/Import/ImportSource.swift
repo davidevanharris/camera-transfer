@@ -25,7 +25,7 @@ enum ImportSourceError: LocalizedError {
         switch self {
         case .notAvailable(let name): return "\(name) is not connected any more."
         case .sizeMismatch(let expected, let actual):
-            return "The copy has \(actual) bytes instead of \(expected); it was discarded."
+            return "The copy came out a different size from the original (\(actual.formatted()) bytes, not \(expected.formatted())), so it was not kept. The original was not changed."
         case .unknownItem(let name): return "\(name) is no longer on the source."
         case .deleteNotSupported: return "This source does not allow deleting files."
         }

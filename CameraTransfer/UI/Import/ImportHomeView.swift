@@ -107,7 +107,7 @@ struct ImportHomeView: View {
             // The last row ("Wi-Fi Cameras") scrolls clear of the tab bar and the activity pill: the
             // list gets its own room at the bottom instead of relying on the container's inset.
             .contentMargins(.bottom, Spacing.xxl + Spacing.xl, for: .scrollContent)
-            .navigationTitle(TodayPageWording.title)
+            .navigationTitle(AppTab.importer.title)
             // At accessibility sizes the sidebar is wider, so card names are not cut off.
             .navigationSplitViewColumnWidth(min: typeSize.isAccessibilitySize ? 380 : 300,
                                             ideal: typeSize.isAccessibilitySize ? 440 : 360,

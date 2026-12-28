@@ -178,7 +178,7 @@ final class ResumableDownloadSizeTests: XCTestCase {
             try await client().downloadResumable(from: file, to: destination, expectedSize: 4_000, progress: { _ in })
             XCTFail("a copy of the wrong size was saved")
         } catch {
-            XCTAssertTrue(error.localizedDescription.contains("5000 bytes instead of 4000"), error.localizedDescription)
+            XCTAssertTrue(error.localizedDescription.contains("(5,000 bytes, not 4,000)"), error.localizedDescription)
         }
         XCTAssertFalse(FileManager.default.fileExists(atPath: destination.path))
     }

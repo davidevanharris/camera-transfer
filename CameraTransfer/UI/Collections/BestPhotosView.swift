@@ -529,7 +529,7 @@ struct BestPhotosView: View {
                         Image(systemName: "ellipsis.circle").frame(width: HitTarget.minimum, height: HitTarget.minimum)
                     }
                     .equatable()
-                    .accessibilityLabel("More")
+                    .accessibilityLabel("Album options")
                 }
             }
             .safeAreaInset(edge: .bottom) { footer }

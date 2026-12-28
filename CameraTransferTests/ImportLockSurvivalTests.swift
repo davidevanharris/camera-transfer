@@ -715,7 +715,7 @@ final class ImportLockSurvivalTests: XCTestCase {
                 let message = ImportSessionWording.interruptedMessage(last.state)
                 let awaiting = last.state.stagedAwaitingIDs.count
                 let needCard = last.state.remaining(includingFailed: false).count - awaiting
-                if awaiting > 0 { XCTAssertTrue(message.contains("\(awaiting) of its items are already copied"), "\(context): \(message)") }
+                if awaiting > 0 { XCTAssertTrue(message.contains(awaiting == 1 ? "1 of its items is already copied" : "\(awaiting.formatted()) of its items are already copied"), "\(context): \(message)") }
                 if needCard > 0 {
                     let count = needCard == 1 ? "1 photo is" : "\(needCard.formatted()) photos are"
                     XCTAssertTrue(message.contains("\(count) still on the card"), "\(context): \(message)")
@@ -926,7 +926,7 @@ final class ImportLockSurvivalTests: XCTestCase {
             XCTAssertEqual(remaining + units.filter { photos.library.count($0.id) == 1 }.count, 6, context)
             let message = ImportSessionWording.interruptedMessage(paused.state)
             XCTAssertTrue(message.contains("3 photos are still on the card"), "\(context): \(message)")
-            if awaiting > 0 { XCTAssertTrue(message.contains("\(awaiting) of its items are already copied"), "\(context): \(message)") }
+            if awaiting > 0 { XCTAssertTrue(message.contains(awaiting == 1 ? "1 of its items is already copied" : "\(awaiting.formatted()) of its items are already copied"), "\(context): \(message)") }
 
             // Without the card: exactly the copies go in, exactly the rest stays.
             let cardless = try await attempt(paused.root, sessionID, units: units, card: card, photos: photos, mode: mode,

@@ -379,7 +379,7 @@ final class ImporterModel {
                                                                 referencedSessionIDs: ImportJournal.shared.sessionIDs(),
                                                                 documents: LibraryStore.shared.documentsURL)
             if recovered > 0 {
-                message = "\(recovered) files copied off a card by an earlier import never reached Photos. They are in \(AppIdentity.filesPath(ImportStagingJanitor.recoveredFolderName))."
+                message = (recovered == 1 ? "1 file copied off a card by an earlier import never reached Photos. It is in" : "\(recovered.formatted()) files copied off a card by an earlier import never reached Photos. They are in") + " \(AppIdentity.filesPath(ImportStagingJanitor.recoveredFolderName))."
                 ImportLog.shared.append("Recovered \(recovered) staged files no import record referred to")
             }
         }
@@ -512,7 +512,7 @@ final class ImporterModel {
             if updated.canBeForgotten { ImportJournal.shared.clear(sessionID: updated.header.sessionID) }
             self.reloadUnfinishedSessions(forgetFinished: false)
             var text = "\(kept == 1 ? "1 pair" : "\(kept) pairs") saved to \(AppIdentity.filesPath(ImportStagingJanitor.recoveredFolderName))."
-            if !failures.isEmpty { text += " \(failures.count) could not be saved and are still kept in the app." }
+            if !failures.isEmpty { text += failures.count == 1 ? " 1 could not be saved and is still kept in the app." : " \(failures.count.formatted()) could not be saved and are still kept in the app." }
             self.message = text
         }
     }
@@ -1521,7 +1521,7 @@ final class ImporterModel {
         // The system's bar goes on from what the session had done before this run (audit finding 11).
         let sessionBytes = ImportJournalCounts(state).totalBytes ?? 0
         background.start(title: stagedOnly ? "Adding to Photos" : "Importing from \(sourceName)",
-                         subtitle: "\(total) items", totalBytes: bytes,
+                         subtitle: PhotosWording.items(total), totalBytes: bytes,
                          bytesBefore: sessionBytes > bytes ? sessionBytes - bytes : 0)
         // Held for the whole run, also one that only adds copies already here: when iOS ends the
         // app's background time the run pauses cleanly and goes on when the app is back (audit
@@ -2006,7 +2006,7 @@ final class ImporterModel {
                 ImportLog.shared.append("Discarding: saved \(kept) pairs whose RAW check was pending to Files"
                                         + (failures.isEmpty ? "" : "; \(failures.count) could not be saved and stay in the app"))
                 if !failures.isEmpty {
-                    self.message = "\(failures.count) pairs whose RAW files are not checked yet could not be saved to Files; the import is kept so nothing is lost."
+                    self.message = "\(failures.count == 1 ? "1 pair whose RAW files are" : "\(failures.count.formatted()) pairs whose RAW files are") not checked yet could not be saved to Files; the import is kept so nothing is lost."
                     self.reloadUnfinishedSessions(forgetFinished: false)
                     return
                 }
@@ -2095,8 +2095,8 @@ final class ImporterModel {
             if self.pendingResume?.header.sessionID == updated.header.sessionID {
                 self.pendingResume = updated.canBeForgotten ? nil : updated
             }
-            var text = "\(kept) items Photos did not take are now in \(AppIdentity.filesPath()). They were not added to Photos."
-            if !failures.isEmpty { text += " \(failures.count) could not be moved and are still kept in the app." }
+            var text = kept == 1 ? "1 item Photos did not take is now in \(AppIdentity.filesPath()). It was not added to Photos." : "\(kept.formatted()) items Photos did not take are now in \(AppIdentity.filesPath()). They were not added to Photos."
+            if !failures.isEmpty { text += failures.count == 1 ? " 1 could not be moved and is still kept in the app." : " \(failures.count.formatted()) could not be moved and are still kept in the app." }
             self.message = text
         }
     }
@@ -2166,7 +2166,7 @@ final class ImporterModel {
         }
         let records = LibraryIndexStore.shared.records()
         libraryProvider = LibraryIndexProvider(records: records)
-        libraryIndexStatus = records.isEmpty ? "Not built yet." : "\(records.count) Photos items indexed."
+        libraryIndexStatus = records.isEmpty ? "Not built yet." : "\(PhotosWording.items(records.count).capitalizedFirst) from Photos indexed."
         updateLibraryIndex()
     }
 
@@ -2187,7 +2187,7 @@ final class ImporterModel {
                 })
                 guard let self else { return }
                 self.libraryProvider = LibraryIndexProvider(records: records)
-                self.libraryIndexStatus = "\(records.count) Photos items indexed."
+                self.libraryIndexStatus = "\(PhotosWording.items(records.count).capitalizedFirst) from Photos indexed."
                 self.invalidateChecker()
                 self.recomputeImported()
             } catch {
