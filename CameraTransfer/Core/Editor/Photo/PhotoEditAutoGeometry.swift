@@ -21,6 +21,9 @@ enum PhotoEditAutoGeometry {
 
     /// The horizon's angle as Vision reports it, in degrees, or nil.
     static func horizonDegrees(_ image: CGImage) -> Double? {
+        // Vision's horizon detector transforms its whole input (an FFT); a crash report ends inside it. It gets
+        // only an image of a sane size and shape (the editor hands over at most about 1024 px).
+        guard horizonInputUsable(width: image.width, height: image.height) else { return nil }
         let request = VNDetectHorizonRequest()
         let handler = VNImageRequestHandler(cgImage: image, options: [:])
         do {
@@ -31,6 +34,13 @@ enum PhotoEditAutoGeometry {
         guard let horizon = request.results?.first else { return nil }
         let degrees = Double(horizon.angle) * 180 / .pi
         return abs(degrees) < 45 ? degrees : nil
+    }
+
+    /// Sides of an image Vision's horizon detector is given: each at least 64 px, the long one at most 2048 px,
+    /// and no thinner than 1 : 8 (a sliver has no horizon to find).
+    static func horizonInputUsable(width: Int, height: Int) -> Bool {
+        let short = min(width, height), long = max(width, height)
+        return short >= 64 && long <= 2048 && long <= short * 8
     }
 
     /// Degrees for `PhotoEditGeometry.straighten` that level the horizon Vision finds, or nil.
