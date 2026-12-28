@@ -192,7 +192,9 @@ final class LibraryAnalysisModel {
         case .background:
             LibraryAnalysisBackground.scheduleNext()
             // Before iOS 26 (no continued task): keep going for the time iOS gives, then pause cleanly.
-            if runner.isRunning, background?.surface != .system {
+            // Only a run this screen started: one iOS started as a processing task has no driver here, and the
+            // grace time's end would stop it with its time unused.
+            if Self.beginsGraceTime(isRunning: runner.isRunning, surface: background?.surface) {
                 beginBackgroundTime()
             }
         default:
@@ -347,6 +349,13 @@ final class LibraryAnalysisModel {
         case .user: return (.paused, .you)
         case .noAccess: return (.paused, nil)
         }
+    }
+
+    /// Whether leaving the app starts the grace time that pauses the run: only for a run this screen drives
+    /// (`surface` nil: a processing task's run) and not when iOS shows it as a continued task.
+    static func beginsGraceTime(isRunning: Bool, surface: JobSurface?) -> Bool {
+        guard isRunning, let surface else { return false }
+        return surface != .system
     }
 
     /// Whether the run's driver is kept after it ends (a pause), so its activity is not removed.
