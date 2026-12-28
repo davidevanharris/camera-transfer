@@ -26,7 +26,27 @@ enum AnalysisLoad {
         pressure.startListening()
         let device = deviceLimited(gentleBase, physicalMemory: info.physicalMemory)
         let recent = pressureLimited(device, secondsSinceWarning: pressure.secondsSinceWarning())
-        return memoryLimited(recent, availableMB: availableMemoryMB())
+        let memory = memoryLimited(recent, availableMB: availableMemoryMB())
+        return backgroundLimited(memory, background: BackgroundCompute.isBackground)
+    }
+
+    /// One photo at a time while the app is not on screen (the overnight run, a cull finishing after the person
+    /// left): iOS gives an app in the background far less memory, and every crash report of the overnight run
+    /// ended in an allocation that failed on the analysis queue.
+    static func backgroundLimited(_ base: Int, background: Bool) -> Int {
+        background ? 1 : max(1, base)
+    }
+
+    /// In the background a photo is not started with less than this much memory left (MB): one photo's decode,
+    /// Vision buffers and grey copies need a few hundred MB at their peak.
+    static let backgroundMinMemoryMB: Double = 600
+
+    /// True when a photo must not start now and the work should pause instead (keeping everything saved so far):
+    /// only in the background, where running out of memory ends the app; in front the photo waits as before.
+    /// Unknown memory (Simulator) never pauses; a value that is not a number does.
+    static func shouldPause(background: Bool, availableMB: Double?) -> Bool {
+        guard background, let availableMB else { return false }
+        return !(availableMB >= backgroundMinMemoryMB)
     }
 
     /// Megabytes this app may still use before iOS ends it, or nil when iOS does not say (Simulator, Mac).

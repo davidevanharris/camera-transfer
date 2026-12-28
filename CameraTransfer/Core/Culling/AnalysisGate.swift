@@ -15,9 +15,19 @@ final class AnalysisGate: @unchecked Sendable {
     private var waiters: [CheckedContinuation<Void, Never>] = []
     private var highWater = 0
     private let limit: @Sendable () -> Int
+    /// Whether a photo must not start now (`AnalysisLoad.shouldPause`: in the background with memory short).
+    private let pauseNow: @Sendable () -> Bool
+    /// Waits while memory is nearly used up before a photo starts (`AnalysisLoad.waitForMemory`).
+    private let waitForMemory: @Sendable () async -> Void
 
-    init(limit: @escaping @Sendable () -> Int = { AnalysisLoad.currentConcurrency() }) {
+    init(limit: @escaping @Sendable () -> Int = { AnalysisLoad.currentConcurrency() },
+         pauseNow: @escaping @Sendable () -> Bool = {
+             AnalysisLoad.shouldPause(background: BackgroundCompute.isBackground, availableMB: AnalysisLoad.availableMemoryMB())
+         },
+         waitForMemory: @escaping @Sendable () async -> Void = { await AnalysisLoad.waitForMemory() }) {
         self.limit = limit
+        self.pauseNow = pauseNow
+        self.waitForMemory = waitForMemory
     }
 
     /// Photos being analysed right now.
@@ -29,13 +39,16 @@ final class AnalysisGate: @unchecked Sendable {
     func resetPeak() { lock.lock(); highWater = inUse; lock.unlock() }
 
     /// Runs `body` holding one permit. Waits for a permit first, then while memory is nearly used up.
-    /// Throws `CancellationError` (without running `body`) when the task is cancelled before it starts.
+    /// Throws `CancellationError` (without running `body`) when the task is cancelled before it starts, and
+    /// `AnalysisPaused` (without running `body`) when the app is in the background and memory is still short after
+    /// that wait: the photo is left for a later run instead of starting allocations that could end the app.
     func run<T>(_ body: () async throws -> T) async throws -> T {
         await acquire()
         defer { release() }
         try Task.checkCancellation()
-        await AnalysisLoad.waitForMemory()
+        await waitForMemory()
         try Task.checkCancellation()
+        if pauseNow() { throw AnalysisPaused() }
         return try await body()
     }
 
@@ -74,3 +87,7 @@ final class AnalysisGate: @unchecked Sendable {
         for waiter in woken { waiter.resume() }
     }
 }
+
+/// A photo was not analysed because the app is in the background and memory is short. Not a failure of the
+/// photo: a later run analyses it, and the run that met it stops (everything finished so far is saved).
+struct AnalysisPaused: Error, Equatable, Sendable {}

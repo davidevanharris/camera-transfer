@@ -34,6 +34,11 @@ struct NightAnalysisWorker: NightWorking {
     /// Learn's photo reading, the night's last unit (nil in tests that only check Cull).
     var learn: NightLearnRunning? = NightLearnAdapter()
     var log: @Sendable (String) -> Void = { ImportLog.shared.append("Overnight analysis: " + $0) }
+    /// Memory is too short for another photo while the app is in the background (`AnalysisLoad.shouldPause`); the
+    /// night then stops with everything analysed so far saved, and the next run goes on from there.
+    var memoryShort: @Sendable () -> Bool = {
+        AnalysisLoad.shouldPause(background: BackgroundCompute.isBackground, availableMB: AnalysisLoad.availableMemoryMB())
+    }
 
     /// Photos analysed tonight (shared by the stop check and the batches).
     private final class Counter: @unchecked Sendable {
@@ -65,7 +70,8 @@ struct NightAnalysisWorker: NightWorking {
             let info = ProcessInfo.processInfo
             return NightConditions.stopReason(expired: false, lowPower: info.isLowPowerModeEnabled,
                                               thermal: NightConditions.thermal(info.thermalState),
-                                              analysedTonight: tonight.count, enabled: true)
+                                              analysedTonight: tonight.count, enabled: true,
+                                              memoryShort: memoryShort())
         }
         let state = stateStore.load()
         let sessions = index.records()
@@ -115,7 +121,7 @@ struct NightAnalysisWorker: NightWorking {
                 let info = ProcessInfo.processInfo
                 return NightConditions.stopReason(expired: false, lowPower: info.isLowPowerModeEnabled,
                                                   thermal: NightConditions.thermal(info.thermalState),
-                                                  analysedTonight: 0, enabled: true)
+                                                  analysedTonight: 0, enabled: true, memoryShort: memoryShort())
             }
             let outcome = await bestPhotos.runRecentDays(shouldStop: bestStop)
             summary.bestDays = outcome.finished
@@ -128,7 +134,7 @@ struct NightAnalysisWorker: NightWorking {
                 let info = ProcessInfo.processInfo
                 return NightConditions.stopReason(expired: false, lowPower: info.isLowPowerModeEnabled,
                                                   thermal: NightConditions.thermal(info.thermalState),
-                                                  analysedTonight: 0, enabled: true)
+                                                  analysedTonight: 0, enabled: true, memoryShort: memoryShort())
             }
             if learnStop() == nil {
                 let outcome = await learn.read(shouldStop: learnStop)

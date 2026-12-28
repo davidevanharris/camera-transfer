@@ -327,7 +327,8 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
             // it gets only a small, valid copy, and does not run at all while memory is short: the edge-based
             // estimate above stands, as when Vision finds no horizon.
             if VisionFrameAnalyzer.horizonAllowed(availableMB: AnalysisLoad.availableMemoryMB(),
-                                                  secondsSinceWarning: AnalysisMemoryPressure.shared.secondsSinceWarning()),
+                                                  secondsSinceWarning: AnalysisMemoryPressure.shared.secondsSinceWarning(),
+                                                  background: BackgroundCompute.isBackground),
                let small = VisionFrameAnalyzer.horizonInput(image, maxLongEdge: config.frameMeasureSize) {
                 let horizon = VNDetectHorizonRequest()
                 let horizonHandler = small === image ? handler : VNImageRequestHandler(cgImage: small, orientation: .up, options: [:])
@@ -376,8 +377,11 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
     /// Nor within this many seconds of a memory warning.
     static let horizonQuietSeconds: TimeInterval = 10
 
-    /// Whether Vision's horizon detector may run now. Unknown memory (Simulator, Mac) counts as enough.
-    static func horizonAllowed(availableMB: Double?, secondsSinceWarning: TimeInterval?) -> Bool {
+    /// Whether Vision's horizon detector may run now. Unknown memory (Simulator, Mac) counts as enough. Never in
+    /// the background (the overnight run): a crash report ends inside it, and the edge-based estimate is enough
+    /// there (Vision's horizon only refines the tilt of landscapes).
+    static func horizonAllowed(availableMB: Double?, secondsSinceWarning: TimeInterval?, background: Bool = false) -> Bool {
+        if background { return false }
         if let availableMB, !(availableMB >= horizonMinMemoryMB) { return false }
         if let seconds = secondsSinceWarning, !(seconds >= horizonQuietSeconds) { return false }
         return true

@@ -8,12 +8,19 @@ enum AnalysisBudget {
     /// The most pixels of one buffer on the analysis path: 4096 × 4096, four times a 2048 px working image
     /// (16.8 million values, 67 MB as floats). Real analysis buffers are at most 2048 × 2048.
     static let maxPixels = 4096 * 4096
+    /// The same in the background (the overnight run): 2560 × 2560, what the largest image handed to the analyser
+    /// (the working size plus a quarter) needs, and no more. iOS gives a background app far less memory.
+    static let backgroundMaxPixels = 2560 * 2560
+
+    /// The limit that applies now.
+    static func maxPixels(background: Bool) -> Int { background ? backgroundMaxPixels : maxPixels }
+    static var currentMaxPixels: Int { maxPixels(background: BackgroundCompute.isBackground) }
     /// The most values of a Vision feature print (real prints have a few thousand).
     static let maxPrintValues = 1 << 20
 
-    /// `width × height` when both are positive, the product does not overflow and it is at most `limit`;
-    /// nil otherwise.
-    static func pixelCount(width: Int, height: Int, limit: Int = maxPixels) -> Int? {
+    /// `width × height` when both are positive, the product does not overflow and it is at most `limit` (by
+    /// default the limit of the moment, lower in the background); nil otherwise.
+    static func pixelCount(width: Int, height: Int, limit: Int = currentMaxPixels) -> Int? {
         guard width > 0, height > 0 else { return nil }
         let (product, overflow) = width.multipliedReportingOverflow(by: height)
         guard !overflow, product <= limit else { return nil }

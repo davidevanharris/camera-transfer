@@ -126,7 +126,7 @@ struct CullPipeline: Sendable {
     /// Not when the run was cancelled, or when memory was low (a decode that failed for lack of memory
     /// works later); only a real unreadable file or analysis error is remembered.
     static func isPermanentFailure(_ error: Error, cancelled: Bool, availableMB: Double?) -> Bool {
-        if cancelled || error is CancellationError { return false }
+        if cancelled || error is CancellationError || error is AnalysisPaused { return false }
         if let availableMB, availableMB < AnalysisLoad.lowMemoryMB { return false }
         if let imageError = error as? CullImageError {
             switch imageError {
@@ -184,6 +184,7 @@ struct CullPipeline: Sendable {
         await withTaskGroup(of: (CullContentID, Result<FrameAnalysis, Error>).self) { group in
             var next = 0
             var inFlight = 0
+            var paused = false
             // The limit is read again after each photo: heat and Low Power Mode lower it while the run goes on.
             let configured = concurrency
             let limit = { min(max(1, configured), AnalysisLoad.currentConcurrency()) }
@@ -202,12 +203,16 @@ struct CullPipeline: Sendable {
                     pending.analyses.append((id, analysis))
                     done += 1
                 case .failure(let error):
-                    if !(error is CancellationError) {
+                    if error is AnalysisPaused {
+                        // In the background with memory short: no new photo starts; this one and the rest wait for
+                        // a later run (nothing is marked as failed).
+                        paused = true
+                    } else if !(error is CancellationError) {
                         pending.failures.append((id, error.localizedDescription))
                         done += 1
                     }
                 }
-                if Task.isCancelled {
+                if Task.isCancelled || paused {
                     group.cancelAll()
                 } else {
                     while next < remaining.count && inFlight < limit() {
