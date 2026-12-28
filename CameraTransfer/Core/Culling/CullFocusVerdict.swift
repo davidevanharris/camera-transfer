@@ -164,7 +164,8 @@ enum CullFocusArea {
         let longEdge = Double(max(image.width, image.height))
         let scale = min(1, Double(workingLongEdge) / longEdge)
         let boxLong = max(box.width * Double(image.width), box.height * Double(image.height))
-        let target = max(16, Int((boxLong * scale).rounded()))
+        // The box is dragged on screen; a zero-size layout can make it NaN, which `Int(_:)` traps on.
+        let target = Int.clamped((boxLong * scale).rounded(), to: 16...max(16, workingLongEdge))
         guard let area = LumaRenderer.render(image, region: box, maxLongEdge: target) else { return nil }
         return FocusMeasure.measure(area).sharpness / reference
     }

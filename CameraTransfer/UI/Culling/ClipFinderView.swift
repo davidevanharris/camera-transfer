@@ -313,7 +313,7 @@ struct ClipScoreStrip: View {
 
     private var accessibilityValue: String {
         guard !clips.isEmpty else { return "No clip suggested" }
-        return clips.map { "clip \($0.number) from \(Int($0.range.start)) to \(Int($0.range.end)) seconds" }.joined(separator: ", ")
+        return clips.map { "clip \($0.number) from \(Int(saturating: $0.range.start)) to \(Int(saturating: $0.range.end)) seconds" }.joined(separator: ", ")
     }
 
     private func x(_ t: Double, _ width: CGFloat) -> CGFloat {

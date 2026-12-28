@@ -160,7 +160,7 @@ enum StorySuggester {
 
     /// "45 s", "7 min"
     static func roughLength(_ seconds: Double) -> String {
-        seconds < 60 ? "\(Int(seconds.rounded())) s" : "\(max(1, Int((seconds / 60).rounded()))) min"
+        seconds < 60 ? "\(Int(saturating: seconds.rounded())) s" : "\(max(1, Int(saturating: (seconds / 60).rounded()))) min"
     }
 
     /// Meta line and heard line of a set.
@@ -352,7 +352,7 @@ enum StorySuggester {
     /// More good highlight windows and more variety rank higher.
     static func rank(_ set: [StoryVideoMeta], kind: StorySuggestionKind) -> Double {
         let highlights = set.reduce(0) { total, video in
-            total + (video.highlightCount ?? (video.duration >= 5 ? min(3, max(1, Int(video.duration / 20))) : 0))
+            total + (video.highlightCount ?? (video.duration >= 5 ? Int.clamped(video.duration / 20, to: 1...3) : 0))
         }
         let cameras = Set(set.compactMap(\.camera)).count
         let subjects = Set(set.flatMap(\.subjects)).count

@@ -110,16 +110,16 @@ struct StoryVideoScores: Hashable, Sendable {
 
     func mean(_ range: VideoTimeRange) -> Double {
         guard !curve.isEmpty else { return 0.5 }
-        let lo = max(0, min(curve.count - 1, Int(range.start.rounded(.down))))
-        let hi = max(lo + 1, min(curve.count, Int(range.end.rounded(.up))))
+        let lo = Int.clamped(range.start.rounded(.down), to: 0...(curve.count - 1))
+        let hi = max(lo + 1, Int.clamped(range.end.rounded(.up), to: 0...curve.count))
         let slice = curve[lo..<hi]
         return slice.reduce(0, +) / Double(slice.count)
     }
 
     /// Plain, neutral scores for videos that could not be measured.
     static func flat(duration: Double) -> StoryVideoScores {
-        let seconds = max(1, Int(duration.rounded(.up)))
-        let windows = duration >= 3 ? [VideoTimeRange(start: duration * 0.2, end: min(duration, duration * 0.2 + min(8, duration * 0.6)))] : []
+        let seconds = Int.clamped(duration.rounded(.up), to: 1...VideoSeconds.maximum)
+        let windows = duration.isFinite && duration >= 3 ? [VideoTimeRange(start: duration * 0.2, end: min(duration, duration * 0.2 + min(8, duration * 0.6)))] : []
         return StoryVideoScores(curve: Array(repeating: 0.5, count: seconds), windows: windows)
     }
 }

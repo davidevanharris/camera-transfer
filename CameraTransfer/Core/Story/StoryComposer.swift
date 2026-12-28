@@ -54,7 +54,8 @@ enum StoryTimeline {
     /// Output size: the orientation most moments have, the largest such source, at most 4K (3840×2160),
     /// even numbers. Mixed orientations are letterboxed into it, never cropped.
     static func renderSize(_ displaySizes: [CGSize], maxLong: CGFloat = 3840, maxShort: CGFloat = 2160) -> CGSize {
-        let sizes = displaySizes.filter { $0.width > 0 && $0.height > 0 }
+        // A damaged file's transform can make a size infinite: the scale below would then be 0 and the size NaN.
+        let sizes = displaySizes.filter { $0.width > 0 && $0.height > 0 && $0.width.isFinite && $0.height.isFinite }
         guard !sizes.isEmpty else { return CGSize(width: 1920, height: 1080) }
         let portrait = sizes.filter { $0.height > $0.width }.count
         let wantPortrait = portrait * 2 > sizes.count

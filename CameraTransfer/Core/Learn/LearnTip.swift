@@ -99,12 +99,12 @@ enum LearnText {
         guard seconds.isFinite, seconds > 0 else { return "—" }
         if seconds >= 1 {
             let rounded = (seconds * 10).rounded() / 10
-            return rounded == rounded.rounded() ? "\(Int(rounded)) s" : "\(rounded) s"
+            return rounded == rounded.rounded() ? "\(Int(saturating: rounded)) s" : "\(rounded) s"
         }
         if seconds > 0.3 {
             return "\((seconds * 10).rounded() / 10) s"
         }
-        return "1/\(Int((1 / seconds).rounded())) s"
+        return "1/\(Int(saturating: (1 / seconds).rounded())) s"
     }
 
     /// 0.256 -> "26%".
@@ -112,7 +112,7 @@ enum LearnText {
         guard share.isFinite else { return "0%" }
         let value = share * 100
         if value > 0 && value < 1 { return "under 1%" }
-        return "\(Int(value.rounded()))%"
+        return "\(Int(saturating: value.rounded()))%"
     }
 
     static func count(_ value: Int) -> String {
@@ -131,10 +131,10 @@ enum LearnText {
 
     static func fNumber(_ value: Double) -> String {
         let rounded = (value * 10).rounded() / 10
-        return rounded == rounded.rounded() ? "f/\(Int(rounded))" : "f/\(rounded)"
+        return rounded == rounded.rounded() ? "f/\(Int(saturating: rounded))" : "f/\(rounded)"
     }
 
-    static func millimetres(_ value: Double) -> String { "\(Int(value.rounded())) mm" }
+    static func millimetres(_ value: Double) -> String { "\(Int(saturating: value.rounded())) mm" }
 
     static func basis(_ sample: Int, camera: LearnCamera, since: Date? = nil) -> String {
         guard let since else { return "From \(photos(sample)) taken with the \(camera.name)." }

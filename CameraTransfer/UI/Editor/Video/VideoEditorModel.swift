@@ -986,8 +986,9 @@ final class VideoEditorModel {
         guard shown.width > 0, shown.height > 0 else { return }
         // At most 4K (3840 on the long side, 2160 on the short side).
         let scale = min(1, 3840 / max(shown.width, shown.height), 2160 / max(1, min(shown.width, shown.height)))
-        let width = Int((shown.width * scale / 2).rounded()) * 2
-        let height = Int((shown.height * scale / 2).rounded()) * 2
+        // An infinite size (a damaged file's transform) gives a zero scale and NaN here, which `Int(_:)` traps on.
+        let width = Int.clamped(Double(shown.width * scale / 2).rounded(), to: 0...1920) * 2
+        let height = Int.clamped(Double(shown.height * scale / 2).rounded(), to: 0...1920) * 2
         update { project in
             project.settings.renderWidth = max(16, width)
             project.settings.renderHeight = max(16, height)
