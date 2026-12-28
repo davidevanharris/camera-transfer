@@ -136,7 +136,8 @@ enum LivePhotoPlan {
     }
 
     static func canMake(choice: KeyChoice, frameCount: Int, busy: Bool) -> Bool {
-        guard !busy, choice.isConfirmed else { return false }
+        // The confirmed frame must still be in the burst (it can lose frames while the sheet is open).
+        guard !busy, let key = choice.keyIndex, key >= 0, key < frameCount else { return false }
         return frameCount >= minimumFrames && frameCount <= maximumFrames
     }
 

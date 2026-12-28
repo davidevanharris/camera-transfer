@@ -286,7 +286,15 @@ struct NightBestPhotosAdapter: NightBestPhotosRunning {
         let session = runner.model.session
         let makeWork = session.makeBackgroundWork
         session.makeBackgroundWork = { nil }
-        defer { session.makeBackgroundWork = makeWork }
+        // iOS started this task in the background: the day's photos are measured although the app is not on
+        // screen (without this every day paused at once and stayed "Not finished overnight").
+        session.mayAnalyseInBackground = true
+        runner.model.overnight = true
+        defer {
+            session.makeBackgroundWork = makeWork
+            session.mayAnalyseInBackground = false
+            runner.model.overnight = false
+        }
         runner.enqueue(days)
         var stopped: NightStopReason?
         while true {
