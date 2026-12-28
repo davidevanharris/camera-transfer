@@ -4,12 +4,16 @@ import Foundation
 enum ResultsSyncWording {
     static let pageTitle = "Share Results Between Devices"
     static let settingsRow = "Share Results Between Devices"
+    /// In Cull's and Best Photos' More menus.
+    static let menuTitle = "Share Results Between Devices\u{2026}"
     static let sendButton = "Send Results to Another Device"
     static let openButton = "Open Results From Another Device"
     static let switchTitle = "Sync results between my devices"
     static let whatIsShared = "Only your Keep and Reject marks, analysis scores and dates are shared. Never photos, and never file names."
     static let sendFooter = "Makes a small file you can AirDrop to your iPhone or iPad. Open it there in this app to add these results."
     static let switchFooter = "Uses your iCloud account to keep marks, scores and Best Photos days the same on your iPhone and iPad. Only marks, scores and dates are shared, never photos or file names. Turning it off keeps every result on this device."
+    /// Added to the Forget All Decisions alert while sync is on.
+    static let forgetAllSynced = "Results sync is on, so the marks are cleared on your other devices too."
     static let nothingDeleted = "Nothing is deleted. Rejected photos stay marked until you finish a cull on this device."
     static let preparing = "Preparing results\u{2026}"
     static let reading = "Adding results\u{2026}"
@@ -32,7 +36,15 @@ enum ResultsSyncWording {
         if summary.analyses > 0 { parts.append(count(summary.analyses, "analyzed photo", locale)) }
         if summary.bestDays > 0 { parts.append(count(summary.bestDays, "Best Photos day", locale)) }
         if summary.sessions > 0 { parts.append(count(summary.sessions, "past cull", locale)) }
-        return list(parts) + " added from your other device."
+        var lines: [String] = []
+        if !parts.isEmpty { lines.append(list(parts) + " added from your other device.") }
+        if summary.cleared > 0 { lines.append(cleared(summary.cleared, locale: locale)) }
+        return lines.joined(separator: " ")
+    }
+
+    /// "3 marks cleared on your other device are cleared here too."
+    static func cleared(_ value: Int, locale: Locale = .current) -> String {
+        count(value, "mark", locale) + " cleared on your other device " + (value == 1 ? "is" : "are") + " cleared here too."
     }
 
     /// The whole message after opening a results file.

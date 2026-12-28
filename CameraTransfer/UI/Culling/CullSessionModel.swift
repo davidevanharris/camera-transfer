@@ -158,7 +158,10 @@ final class CullSessionModel {
     private(set) var loneSpeciesBursts: Set<CullContentID> = []
     var message: String?
     var log: [String] = []
-    var selectedBurstID: CullContentID?
+    var selectedBurstID: CullContentID? {
+        // Marks from another device held back while that burst was open now show.
+        didSet { if hasHeldRemoteMarks, oldValue != selectedBurstID { refreshDecisionsFromStore() } }
+    }
     /// Frames per second of the current run (for the log and the progress line).
     var rate: Double?
     /// The review's shared zoom: kept while stepping through the frames of a burst and across compare
@@ -250,6 +253,9 @@ final class CullSessionModel {
     @ObservationIgnored var releaseImagesInBackground: @MainActor () -> Void = { CullImageStore.shared.releaseForMemoryWarning() }
     /// The app's lifecycle notifications (leaving the screen, back in front).
     @ObservationIgnored private var lifecycleObservers: NotificationObservers?
+    /// Marks from another device for the burst open now, not shown until another burst opens (`refreshDecisionsFromStore`).
+    @ObservationIgnored private(set) var hasHeldRemoteMarks = false
+    @ObservationIgnored private var marksArrivedObserver: ResultsMarksArrivedObserver?
     /// The frame that was on screen last time, for the review to open on once its burst is open (restoring).
     @ObservationIgnored var restoreFrameID: CullContentID?
     /// The frame on screen in the review now (`rememberOpenFrame`).
@@ -301,6 +307,11 @@ final class CullSessionModel {
             (UIApplication.didEnterBackgroundNotification, { [weak self] in self?.appEnteredBackground() }),
             (UIApplication.didBecomeActiveNotification, { [weak self] in self?.resumeIfPaused() }),
         ])
+        // Results sync saved marks from another device in this session's store: shown now, without opening the
+        // cull again.
+        marksArrivedObserver = ResultsMarksArrivedObserver(store: decisionStore, center: lifecycle) { [weak self] in
+            self?.refreshDecisionsFromStore()
+        }
         Self.liveSessions.add(self)
     }
 
@@ -1286,6 +1297,30 @@ final class CullSessionModel {
     }
 
     // MARK: Decisions
+
+    /// Takes the marks results sync saved (another device's) from the store, which always holds the latest
+    /// mark, the person's own included, so nothing they just did is undone. The burst open now keeps what it
+    /// shows until another burst opens: the photo and marks under the person's finger never change.
+    /// The selection, the list order and the undo history are not touched.
+    func refreshDecisionsFromStore() {
+        guard !items.isEmpty, phase != .loading else { return }
+        let stored = decisionStore.decisions(for: items.map(\.id))
+        let open = Set(selectedBurstID.flatMap { burst($0)?.frameIDs } ?? [])
+        var held = false
+        var changed = false
+        for item in items {
+            let latest = stored[item.id]
+            guard decisions[item.id] != latest else { continue }
+            if open.contains(item.id) {
+                held = true
+                continue
+            }
+            decisions[item.id] = latest
+            changed = true
+        }
+        hasHeldRemoteMarks = held
+        if changed { noteSessionProgress() }
+    }
 
     func setDecision(_ decision: CullDecision, for id: CullContentID) {
         setDecisions([id: decision])

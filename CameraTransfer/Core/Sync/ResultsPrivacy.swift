@@ -1,3 +1,4 @@
+import Compression
 import CryptoKit
 import Foundation
 
@@ -103,13 +104,24 @@ enum ResultsFileCodec {
         return magic + compressed
     }
 
+    /// The largest results file read (a phone with every photo analysed writes far less), and the largest
+    /// document it may inflate to: a damaged or hostile file never fills the memory.
+    static let maxFileBytes = 128 << 20
+    static let maxJSONBytes = 512 << 20
+    /// Times more than this far ahead of this device's clock are not believed (a damaged file, or a clock
+    /// set years ahead): such an entry would win over every later mark for ever. A device whose clock is a
+    /// few days off still syncs.
+    static let maxFutureMillis: Int64 = 30 * 24 * 3600 * 1000
+
     /// Never throws anything but `ReadError`, never crashes on odd bytes.
-    static func decode(_ data: Data) throws -> ResultsDocument {
+    static func decode(_ data: Data, maxJSONBytes: Int = ResultsFileCodec.maxJSONBytes, now: Date = Date()) throws -> ResultsDocument {
+        guard data.count <= maxFileBytes else { throw ReadError.unreadable }
         var json = data
         if data.starts(with: magic) {
-            let body = data.dropFirst(magic.count)
-            guard let inflated = try? (Data(body) as NSData).decompressed(using: .lzfse) as Data else { throw ReadError.unreadable }
+            guard let inflated = inflate(data.dropFirst(magic.count), limit: maxJSONBytes) else { throw ReadError.unreadable }
             json = inflated
+        } else if data.count > maxJSONBytes {
+            throw ReadError.unreadable
         }
         struct Header: Decodable {
             var format: String
@@ -120,29 +132,95 @@ enum ResultsFileCodec {
         }
         guard header.version <= ResultsDocument.currentVersion else { throw ReadError.newerVersion(header.version) }
         guard var document = try? JSONDecoder().decode(ResultsDocument.self, from: json) else { throw ReadError.unreadable }
-        document = sanitized(document)
+        document = sanitized(document, now: now)
         return document
     }
 
-    /// Drops entries whose key is not one this version writes (never trusts a key to be a hash).
-    static func sanitized(_ document: ResultsDocument) -> ResultsDocument {
+    /// LZFSE data inflated, or nil when it is damaged or would inflate past `limit` bytes. Streams in pieces,
+    /// so a small file that inflates to gigabytes stops at the limit instead of filling the memory.
+    static func inflate(_ compressed: Data, limit: Int) -> Data? {
+        guard !compressed.isEmpty else { return nil }
+        let chunk = 1 << 20
+        let destination = UnsafeMutablePointer<UInt8>.allocate(capacity: chunk)
+        defer { destination.deallocate() }
+        var stream = compression_stream(dst_ptr: destination, dst_size: 0, src_ptr: UnsafePointer(destination), src_size: 0, state: nil)
+        guard compression_stream_init(&stream, COMPRESSION_STREAM_DECODE, COMPRESSION_LZFSE) == COMPRESSION_STATUS_OK else { return nil }
+        defer { compression_stream_destroy(&stream) }
+        var output = Data()
+        let source = Data(compressed)
+        return source.withUnsafeBytes { (raw: UnsafeRawBufferPointer) -> Data? in
+            guard let base = raw.bindMemory(to: UInt8.self).baseAddress else { return nil }
+            stream.src_ptr = base
+            stream.src_size = raw.count
+            while true {
+                let sourceLeft = stream.src_size
+                stream.dst_ptr = destination
+                stream.dst_size = chunk
+                let status = compression_stream_process(&stream, Int32(COMPRESSION_STREAM_FINALIZE.rawValue))
+                let produced = chunk - stream.dst_size
+                if produced > 0 {
+                    guard output.count + produced <= limit else { return nil }
+                    output.append(destination, count: produced)
+                }
+                switch status {
+                case COMPRESSION_STATUS_END: return output
+                case COMPRESSION_STATUS_OK:
+                    // No progress at all: damaged (never loops for ever).
+                    if produced == 0 && stream.src_size == sourceLeft { return nil }
+                default: return nil
+                }
+            }
+        }
+    }
+
+    /// Drops entries whose key is not one this version writes (never trusts a key to be a hash), and entries
+    /// with a time before 1970 or far in the future (`maxFutureMillis`).
+    static func sanitized(_ document: ResultsDocument, now: Date = Date()) -> ResultsDocument {
+        let latest = ResultsTime.millis(now) + maxFutureMillis
+        func believable(_ time: Int64) -> Bool { time >= 0 && time <= latest }
         var copy = document
-        copy.decisions = copy.decisions.filter { ResultsPhotoKey.isKey($0.key) }
+        copy.decisions = copy.decisions.filter { ResultsPhotoKey.isKey($0.key) && believable($0.value.at) }
         copy.analyses = copy.analyses.filter { ResultsPhotoKey.isKey(ResultsAnalysisEntry.photo(ofSlot: $0.key)) }
-        copy.bestDays = copy.bestDays.filter { BestDayKey(text: $0.key) != nil }
-        copy.sessions = copy.sessions.filter { ResultsPhotoKey.isKey($0.key) }
+        copy.bestDays = copy.bestDays.filter { BestDayKey(text: $0.key) != nil && believable($0.value.ranAt) }
+        copy.sessions = copy.sessions.filter { ResultsPhotoKey.isKey($0.key) && believable($0.value.lastOpened) }
         return copy
     }
 }
 
 /// A random ID made once per install, naming this device's document. Never a device name.
+///
+/// Kept in a file excluded from backups, not in the app's settings: settings travel in a backup, so a new
+/// phone restored from the old one's backup would otherwise write under the old phone's ID, and two devices
+/// writing the same documents overwrite each other's results.
 enum ResultsInstallID {
-    static let key = "resultsSync.installID"
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var cached: String?
 
-    static func current(_ defaults: UserDefaults = .standard) -> String {
-        if let existing = defaults.string(forKey: key), !existing.isEmpty { return existing }
+    static var fileURL: URL { ResultsDecisionLedger.directory.appendingPathComponent("install-id") }
+
+    static func current() -> String {
+        lock.lock()
+        defer { lock.unlock() }
+        if let cached { return cached }
+        let made = current(at: fileURL)
+        cached = made
+        return made
+    }
+
+    /// The ID stored at `url`, made (and stored, excluded from backups) when there is none.
+    static func current(at url: URL) -> String {
+        if let data = try? Data(contentsOf: url),
+           let text = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines),
+           UUID(uuidString: text) != nil {
+            return text.lowercased()
+        }
         let made = UUID().uuidString.lowercased()
-        defaults.set(made, forKey: key)
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? Data(made.utf8).write(to: url, options: .atomic)
+        var stored = url
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? stored.setResourceValues(values)
         return made
     }
 }

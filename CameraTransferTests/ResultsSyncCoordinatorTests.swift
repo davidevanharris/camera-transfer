@@ -59,15 +59,26 @@ final class ResultsSyncCoordinatorTests: XCTestCase {
 
     private var defaults: UserDefaults!
     private var on = false
+    /// Background-task assertions begun and ended (fake: no UIKit).
+    private var keepAlivesBegun = 0
+    private var keepAlivesEnded = 0
 
     override func setUp() {
         super.setUp()
         on = false
+        keepAlivesBegun = 0
+        keepAlivesEnded = 0
     }
 
-    private func make(transport: InMemoryResultsTransport?, engine: FakeEngine, scheduler: FakeScheduler) -> ResultsSyncCoordinator {
+    private func make(transport: InMemoryResultsTransport?, engine: FakeEngine, scheduler: FakeScheduler,
+                      written: UserDefaults? = nil) -> ResultsSyncCoordinator {
         ResultsSyncCoordinator(engine: engine, makeTransport: { transport }, scheduler: scheduler, debounce: 20,
-                               enabled: { [unowned self] in self.on }, now: { Date(timeIntervalSince1970: 1_800_000_000) })
+                               enabled: { [unowned self] in self.on }, now: { Date(timeIntervalSince1970: 1_800_000_000) },
+                               keepAlive: { [unowned self] in
+                                   self.keepAlivesBegun += 1
+                                   return { Task { @MainActor in self.keepAlivesEnded += 1 } }
+                               },
+                               writtenDefaults: written ?? UserDefaults(suiteName: "results-sync-written-\(UUID().uuidString)")!)
     }
 
     private func mark(_ engine: FakeEngine, _ index: Int) {
@@ -263,5 +274,68 @@ final class ResultsSyncCoordinatorTests: XCTestCase {
                        "1 decision added from your other device.")
         XCTAssertFalse(ResultsSyncWording.fileName(Date(timeIntervalSince1970: 1_800_000_000), locale: locale).contains("/"))
         XCTAssertTrue(ResultsSyncWording.fileName(Date(), locale: locale).hasSuffix(".photoresults"))
+    }
+
+    func testLeavingTheScreenHoldsABackgroundTaskUntilTheWriteIsDone() async {
+        let transport = InMemoryResultsTransport()
+        let engine = FakeEngine()
+        let scheduler = FakeScheduler()
+        let coordinator = make(transport: transport, engine: engine, scheduler: scheduler)
+        on = true
+        coordinator.start(observeApp: false)
+        await coordinator.untilIdle()
+        let writes = transport.writeCount
+        mark(engine, 4)
+        coordinator.appEnteredBackground()
+        XCTAssertEqual(keepAlivesBegun, 1, "begun before anything is written")
+        XCTAssertEqual(keepAlivesEnded, 0)
+        await coordinator.untilIdle()
+        for _ in 0..<10 where keepAlivesEnded == 0 { await Task.yield() }
+        XCTAssertGreaterThan(transport.writeCount, writes, "written")
+        XCTAssertEqual(keepAlivesEnded, 1, "ended once the write is done")
+    }
+
+    func testTheBackgroundTaskEndsEvenWhenSyncWasTurnedOffMeanwhile() async {
+        let transport = InMemoryResultsTransport()
+        let engine = FakeEngine()
+        let coordinator = make(transport: transport, engine: engine, scheduler: FakeScheduler())
+        on = true
+        coordinator.start(observeApp: false)
+        coordinator.appEnteredBackground()
+        on = false  // before the queued write runs
+        await coordinator.untilIdle()
+        for _ in 0..<10 where keepAlivesEnded == 0 { await Task.yield() }
+        XCTAssertEqual(keepAlivesBegun, 1)
+        XCTAssertEqual(keepAlivesEnded, 1, "never left running (iOS would end the app)")
+    }
+
+    func testWordsForClearedMarks() {
+        let locale = Locale(identifier: "en_US")
+        XCTAssertEqual(ResultsSyncWording.added(ResultsImportSummary(cleared: 1), locale: locale),
+                       "1 mark cleared on your other device is cleared here too.")
+        XCTAssertFalse(ResultsImportSummary(cleared: 1).addedNothing)
+    }
+
+    func testAnUnchangedPartIsNotUploadedAgainAfterARelaunch() async {
+        let transport = InMemoryResultsTransport()
+        let engine = FakeEngine()
+        let written = UserDefaults(suiteName: "results-sync-written-\(UUID().uuidString)")!
+        mark(engine, 1)
+        on = true
+        let first = make(transport: transport, engine: engine, scheduler: FakeScheduler(), written: written)
+        first.start(observeApp: false)
+        await first.untilIdle()
+        let writes = transport.writeCount
+        XCTAssertGreaterThan(writes, 0)
+        // The app starts again: nothing changed, nothing is uploaded.
+        let second = make(transport: transport, engine: engine, scheduler: FakeScheduler(), written: written)
+        second.start(observeApp: false)
+        await second.untilIdle()
+        XCTAssertEqual(transport.writeCount, writes)
+        // A change is.
+        mark(engine, 2)
+        second.appEnteredBackground()
+        await second.untilIdle()
+        XCTAssertEqual(transport.writeCount, writes + 1, "only the marks part changed")
     }
 }

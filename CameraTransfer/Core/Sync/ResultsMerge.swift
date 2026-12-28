@@ -7,17 +7,21 @@ import Foundation
 // greater of a total order is commutative, associative and idempotent, so devices that exchange documents
 // in any order, any number of times, end with the same results.
 //
-// - Marks: an explicit mark (keep, reject) always beats "undecided"; between two of the same kind the
-//   later time wins; equal times go by the writer's install ID, then by the mark, so the order is total.
-//   Times come from each device's hybrid clock (ResultsDecisionLedger): a mark made after seeing another
-//   device's mark is always stamped later than it, even when this device's clock is behind.
+// - Marks: the later time wins, whatever the mark. A clear ("undecided": the person set a photo back to
+//   undecided, or chose Forget All Decisions) is an entry with its own time like a keep or a reject, so a
+//   clear made later beats an older mark and a mark made later beats an older clear. Equal times go by the
+//   writer's install ID, then by the mark, so the order is total. Times come from each device's hybrid
+//   clock (ResultsDecisionLedger): a mark made after seeing another device's mark or clear is always
+//   stamped later than it, even when this device's clock is behind. A mark with no known time (made before
+//   the ledger existed) has time 0, the oldest.
 // - Analyses: the newer analysis version (algorithm) wins; equal versions compare the saved result itself,
 //   then the writer, so both devices keep the same one.
 // - Best Photos days: the later run wins; Past culls: the later opening wins (ties as above).
 //
 // A merge only changes the document. Applying it to this device (ResultsApplier) only adds marks, results,
-// days and list rows: it never deletes a photo or does anything else destructive. A Reject stays a mark
-// until the person finishes a cull on this device.
+// days and list rows, and takes back a mark where a later clear arrived: it never deletes a photo, a file
+// or a result, or does anything else destructive. A Reject stays a mark until the person finishes a cull on
+// this device.
 enum ResultsMerge {
     /// The merge of two documents. `device` names the result's writer (defaults to the greater of the two,
     /// so the merge of two documents does not depend on their order).
@@ -55,7 +59,6 @@ enum ResultsMerge {
     // MARK: Orders (strict "greater than"; each is total over distinct values)
 
     static func decisionWins(_ x: ResultsDecisionEntry, over y: ResultsDecisionEntry) -> Bool {
-        if x.isExplicit != y.isExplicit { return x.isExplicit }
         if x.at != y.at { return x.at > y.at }
         if x.by != y.by { return x.by > y.by }
         return x.decision > y.decision
