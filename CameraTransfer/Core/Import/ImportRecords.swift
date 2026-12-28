@@ -82,8 +82,17 @@ struct LegacyCardImportProvider: ImportedItemProvider {
         return keys.contains(key) ? .legacyCardImport : nil
     }
 
-    /// Every camera's history (the old flow kept one per camera).
+    /// Every camera's history (the old flow kept one per camera). The app's own files are read once per run: nothing
+    /// writes them any more, and reading and decoding every camera's file each time the import screen rebuilt its
+    /// "already imported" check ran on the main thread.
     static func loadAll(directory: URL? = nil) -> LegacyCardImportProvider {
+        guard let directory else { return live }
+        return read(directory: directory)
+    }
+
+    private static let live = read(directory: nil)
+
+    private static func read(directory: URL?) -> LegacyCardImportProvider {
         var keys: Set<String> = []
         for camera in CameraModel.allCases {
             keys.formUnion(CardImportHistory(camera: camera, directory: directory).importedKeys())
