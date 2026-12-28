@@ -423,15 +423,15 @@ struct EditorPictureSection: View {
             // All three named, wrapping to a second line when narrow (the vertical flip was an unnamed icon).
             StoryChipFlow(spacing: Spacing.s) {
                 Button { model.edit("Rotate") { apply(&$0) { $0.transform.quarterTurns = ($0.transform.quarterTurns + 1) % 4 } } } label: {
-                    Label("Rotate 90°", systemImage: "rotate.right")
+                    ChipLabel(title: "Rotate 90°", symbol: "rotate.right")
                 }
                 .buttonStyle(.bordered)
                 Button { model.edit("Flip") { apply(&$0) { $0.transform.flipHorizontal.toggle() } } } label: {
-                    Label("Flip Horizontal", systemImage: "arrow.left.and.right.righttriangle.left.righttriangle.right")
+                    ChipLabel(title: "Flip Horizontal", symbol: "arrow.left.and.right.righttriangle.left.righttriangle.right")
                 }
                 .buttonStyle(.bordered)
                 Button { model.edit("Flip") { apply(&$0) { $0.transform.flipVertical.toggle() } } } label: {
-                    Label("Flip Vertical", systemImage: "arrow.up.and.down.righttriangle.up.righttriangle.down")
+                    ChipLabel(title: "Flip Vertical", symbol: "arrow.up.and.down.righttriangle.up.righttriangle.down")
                 }
                 .buttonStyle(.bordered)
             }

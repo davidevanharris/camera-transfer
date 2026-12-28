@@ -38,7 +38,10 @@ struct ImportScreenLayout: Equatable {
     static func make(width: CGFloat, regularWidth: Bool, short: Bool, accessibilityText: Bool,
                      hasStatus: Bool, hasPhotos: Bool) -> ImportScreenLayout {
         let wide = width >= 700
-        let side = hasStatus && hasPhotos && (regularWidth || short)
+        // A regular-width screen too narrow for the column and a useful grid (a portrait iPad with the Import
+        // list beside the card: about 520 points) pins the status above instead. Width 0: not known yet.
+        let roomForColumn = short || width <= 0 || width >= minimumWidthForColumn
+        let side = hasStatus && hasPhotos && (regularWidth || short) && roomForColumn
         let status: StatusPlacement
         if !hasStatus {
             status = .none
@@ -56,6 +59,10 @@ struct ImportScreenLayout: Equatable {
                                   showsPreviewPane: wide && !side && !short && hasPhotos,
                                   compactBars: short)
     }
+
+    /// Below this width a regular-width screen pins the status instead of giving it a column (320 points of
+    /// column, at least 320 of photos).
+    static let minimumWidthForColumn: CGFloat = 640
 
     /// The width of the status column beside the grid.
     static func sideColumnWidth(screenWidth: CGFloat, short: Bool) -> CGFloat {

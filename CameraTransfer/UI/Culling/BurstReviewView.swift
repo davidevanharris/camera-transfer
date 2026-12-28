@@ -202,7 +202,7 @@ struct BurstReviewView: View {
                             VStack(spacing: 0) {
                                 details(burst: burst, wide: false)
                                 filmstrip(burst: burst, thumbSize: 44, width: railWidth, compact: true)
-                                decisionBar(burst: burst, width: railWidth)
+                                decisionBar(burst: burst, width: railWidth, rail: true)
                             }
                         }
                     } else {
@@ -1191,9 +1191,21 @@ struct BurstReviewView: View {
 
     /// Primary decisions stay large in the thumb zone at every size; the secondary burst actions adapt
     /// (labelled, icons only, or one "Burst Actions" menu).
-    private func decisionBar(burst: CullBurstState, width: CGFloat, compact: Bool = false) -> some View {
+    private func decisionBar(burst: CullBurstState, width: CGFloat, compact: Bool = false, rail: Bool = false) -> some View {
         VStack(spacing: Spacing.xs) {
-            if compact {
+            if rail {
+                // Phone landscape rail: the band's lower decision row, and Burst Actions as a symbol beside Keep
+                // Best instead of a row of its own, so the rail's words and view tools fit the short screen
+                // instead of scrolling off its top.
+                decisionRow(burst: burst, width: width, height: CGFloat(CullReviewLayout.bandButtonHeight))
+                HStack(spacing: Spacing.s) {
+                    KeepBestButtons(model: model, burst: burst, showsKeyHints: showsKeyHints) { keepBestDone($0) }
+                        .frame(maxWidth: .infinity)
+                    // A 52 point symbol, so both Keep Best buttons keep their words on one line.
+                    burstActions(burst: burst, width: 52, menuIconOnly: true)
+                        .frame(width: 52)
+                }
+            } else if compact {
                 // Wide and short (an iPad in landscape): one row under the filmstrip, so the photo keeps the height.
                 HStack(alignment: .center, spacing: Spacing.m) {
                     // Narrower (the burst list open): the Burst Actions menu shows only its symbol, so Keep Best
@@ -1218,7 +1230,7 @@ struct BurstReviewView: View {
                 showToast(CullBulkWording.keepOnlyDone(kept: counts.kept, rest: counts.rest))
                 goToNextBurst()
             }
-            if !compact { burstActions(burst: burst, width: width - 32) }
+            if !compact && !rail { burstActions(burst: burst, width: width - 32) }
             // The band's line already says "Analyzing" beside the photo's name: no extra row taken from the photo.
             if !burst.isReady && !compact {
                 Text("Still analyzing this burst. Suggestions may change.")
