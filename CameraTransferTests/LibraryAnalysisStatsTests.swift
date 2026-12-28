@@ -593,6 +593,10 @@ final class LibraryAnalysisBackgroundTests: LibraryAnalysisTestCase {
             let engine = LibraryAnalysisEngine(library: library, analyzer: analyzer, store: store, runStore: runStore,
                                                conditions: LAFakeConditions(), clock: LAFakeClock())
             engine.chunkSize = 5
+            // The fake clock turns the 45 s per-photo budget into 45 ms of real time: on a loaded Mac the budget
+            // could run out before the fake analysis even started, so a photo was skipped as "took too long"
+            // without being analysed (39 calls, not 40). This test is about pausing and resuming, not the budget.
+            engine.assetBudget = 600_000
             return engine
         }
         runner.log = { _ in }
