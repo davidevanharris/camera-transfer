@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// UserDefaults keys shared by @AppStorage in views and by non-view code.
 enum SettingsKey {
@@ -44,6 +47,18 @@ enum AppDefaults {
     static let ftpPort = 2121
     static let ftpUsername = "camera"
 
+    /// Whether the app's stored settings can be read now. Before the phone is first unlocked after it starts (a
+    /// launch in the background), UserDefaults reads come back empty: an FTP password that "is not there" then is
+    /// not missing, and writing a new one would replace the one the camera has.
+    nonisolated(unsafe) static var protectedDataAvailable: () -> Bool = {
+        #if canImport(UIKit)
+        if Thread.isMainThread {
+            return MainActor.assumeIsolated { UIApplication.shared.isProtectedDataAvailable }
+        }
+        #endif
+        return true
+    }
+
     /// Registers defaults and generates a random FTP password on first run.
     static func registerAndPrepare(_ defaults: UserDefaults = .standard) {
         defaults.register(defaults: [
@@ -62,8 +77,13 @@ enum AppDefaults {
             SettingsKey.allowICloudOriginals: false,
             SettingsKey.importAlbumEnabled: true
         ])
+        prepareFTPPassword(defaults)
+    }
+
+    /// A new FTP password only when there is truly none (never while the stored settings cannot be read).
+    static func prepareFTPPassword(_ defaults: UserDefaults = .standard) {
         let existing = defaults.string(forKey: SettingsKey.ftpPassword) ?? ""
-        if existing.isEmpty {
+        if existing.isEmpty, protectedDataAvailable() {
             defaults.set(randomPassword(), forKey: SettingsKey.ftpPassword)
         }
     }
@@ -128,6 +148,8 @@ enum AppDefaults {
     }
 
     static func ftpPasswordValue(_ defaults: UserDefaults = .standard) -> String {
-        defaults.string(forKey: SettingsKey.ftpPassword) ?? ""
+        // Made now when the launch could not read the settings (see `protectedDataAvailable`).
+        prepareFTPPassword(defaults)
+        return defaults.string(forKey: SettingsKey.ftpPassword) ?? ""
     }
 }

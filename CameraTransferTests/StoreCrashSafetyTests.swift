@@ -330,3 +330,42 @@ extension StoreCrashSafetyTests {
         XCTAssertEqual(log.lines().count, 3)
     }
 }
+
+extension StoreCrashSafetyTests {
+    /// History of capture-time and location changes: a file that is there but cannot be read is left exactly as
+    /// it was, and a change recorded meanwhile is added to it once it can be read.
+    func testMetadataChangesFileThatCannotBeReadIsNeverOverwritten() throws {
+        let url = folder.appendingPathComponent("metadata-changes.json")
+        let first = MetadataChangeStore(fileURL: url)
+        let older = MetadataChangeRecord(id: "older", sessionID: "session-1", kind: .captureTime,
+                                         appliedAt: Date(timeIntervalSince1970: 1_700_000_000), shiftMinutes: 60)
+        first.record(older)
+        let original = try Data(contentsOf: url)
+        Self.setMode(0o000, url)
+        let locked = MetadataChangeStore(fileURL: url)
+        let newer = MetadataChangeRecord(id: "newer", sessionID: "session-2", kind: .location,
+                                         appliedAt: Date(timeIntervalSince1970: 1_700_000_100))
+        locked.record(newer)
+        Self.setMode(0o644, url)
+        XCTAssertEqual(try Data(contentsOf: url), original, "the file is left as it was")
+        XCTAssertEqual(locked.records().map(\.id), ["newer", "older"])
+        locked.markUndone(id: "older", summary: "Restored 1 photo.")
+        XCTAssertEqual(MetadataChangeStore(fileURL: url).records().map(\.id), ["newer", "older"],
+                       "the change recorded while the file could not be read is written with it")
+        XCTAssertNotNil(MetadataChangeStore(fileURL: url).records().last?.undoneAt)
+    }
+
+    /// The FTP password the camera knows is not replaced when a background launch cannot read the settings.
+    func testFTPPasswordIsNotReplacedWhileSettingsCannotBeRead() throws {
+        let suite = "ftp-password-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let saved = AppDefaults.protectedDataAvailable
+        defer { AppDefaults.protectedDataAvailable = saved }
+        AppDefaults.protectedDataAvailable = { false }
+        AppDefaults.registerAndPrepare(defaults)
+        XCTAssertNil(defaults.string(forKey: SettingsKey.ftpPassword), "nothing written while the settings cannot be read")
+        AppDefaults.protectedDataAvailable = { true }
+        XCTAssertFalse(AppDefaults.ftpPasswordValue(defaults).isEmpty, "made once they can")
+    }
+}

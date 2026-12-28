@@ -197,6 +197,9 @@ final class MetadataChangeStore: @unchecked Sendable {
 
     let fileURL: URL
     private let lock = NSLock()
+    /// Changes recorded while the file was there but could not be read (a phone locked since it started): kept
+    /// here, never written over the file, and added to it once it can be read. Under `lock`.
+    private var pending: [MetadataChangeRecord] = []
 
     init(fileURL: URL) {
         self.fileURL = fileURL
@@ -205,7 +208,9 @@ final class MetadataChangeStore: @unchecked Sendable {
     func records() -> [MetadataChangeRecord] {
         lock.lock()
         defer { lock.unlock() }
-        return load().records
+        let loaded = load()
+        return (pending + loaded.records.filter { record in !pending.contains { $0.id == record.id } })
+            .sorted { $0.appliedAt > $1.appliedAt }
     }
 
     /// The changes made to one import's photos, newest first.
@@ -217,8 +222,17 @@ final class MetadataChangeStore: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         let loaded = load()
+        if loaded.cannotRead {
+            pending.removeAll { $0.id == record.id }
+            pending.append(record)
+            return
+        }
         guard !loaded.wholeFileUnreadable else { return }
-        var all = loaded.records.filter { $0.id != record.id }
+        let earlier = pending
+        pending = []
+        // With the changes recorded while the file could not be read (they are newer than its copies).
+        var all = loaded.records.filter { existing in existing.id != record.id && !earlier.contains { $0.id == existing.id } }
+        all.append(contentsOf: earlier.filter { $0.id != record.id })
         all.insert(record, at: 0)
         all.sort { $0.appliedAt > $1.appliedAt }
         save(Array(all.prefix(MetadataChangeStore.limit)), keeping: loaded.damaged)
@@ -229,10 +243,19 @@ final class MetadataChangeStore: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         let loaded = load()
-        guard !loaded.wholeFileUnreadable, var found = loaded.records.first(where: { $0.id == id }) else { return }
+        if loaded.cannotRead, let index = pending.firstIndex(where: { $0.id == id }) {
+            pending[index].undoneAt = date
+            pending[index].undoSummary = summary
+            return
+        }
+        guard !loaded.cannotRead, !loaded.wholeFileUnreadable,
+              var found = (pending + loaded.records).first(where: { $0.id == id }) else { return }
+        let earlier = pending
+        pending = []
         found.undoneAt = date
         found.undoSummary = summary
-        var all = loaded.records.filter { $0.id != id }
+        var all = loaded.records.filter { existing in existing.id != id && !earlier.contains { $0.id == existing.id } }
+        all.append(contentsOf: earlier.filter { $0.id != id })
         all.append(found)
         all.sort { $0.appliedAt > $1.appliedAt }
         save(all, keeping: loaded.damaged)
@@ -243,10 +266,17 @@ final class MetadataChangeStore: @unchecked Sendable {
         var damaged: [Any] = []
         /// The file exists but is not a list: it is left alone, never overwritten.
         var wholeFileUnreadable = false
+        /// The file exists but could not be read (`ChangeLog.Snapshot.unreadable`): nothing is written over it.
+        var cannotRead = false
     }
 
     private func load() -> Loaded {
-        guard let data = try? Data(contentsOf: fileURL) else { return Loaded() }
+        let data: Data
+        switch ChangeLog.readSnapshot(fileURL) {
+        case .missing: return Loaded()
+        case .unreadable: return Loaded(cannotRead: true)
+        case .data(let contents): data = contents
+        }
         guard let elements = (try? JSONSerialization.jsonObject(with: data)) as? [Any] else {
             return Loaded(wholeFileUnreadable: true)
         }
