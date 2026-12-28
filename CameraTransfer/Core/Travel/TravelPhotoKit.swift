@@ -70,13 +70,13 @@ enum TravelEXIFReader {
             if error == nil { state.finish() }
             done.signal()
         })
-        state.requestID = requestID
-        state.onEnough = { manager.cancelDataRequest(requestID) }
+        state.setOnEnough { manager.cancelDataRequest(requestID) }
         if done.wait(timeout: .now() + 4) == .timedOut {
             manager.cancelDataRequest(requestID)
             _ = done.wait(timeout: .now() + 1)
         }
-        return state.fields
+        // A handler that still runs after this is ignored, and the fields are read under the lock.
+        return state.close()
     }
 
     /// Pure: EXIF fields from a (possibly truncated) image file's bytes.
@@ -93,14 +93,34 @@ enum TravelEXIFReader {
                       dateTimeOriginal: original)
     }
 
-    private final class ReadState: @unchecked Sendable {
+    /// The bytes of one read. Every property is used under the lock: the data handler runs on Photos' queue
+    /// while the reader waits, and may still run after the reader timed out.
+    final class ReadState: @unchecked Sendable {
         private let lock = NSLock()
         private var data = Data()
         private var nextTry = TravelEXIFReader.firstChunk / 4
         private var finished = false
-        var requestID: PHAssetResourceDataRequestID = 0
-        var onEnough: (() -> Void)?
-        private(set) var fields: TravelEXIFReader.Fields?
+        private var onEnough: (() -> Void)?
+        private var fields: TravelEXIFReader.Fields?
+
+        /// What stops the request once enough was read. Called at once when that already happened.
+        func setOnEnough(_ cancel: @escaping () -> Void) {
+            lock.lock()
+            let already = finished
+            if !already { onEnough = cancel }
+            lock.unlock()
+            if already { cancel() }
+        }
+
+        /// Ends the read (later data is ignored) and returns what was found.
+        func close() -> TravelEXIFReader.Fields? {
+            lock.lock()
+            defer { lock.unlock() }
+            finished = true
+            data = Data()
+            onEnough = nil
+            return fields
+        }
 
         func finish() {
             lock.lock()
@@ -231,6 +251,9 @@ struct TravelPhotoLibrary: TravelLibraryProviding {
         return (ext == "HEIC" || ext == "HEIF") ? .phone : .maybePhone
     }
 
+    /// Whether a photo may be one the iPhone took (the cheap check, without reading its file).
+    static func mayBePhonePhoto(_ asset: PHAsset) -> Bool { kind(of: asset) != .other }
+
     private static func linksByAsset() -> [String: PhotoLink] {
         Dictionary(PhotoLinkStore.shared.allLinks().map { ($0.localIdentifier, $0) }, uniquingKeysWith: { _, last in last })
     }
@@ -265,16 +288,31 @@ struct TravelPhotoLibrary: TravelLibraryProviding {
 
     // MARK: Timeline
 
+    /// Cancelling the caller (leaving the screen) stops the reading between photos.
     func timeline(from start: Date, to end: Date, progress: @escaping @Sendable (String) -> Void) async -> TravelTimeline {
-        await Task.detached(priority: .utility) {
+        let task = Task.detached(priority: .utility) {
             Self.buildTimeline(from: start.addingTimeInterval(-86_400), to: end.addingTimeInterval(86_400), progress: progress)
-        }.value
+        }
+        return await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
     }
 
     /// Photos that never stand for where the iPhone was: ones this app imported (linked) and ones whose
     /// location an earlier run only estimated (else each run would stretch estimates from estimates).
     static func notTimelineSamples(linked: Set<String>, store: TravelChangeStore) -> Set<String> {
         linked.union(store.approximateLocationIDs())
+    }
+
+    /// `notTimelineSamples`, plus photos whose location Match Locations added (also estimated) and that are
+    /// not undone. Match Locations and Adjust Capture Time compare with what is left. Pure.
+    static func notPhoneSamples(linked: Set<String>, approximate: Set<String>, records: [MetadataChangeRecord]) -> Set<String> {
+        let matched = records.filter { $0.kind == .location && $0.undoneAt == nil }.flatMap { $0.locationChanges.map(\.assetID) }
+        return linked.union(approximate).union(matched)
+    }
+
+    /// The same, from the stores.
+    static func notPhoneSamples() -> Set<String> {
+        notPhoneSamples(linked: Set(linksByAsset().keys), approximate: TravelChangeStore.shared.approximateLocationIDs(),
+                        records: MetadataChangeStore.shared.records())
     }
 
     private static func buildTimeline(from start: Date, to end: Date, progress: (String) -> Void) -> TravelTimeline {
@@ -284,9 +322,11 @@ struct TravelPhotoLibrary: TravelLibraryProviding {
         var toConfirm: [(PHAsset, PhoneSample)] = []
         var seen = 0
         for (from, to) in months(from: start, to: end) {
+            if Task.isCancelled { break }
             autoreleasepool {
                 let result = fetch(from: from, to: to, images: true)
-                result.enumerateObjects { asset, _, _ in
+                result.enumerateObjects { asset, _, stop in
+                    if Task.isCancelled { stop.pointee = true; return }
                     seen += 1
                     guard let location = asset.location, let date = asset.creationDate,
                           !linked.contains(asset.localIdentifier),
@@ -314,6 +354,8 @@ struct TravelPhotoLibrary: TravelLibraryProviding {
         }
         // Photos that may be from the iPhone: confirmed by their EXIF make (read from this device only).
         for (asset, sample) in toConfirm {
+            // Each read can wait seconds: a cancelled preview stops here.
+            if Task.isCancelled { break }
             autoreleasepool {
                 if let fields = TravelEXIFReader.read(asset), fields.make?.hasPrefix(phoneMaker) == true {
                     var confirmed = sample
@@ -330,7 +372,8 @@ struct TravelPhotoLibrary: TravelLibraryProviding {
         }
         progress("Reading time zones\u{2026}")
         TravelZoneSampling.resolve(&samples) { sample in
-            autoreleasepool {
+            if Task.isCancelled { return nil }
+            return autoreleasepool {
                 let asset = PHAsset.fetchAssets(withLocalIdentifiers: [sample.id], options: nil).firstObject
                 guard let asset, let fields = TravelEXIFReader.read(asset) else { return nil }
                 return TravelZoneSampling.offset(offsetText: fields.offsetText, dateTimeOriginal: fields.dateTimeOriginal,
@@ -484,10 +527,7 @@ struct TravelPhotoLibrary: TravelLibraryProviding {
         guard TravelChangeStore.shared.save(run) else { throw TravelWriteError.cannotRecordUndo }
         let byID = Dictionary(plan.changes.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let albumIDs = Set(records.filter(\.addedToAlbum).map(\.assetID))
-        var done = 0
-        for start in stride(from: 0, to: plan.changes.count, by: Self.batchSize) {
-            let ids = plan.changes[start..<min(plan.changes.count, start + Self.batchSize)].map(\.id)
-            let assets = ImportPhotosMetadata.assets(ids)
+        func write(_ assets: [PHAsset]) async throws {
             let addToAlbum = assets.filter { albumIDs.contains($0.localIdentifier) }
             try await PHPhotoLibrary.shared().performChanges {
                 for asset in assets {
@@ -503,8 +543,40 @@ struct TravelPhotoLibrary: TravelLibraryProviding {
                     PHAssetCollectionChangeRequest(for: album)?.addAssets(addToAlbum as NSArray)
                 }
             }
+        }
+        var done = 0
+        var written = Set<String>()
+        var firstError: Error?
+        for start in stride(from: 0, to: plan.changes.count, by: Self.batchSize) {
+            let ids = plan.changes[start..<min(plan.changes.count, start + Self.batchSize)].map(\.id)
+            // A photo gone since, or one Photos does not let this app change, is left out (it would fail the batch).
+            let assets = ImportPhotosMetadata.assets(ids).filter { $0.canPerform(.properties) }
+            do {
+                try await write(assets)
+                written.formUnion(assets.map(\.localIdentifier))
+            } catch {
+                // One photo Photos refused fails its whole batch: the rest are written one at a time.
+                for asset in assets {
+                    do {
+                        try await write([asset])
+                        written.insert(asset.localIdentifier)
+                    } catch {
+                        if firstError == nil { firstError = error }
+                    }
+                }
+            }
             done += ids.count
             progress(done)
+        }
+        // The run keeps only what was written, so Undo, later previews and the approximate locations agree
+        // with Photos.
+        let notWritten = records.count - records.filter { written.contains($0.assetID) }.count
+        if notWritten > 0 {
+            run.items = run.items.filter { written.contains($0.assetID) }
+            if run.items.isEmpty { run.state = .undone }
+            TravelChangeStore.shared.save(run)
+            ImportLog.shared.append("Photos did not accept the change for \(notWritten) photos (gone, or not changeable)")
+            if written.isEmpty, let firstError { throw firstError }
         }
         // Does Photos keep the radius as the location's accuracy? Checked on one photo, recorded honestly.
         if let sample = plan.changes.first(where: { $0.location != nil }), let location = sample.location,
@@ -520,22 +592,32 @@ struct TravelPhotoLibrary: TravelLibraryProviding {
     /// Changes to one import's photos also show in that import's History entry (with its own Undo).
     private static func recordForHistory(_ run: TravelRun, plan: TravelPlan) {
         guard let sessionID = run.sessionID, !SampleMode.isActive else { return }
+        for record in historyRecords(run, plan: plan, sessionID: sessionID) {
+            MetadataChangeStore.shared.record(record)
+        }
+    }
+
+    /// The History records of a run: its capture times (titled by the shift only when every photo moved by
+    /// it) and its locations. Pure.
+    static func historyRecords(_ run: TravelRun, plan: TravelPlan, sessionID: String) -> [MetadataChangeRecord] {
+        var records: [MetadataChangeRecord] = []
         let dates = run.items.compactMap { item -> MetadataChangeRecord.DateChange? in
             guard let previous = item.previousDate, let applied = item.appliedDate else { return nil }
             return MetadataChangeRecord.DateChange(assetID: item.assetID, previous: previous, applied: applied)
         }
         if !dates.isEmpty {
-            let minutes = Int((plan.mainShift?.seconds ?? 0) / 60)
-            MetadataChangeStore.shared.record(MetadataChangeRecord(sessionID: sessionID, kind: .captureTime, shiftMinutes: minutes,
-                                                                   dateChanges: dates))
+            let minutes = plan.mainShift.flatMap { $0.count == dates.count ? Int($0.seconds / 60) : nil }
+            records.append(MetadataChangeRecord(sessionID: sessionID, kind: .captureTime, shiftMinutes: minutes, dateChanges: dates))
         }
         let locations = run.items.compactMap { item -> MetadataChangeRecord.LocationChange? in
             guard let lat = item.latitude, let lon = item.longitude else { return nil }
             return MetadataChangeRecord.LocationChange(assetID: item.assetID, latitude: lat, longitude: lon)
         }
         if !locations.isEmpty {
-            MetadataChangeStore.shared.record(MetadataChangeRecord(sessionID: sessionID, kind: .location, locationChanges: locations))
+            records.append(MetadataChangeRecord(sessionID: sessionID, kind: .location, locationChanges: locations))
         }
+        for index in records.indices { records[index].travelRunID = run.id }
+        return records
     }
 
     func undo(_ run: TravelRun) async -> String { await Self.revert(run, undo: true) }

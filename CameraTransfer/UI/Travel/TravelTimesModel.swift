@@ -49,6 +49,8 @@ final class TravelTimesModel {
     var errorText: String?
     /// Camera keys seen in the last preview.
     var camerasInScope: [String] = []
+    /// The preview the button started, stopped when the screen goes away (reading phone photos can take long).
+    @ObservationIgnored private var previewTask: Task<Void, Never>?
 
     init(library: TravelLibraryProviding, mode: Mode, defaults: UserDefaults = .standard,
          clocks: [String: CameraHomeClock]? = nil, now: Date = Date()) {
@@ -136,6 +138,17 @@ final class TravelTimesModel {
             ?? years.first { !progress.isDone($0.year) }?.year
     }
 
+    /// Starts a preview that `stopPreview` can stop.
+    func startPreview() {
+        previewTask?.cancel()
+        previewTask = Task { await preview() }
+    }
+
+    func stopPreview() {
+        previewTask?.cancel()
+        previewTask = nil
+    }
+
     func preview() async {
         errorText = nil
         message = nil
@@ -159,6 +172,11 @@ final class TravelTimesModel {
                 guard let self, case .working = self.phase else { return }
                 self.phase = .working(text)
             }
+        }
+        // Stopped (the screen went away): the partial reading is not a preview.
+        guard !Task.isCancelled else {
+            phase = .idle
+            return
         }
         self.timeline = timeline
         let options = self.options, clocks = self.clocks, readsStores = storesClocks

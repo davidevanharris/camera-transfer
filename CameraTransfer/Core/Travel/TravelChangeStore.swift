@@ -122,6 +122,29 @@ enum TravelUndoPlanner {
         return abs(a - lat) <= MetadataUndoPlanner.coordinateTolerance && abs(b - lon) <= MetadataUndoPlanner.coordinateTolerance
     }
 
+    /// `run` without the part a History record of it took back (pure). Album additions stay, so undoing the
+    /// run in Fix Times still takes the photos out of the album.
+    static func removing(_ record: MetadataChangeRecord, from run: TravelRun) -> TravelRun {
+        var run = run
+        switch record.kind {
+        case .captureTime:
+            let ids = Set(record.dateChanges.map(\.assetID))
+            for index in run.items.indices where ids.contains(run.items[index].assetID) {
+                run.items[index].previousDate = nil
+                run.items[index].appliedDate = nil
+            }
+        case .location:
+            let ids = Set(record.locationChanges.map(\.assetID))
+            for index in run.items.indices where ids.contains(run.items[index].assetID) {
+                run.items[index].latitude = nil
+                run.items[index].longitude = nil
+                run.items[index].radiusMetres = nil
+            }
+        }
+        if !run.items.contains(where: { $0.appliedDate != nil || $0.addedLocation || $0.addedToAlbum }) { run.state = .undone }
+        return run
+    }
+
     /// The run's state after an undo or redo: it only changes when Photos took every part, so a run that
     /// is still partly applied keeps offering Undo.
     static func finalState(undo: Bool, failed: Int, previous: TravelRun.State) -> TravelRun.State {
@@ -206,6 +229,20 @@ final class TravelChangeStore: @unchecked Sendable {
         cachedApproximate = nil
     }
 
+    /// History undid one part of a Fix Times run (its capture times or its locations, `record`): the run keeps
+    /// only what is still applied, so later previews, Past Changes and the approximate locations agree with
+    /// Photos. A run left with nothing becomes undone.
+    func historyUndid(_ record: MetadataChangeRecord, at date: Date = Date()) {
+        guard let runID = record.travelRunID else { return }
+        lock.lock()
+        defer { lock.unlock() }
+        guard var all = loadRunsForWriting(), let index = all.firstIndex(where: { $0.id == runID }) else { return }
+        all[index] = TravelUndoPlanner.removing(record, from: all[index])
+        all[index].changedAt = date
+        write(all, to: runsURL)
+        cachedApproximate = nil
+    }
+
     /// Photos that hold an approximate location added by a run that is not undone.
     func approximateLocationIDs() -> Set<String> {
         lock.lock()
@@ -236,7 +273,8 @@ final class TravelChangeStore: @unchecked Sendable {
 
     /// nil when the file exists but cannot be read: it is then never overwritten (its undo data stays).
     private func loadRunsForWriting() -> [TravelRun]? {
-        guard let data = try? Data(contentsOf: runsURL) else { return [] }
+        guard FileManager.default.fileExists(atPath: runsURL.path) else { return [] }
+        guard let data = try? Data(contentsOf: runsURL) else { return nil }
         return try? JSONDecoder().decode([TravelRun].self, from: data)
     }
 
