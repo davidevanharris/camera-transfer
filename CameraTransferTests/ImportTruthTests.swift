@@ -191,7 +191,9 @@ final class ImportTruthTests: XCTestCase {
         XCTAssertEqual(missing.needCard, 1)
         XCTAssertEqual(missing.pauseCause, .notListed)
         let block = try XCTUnwrap(ImportStatusWording.block(missing))
-        XCTAssertEqual(block.title, "1 photo not found on \(missing.cardName)")
+        XCTAssertEqual(block.title, "1 photo not found on \(NameInText.quoted(missing.cardName))")
+        XCTAssertEqual(NameInText.quoted("Memory card"), "Memory card")
+        XCTAssertEqual(NameInText.quoted("CARD_A"), "“CARD_A”")
     }
 
     func testFailedPhotosWithKeptCopiesAreNotCalledStillOnTheCard() throws {

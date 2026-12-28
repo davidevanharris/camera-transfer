@@ -684,7 +684,8 @@ extension CullScreenHonestyTests {
         background = true
         model.appEnteredBackground()
         try XCTSkipUnless(model.pausedInBackground, "the analysis ended before the app left on this run")
-        XCTAssertEqual(work.job.state, .paused)
+        // Every photo is analysed already (only the species pass is left), so the job may read finished at once.
+        XCTAssertTrue([.paused, .finished].contains(work.job.state), "\(work.job.state)")
         model.speciesEnabled = { false }
         background = false
         model.resumeIfPaused()

@@ -173,6 +173,8 @@ enum NameInText {
         if trimmed.hasPrefix("\u{201C}") || trimmed.hasPrefix("\"") { return trimmed }
         let lower = trimmed.lowercased()
         for generic in ["the ", "this ", "your ", "a "] where lower.hasPrefix(generic) { return trimmed }
+        // A stand-in used when the card has no name of its own is a plain word, not a name.
+        if ["memory card", "card", "camera"].contains(lower) { return trimmed }
         return "\u{201C}\(trimmed)\u{201D}"
     }
 }

@@ -1195,7 +1195,7 @@ final class ImportPassTwoTests: XCTestCase {
         let ledger = ImportLedger(fileURL: directory.appendingPathComponent("ledger.jsonl"))
         XCTAssertEqual(ledger.unrecordableUnitNames(for: state), [units[0].name])
         let text = ImportNotRecordedWording.afterRelaunch(count: 1, card: "CARD_A")
-        XCTAssertTrue(text.contains("1 item imported earlier from CARD_A"), text)
+        XCTAssertTrue(text.contains("1 item imported earlier from “CARD_A”"), text)
         XCTAssertTrue(text.contains("They are in Photos"), text)
     }
 }
