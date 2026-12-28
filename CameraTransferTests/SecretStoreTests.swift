@@ -57,6 +57,14 @@ final class SecretStoreTests: XCTestCase {
         XCTAssertEqual(AppDefaults.ftpPasswordValue(defaults, store: store), password)
     }
 
+    /// As before: a password cleared in Settings gets a new one at the next launch.
+    func testAnEmptyPasswordIsReplacedAtLaunch() {
+        let memory = SecretStore.Memory([SettingsKey.ftpPassword: ""])
+        let store = SecretStore.inMemory(memory)
+        AppDefaults.registerAndPrepare(defaults, store: store)
+        XCTAssertEqual(AppDefaults.ftpPasswordValue(defaults, store: store).count, 10)
+    }
+
     /// Before the first unlock the Keychain cannot be read: that is not "no password", and the saved one
     /// must not be replaced (the camera would stop logging in).
     func testAnUnreadableKeychainDoesNotReplaceThePassword() {

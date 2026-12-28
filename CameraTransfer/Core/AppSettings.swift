@@ -74,7 +74,9 @@ enum AppDefaults {
         // A new password only when there is certainly none: a Keychain that cannot be read yet (before the
         // first unlock) must not lose the camera's saved password.
         let ftp = MigratingSecret(key: SettingsKey.ftpPassword)
-        if (ftp.value(defaults: defaults, store: store) ?? "").isEmpty, store.read(SettingsKey.ftpPassword) == .missing {
+        let unreadable: Bool
+        if case .failed = store.read(SettingsKey.ftpPassword) { unreadable = true } else { unreadable = false }
+        if (ftp.value(defaults: defaults, store: store) ?? "").isEmpty, !unreadable {
             ftp.set(randomPassword(), defaults: defaults, store: store)
         }
     }
