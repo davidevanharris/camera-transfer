@@ -154,9 +154,10 @@ struct EditorClipInspector: View {
     var body: some View {
         if focus == .all {
             Section {
-                TextField("Name", text: Binding(get: { clip.name.isEmpty ? clip.displayName : clip.name }, set: { name in
-                    model.updateClip(id, name: "Rename Clip", rebuildAfter: false) { $0.name = name }
-                }))
+                EditorNameField(title: "Name", value: clip.name, placeholder: clip.displayName, allowsEmpty: true) { name in
+                    model.updateClip(id, name: "Rename Clip", rebuildAfter: false) { $0.name = name.trimmingCharacters(in: .whitespacesAndNewlines) }
+                }
+                .id(id)
                 LabeledContent("Kind", value: clip.kind.label)
                 LabeledContent("Length", value: EditorTimeText.duration(clip.timelineDuration))
                 if clip.kind == .video {
@@ -893,7 +894,7 @@ struct EditorProjectInspector: View {
         let settings = model.project.settings
         if shows(.project) {
             Section {
-                TextField("Project Name", text: Binding(get: { model.project.title }, set: { model.rename($0) }))
+                EditorNameField(title: "Project Name", value: model.project.title, placeholder: "Project Name", allowsEmpty: false) { model.rename($0) }
                 Picker("Shape", selection: Binding(get: { EditorProjectShape.from(settings) }, set: { shape in
                     model.edit("Project Shape") { project in
                         let size = shape.size(from: project.settings)
@@ -1073,5 +1074,33 @@ enum EditorProjectShape: String, CaseIterable, Identifiable {
         case .square: return CGSize(width: even(long * 9 / 16), height: even(long * 9 / 16))
         case .fourFive: return CGSize(width: even(long * 0.8), height: long)
         }
+    }
+}
+
+/// A name field that changes the project once, when editing ends (Return, or leaving the field), not on every
+/// keystroke (each one was an undo step and a save). When the name can't be empty, clearing it puts it back.
+struct EditorNameField: View {
+    let title: String
+    let value: String
+    let placeholder: String
+    let allowsEmpty: Bool
+    let commit: (String) -> Void
+    @State private var draft = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        TextField(placeholder, text: $draft)
+            .focused($focused)
+            .accessibilityLabel(title)
+            .onAppear { draft = value }
+            .onSubmit(finish)
+            .onChange(of: focused) { _, isFocused in if !isFocused { finish() } }
+            .onChange(of: value) { _, newValue in if !focused { draft = newValue } }
+            .onDisappear { if draft != value { finish() } }
+    }
+
+    private func finish() {
+        if draft != value { commit(draft) }
+        if !allowsEmpty, draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { draft = value }
     }
 }
