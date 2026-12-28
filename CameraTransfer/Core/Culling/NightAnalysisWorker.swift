@@ -264,7 +264,10 @@ struct NightAnalysisWorker: NightWorking {
                          stop: @escaping @Sendable () -> NightStopReason?,
                          counter: Counter) async -> (analysed: Int, stopped: NightStopReason?) {
         // A Built-in result kept for the default model does not count: tonight gives the photo the model's result.
-        let todo = CullPipeline.partitionAll(items, cache: cache, keepOrder: true, reuseBuiltIn: false).remaining
+        let cache = self.cache
+        let todo = await CullBlockingWork.perform(.analysis) {
+            CullPipeline.partitionAll(items, cache: cache, keepOrder: true, reuseBuiltIn: false).remaining
+        }
         var analysed = 0
         for range in CullIncremental.batches(count: todo.count, size: NightPlanner.batchSize) {
             if let reason = stop() { return (analysed, reason) }

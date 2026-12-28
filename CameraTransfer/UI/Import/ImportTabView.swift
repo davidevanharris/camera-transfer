@@ -154,10 +154,11 @@ struct ImportTabView: View {
                                       assetIdentifiers: model.importedAssetIDs, sessionID: model.importedSessionID)
             }
             .navigationDestination(isPresented: $showTravelTimes) {
-                TravelTimesView(model: TravelTimesModel(library: TravelPhotoLibrary(),
-                                                        mode: .importSession(ids: model.importedAssetIDs, sessionID: model.importedSessionID,
-                                                                             cardName: model.displayName(for: model.currentSourceID) ?? "the card")),
-                                autoPreview: TravelSettings.autoStepOn())
+                TravelTimesHost(makeModel: {
+                    TravelTimesModel(library: TravelPhotoLibrary(),
+                                     mode: .importSession(ids: model.importedAssetIDs, sessionID: model.importedSessionID,
+                                                          cardName: model.displayName(for: model.currentSourceID) ?? "the card"))
+                }, autoPreview: TravelSettings.autoStepOn())
             }
             .navigationDestination(isPresented: $showMatchLocations) {
                 MatchLocationsView(model: model, cardName: model.displayName(for: model.currentSourceID) ?? "the card",

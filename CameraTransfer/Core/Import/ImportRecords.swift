@@ -82,8 +82,17 @@ struct LegacyCardImportProvider: ImportedItemProvider {
         return keys.contains(key) ? .legacyCardImport : nil
     }
 
-    /// Every camera's history (the old flow kept one per camera).
+    /// Every camera's history (the old flow kept one per camera). The app's own files are read once per run: nothing
+    /// writes them any more, and reading and decoding every camera's file each time the import screen rebuilt its
+    /// "already imported" check ran on the main thread.
     static func loadAll(directory: URL? = nil) -> LegacyCardImportProvider {
+        guard let directory else { return live }
+        return read(directory: directory)
+    }
+
+    private static let live = read(directory: nil)
+
+    private static func read(directory: URL?) -> LegacyCardImportProvider {
         var keys: Set<String> = []
         for camera in CameraModel.allCases {
             keys.formUnion(CardImportHistory(camera: camera, directory: directory).importedKeys())
@@ -824,9 +833,15 @@ final class ImportJournal: @unchecked Sendable {
         return allLocked()
     }
 
-    /// Ids of every recorded session (their staging folders must be kept).
+    /// Ids of every recorded session (their staging folders must be kept). Reads each session's header only: the
+    /// same sessions `loadAll()` returns (a folder counts once its header reads), without decoding every event of
+    /// every import, which ran on the main thread as the app started.
     func sessionIDs() -> Set<String> {
-        Set(loadAll().map(\.header.sessionID))
+        lock.lock()
+        defer { lock.unlock() }
+        migrateLegacyLocked()
+        let folders = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
+        return Set(folders.compactMap { headerLocked(folder: $0)?.sessionID })
     }
 
     /// Forgets one session.
@@ -856,11 +871,13 @@ final class ImportJournal: @unchecked Sendable {
         allLocked().first?.header.sessionID
     }
 
+    private func headerLocked(folder: URL) -> ImportSessionState.Header? {
+        guard let data = try? Data(contentsOf: folder.appendingPathComponent("header.json")) else { return nil }
+        return try? ImportJournal.decoder.decode(ImportSessionState.Header.self, from: data)
+    }
+
     private func loadLocked(folder: URL) -> ImportSessionState? {
-        guard let data = try? Data(contentsOf: folder.appendingPathComponent("header.json")),
-              let header = try? ImportJournal.decoder.decode(ImportSessionState.Header.self, from: data) else {
-            return nil
-        }
+        guard let header = headerLocked(folder: folder) else { return nil }
         var state = ImportSessionState(header: header)
         for line in JSONLines.read(folder.appendingPathComponent("events.jsonl")) {
             if let event = try? ImportJournal.decoder.decode(ImportSessionState.Event.self, from: line) {

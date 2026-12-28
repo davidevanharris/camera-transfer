@@ -197,9 +197,9 @@ final class LibraryAnalysisModel {
         case .background:
             LibraryAnalysisBackground.scheduleNext()
             // Before iOS 26 (no continued task): keep going for the time iOS gives, then pause cleanly.
-            // Only a run this screen started: one iOS started as a processing task has no driver here, and the
-            // grace time's end would stop it with its time unused.
-            if Self.beginsGraceTime(isRunning: runner.isRunning, surface: background?.surface) {
+            // Only a run this screen drives: a run the processing task started is kept going by that task (and
+            // has no driver here), and the grace time's end would stop it with its time unused.
+            if !runner.isHeldBySystemTask, Self.beginsGraceTime(isRunning: runner.isRunning, surface: background?.surface) {
                 beginBackgroundTime()
             }
         default:
