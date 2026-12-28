@@ -1,10 +1,10 @@
 import Foundation
 
 // Results sync: this device's side. Builds this device's document from the stores Cull and Best Photos
-// already keep, and applies documents from other devices to them. Applying only ever adds: marks (by the
-// merge rules), saved analyses for photos that have none, finished Best Photos days and rows in Continue
-// Reviewing. It never deletes a photo, a file or a result, and never starts anything: a Reject that arrives
-// is a mark until the person finishes a cull on this device.
+// already keep, and applies documents from other devices to them. Applying adds marks (by the merge rules),
+// saved analyses for photos that have none, finished Best Photos days and rows in Continue Reviewing, and
+// takes back a mark where another device cleared it later. It never deletes a photo, a file or a result,
+// and never starts anything: a Reject that arrives is a mark until the person finishes a cull on this device.
 //
 // Results for photos this device does not have (yet) wait in the inbox (Application Support/ResultsSync/
 // inbox.photoresults) and are applied when the photos appear: when a cull opens (`applyPending(to:)`), or at
@@ -14,6 +14,8 @@ import Foundation
 struct ResultsImportSummary: Equatable, Sendable {
     /// Marks that were new or newer than this device's.
     var decisions = 0
+    /// Marks on this device taken back because another device cleared them later.
+    var cleared = 0
     /// Analyzed photos this device had no result for.
     var analyses = 0
     var bestDays = 0
@@ -26,7 +28,7 @@ struct ResultsImportSummary: Equatable, Sendable {
     var newerIgnored = 0
     var unreadable = 0
 
-    var addedNothing: Bool { decisions + analyses + bestDays + sessions == 0 }
+    var addedNothing: Bool { decisions + cleared + analyses + bestDays + sessions == 0 }
 }
 
 protocol ResultsSyncEngine: AnyObject, Sendable {
@@ -147,6 +149,11 @@ final class ResultsInboxStore: @unchecked Sendable {
 final class ResultsLocalEngine: ResultsSyncEngine, @unchecked Sendable {
     static let shared = ResultsLocalEngine()
 
+    /// Posted (on any thread) after marks from another device were saved in this device's decisions, so an
+    /// open Cull or Best Photos screen can show them without being opened again. The object is the
+    /// `CullDecisionStore` that changed (see `ResultsMarksArrivedObserver`).
+    static let marksArrived = Notification.Name("ResultsLocalEngine.marksArrived")
+
     let device: String
     private let decisions: CullDecisionStore
     private let cache: CullAnalysisCache
@@ -204,7 +211,8 @@ final class ResultsLocalEngine: ResultsSyncEngine, @unchecked Sendable {
     func importNow(_ documents: [ResultsDocument]) -> ResultsImportSummary {
         operation.lock()
         defer { operation.unlock() }
-        let incoming = ResultsMerge.merge(documents, device: device)
+        // This device's own documents (read back from iCloud) hold nothing new: skipped, saving a full pass.
+        let incoming = ResultsMerge.merge(documents.filter { $0.device != device }, device: device)
         var contents = inbox.load()
         let light = localDocument(includeAnalyses: false)
         let base = ResultsMerge.merge(light, contents.document, device: device)
@@ -222,12 +230,16 @@ final class ResultsLocalEngine: ResultsSyncEngine, @unchecked Sendable {
         inbox.save(contents)
 
         var summary = ResultsImportSummary()
-        summary.decisions = changes.decisions.count
+        // A clear counts only where it took back a mark here (`cleared`); one for a photo never marked here
+        // is just carried on.
+        let explicitChanges = changes.decisions.filter { incoming.decisions[$0]?.isExplicit ?? true }
+        summary.decisions = explicitChanges.count
+        summary.cleared = applied.clearsApplied
         summary.bestDays = changes.bestDays.count
         summary.sessions = changes.sessions.count
         let newWaitingSlots = Set(contents.document.analyses.keys).subtracting(slotsBefore)
         summary.analyses = applied.analysesStored + newWaitingSlots.count
-        let waitingDecisions = changes.decisions.filter { contents.document.decisions[$0] != nil }.count
+        let waitingDecisions = explicitChanges.filter { contents.document.decisions[$0] != nil }.count
         summary.waitingForPhotos = waitingDecisions + newWaitingSlots.count
             + changes.bestDays.filter { contents.document.bestDays[$0] != nil }.count
         summary.includesRejects = changes.decisions.contains { incoming.decisions[$0]?.known == .reject }
@@ -264,12 +276,20 @@ final class ResultsLocalEngine: ResultsSyncEngine, @unchecked Sendable {
         let all = decisions.snapshot()
         if let history { ledger.seedIfNeeded(from: history, decisions: all) }
         let explicit = all.filter { $0.value != .undecided }
-        let stamps = ledger.stamps(for: Array(explicit.keys))
-        let keys = ResultsLocalKeys.photoKeys(for: Array(explicit.keys), photos: photos)
+        let stamps = ledger.allStamps()
+        // A shot with a time but no mark was cleared then: sent as a clear, so another device takes back
+        // its older mark instead of sending it back here.
+        let cleared = stamps.filter { all[$0.key] == nil }
+        let keys = ResultsLocalKeys.photoKeys(for: Array(explicit.keys) + Array(cleared.keys), photos: photos)
         for (raw, decision) in explicit {
             guard let key = keys[raw] else { continue }
             let stamp = stamps[raw]
             let entry = ResultsDecisionEntry(decision, at: stamp?.at ?? 0, by: stamp?.by ?? device)
+            document.decisions[key] = ResultsMerge.winner(document.decisions[key] ?? entry, entry, wins: ResultsMerge.decisionWins)
+        }
+        for (raw, stamp) in cleared {
+            guard let key = keys[raw] else { continue }
+            let entry = ResultsDecisionEntry(.undecided, at: stamp.at, by: stamp.by)
             document.decisions[key] = ResultsMerge.winner(document.decisions[key] ?? entry, entry, wins: ResultsMerge.decisionWins)
         }
 
@@ -374,6 +394,7 @@ final class ResultsLocalEngine: ResultsSyncEngine, @unchecked Sendable {
 
     struct Applied {
         var decisionsSet = 0
+        var clearsApplied = 0
         var analysesStored = 0
     }
 
@@ -383,8 +404,9 @@ final class ResultsLocalEngine: ResultsSyncEngine, @unchecked Sendable {
         var applied = Applied()
         var document = contents.document
 
-        // Marks.
+        // Marks and clears: the later one wins (ResultsMerge). A clear takes back a mark; it never deletes.
         var changes: [CullContentID: CullDecision] = [:]
+        var expected: [CullContentID: CullDecision] = [:]
         var stamps: [CullContentID: ResultsDecisionLedger.Stamp] = [:]
         let localIDs = document.decisions.keys.flatMap { index.decisionIDs[$0] ?? [] }
         let current = decisions.decisions(for: localIDs)
@@ -396,18 +418,24 @@ final class ResultsLocalEngine: ResultsSyncEngine, @unchecked Sendable {
                 let value = current[id] ?? .undecided
                 let stamp = localStamps[id.rawValue]
                 let local = ResultsDecisionEntry(value, at: stamp?.at ?? 0, by: stamp?.by ?? device)
-                let winner = ResultsMerge.winner(local, remote, wins: ResultsMerge.decisionWins)
-                if winner == remote, winner != local, mark != .undecided {
+                guard ResultsMerge.decisionWins(remote, over: local) else { continue }
+                stamps[id] = .init(at: remote.at, by: remote.by)
+                if value != mark {
                     changes[id] = mark
-                    stamps[id] = .init(at: remote.at, by: remote.by)
+                    expected[id] = value
                 }
             }
             document.decisions[key] = nil
         }
-        if !changes.isEmpty {
-            decisions.set(changes)
-            ledger.setExact(stamps)
-            applied.decisionsSet = changes.count
+        // Only where the mark is still the one compared above: a mark the person makes meanwhile stays.
+        let set = decisions.set(changes, ifStill: expected)
+        let skipped = Set(changes.keys).subtracting(set.keys)
+        let exact = stamps.filter { !skipped.contains($0.key) }
+        if !exact.isEmpty { ledger.setExact(exact) }
+        if !set.isEmpty {
+            applied.decisionsSet = set.count
+            applied.clearsApplied = set.values.filter { $0 == .undecided }.count
+            NotificationCenter.default.post(name: ResultsLocalEngine.marksArrived, object: decisions)
         }
 
         // Analyses: stored only where this device has no current result (it never replaces one).
@@ -501,5 +529,27 @@ final class ResultsLocalEngine: ResultsSyncEngine, @unchecked Sendable {
             sessions.upsert(record)
             document.sessions[key] = nil
         }
+    }
+}
+
+/// Runs `action` on the main actor whenever results sync saved another device's marks in `store`. Stops when
+/// released.
+final class ResultsMarksArrivedObserver {
+    private let center: NotificationCenter
+    private var token: NSObjectProtocol?
+
+    init(store: CullDecisionStore, center: NotificationCenter = .default, _ action: @escaping @MainActor () -> Void) {
+        self.center = center
+        token = center.addObserver(forName: ResultsLocalEngine.marksArrived, object: store, queue: nil) { _ in
+            if Thread.isMainThread {
+                MainActor.assumeIsolated { action() }
+            } else {
+                Task { @MainActor in action() }
+            }
+        }
+    }
+
+    deinit {
+        if let token { center.removeObserver(token) }
     }
 }

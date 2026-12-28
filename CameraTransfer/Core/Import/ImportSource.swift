@@ -76,6 +76,9 @@ protocol ImportSource: AnyObject {
     /// camera's catalogue did not finish in time); nil when the listing is complete. While it is
     /// set, nothing may call the card removable (audit finding 8).
     var incompleteListingPercent: Int? { get }
+    /// Folders and files the last listing could not read (0: none). While above 0 the list may lack
+    /// what they hold.
+    var unreadableCount: Int { get }
 }
 
 extension ImportSource {
@@ -84,6 +87,7 @@ extension ImportSource {
     var isReachable: Bool { true }
     var needsListingAfterSuspension: Bool { false }
     var incompleteListingPercent: Int? { nil }
+    var unreadableCount: Int { 0 }
 
     func copyOriginalHashing(_ item: ImportItem, to destination: URL, progress: @escaping (Int64) -> Void) async throws -> String? {
         try await copyOriginal(item, to: destination, progress: progress)
@@ -246,6 +250,13 @@ final class FolderImportSource: ImportSource {
     private var urlByID: [String: URL] = [:]
     private let lock = NSLock()
     private let accessing: Bool
+    private var unreadable = 0
+
+    var unreadableCount: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return unreadable
+    }
 
     init(root: URL) {
         self.root = root
@@ -287,7 +298,11 @@ final class FolderImportSource: ImportSource {
         }
         lock.lock()
         urlByID = map
+        unreadable = scan.unreadable
         lock.unlock()
+        if scan.unreadable > 0 {
+            ImportLog.shared.append("\(displayName): \(scan.unreadable) folders or files could not be read; the list may be incomplete")
+        }
         return items
     }
 

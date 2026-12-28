@@ -183,7 +183,9 @@ struct ImportTabView: View {
             .sheet(isPresented: $showSafeToFormat) {
                 if let source = model.currentSource {
                     NavigationStack {
-                        SafeToFormatView(source: source, items: model.items)
+                        SafeToFormatView(source: source, items: model.items, stillListing: {
+                            if case .listing = model.phase { return true } else { return false }
+                        }())
                             .toolbar {
                                 ToolbarItem(placement: .confirmationAction) { CloseButton { showSafeToFormat = false } }
                             }
@@ -510,7 +512,9 @@ struct ImportTabView: View {
         }()
         let status = ImportEmptyWording.status(sourceName: name, listFailure: model.listFailure,
                                                found: model.items.count, expectedOnCard: expected,
-                                               rejectedEarlier: model.filter.includeRejectedEarlier ? 0 : model.rejectedEarlierIDs.count)
+                                               rejectedEarlier: model.filter.includeRejectedEarlier ? 0 : model.rejectedEarlierIDs.count,
+                                               incompletePercent: model.currentSourceID.flatMap { model.cardListingIncomplete(forSource: $0) },
+                                               unreadable: model.currentSource?.unreadableCount ?? 0)
         // When the status block already says it (could not read, Nothing New), no second message.
         if model.statusBlock == nil {
         EmptyStateView(symbol: status.symbol, title: status.title, message: status.message) {
@@ -895,7 +899,7 @@ struct ImportTabView: View {
                 }
                 if state.deletableCount > 0 {
                     Section {
-                        Button(role: .destructive) { presentAfterMenu { model.asksToDeleteFromCard = true } } label: {
+                        Button(role: .destructive) { presentAfterMenu { model.askToDeleteFromCard() } } label: {
                             Label("Delete \(ImportCountWording.files(state.deletableCount)) from the Card\u{2026}", systemImage: "trash")
                         }
                     }

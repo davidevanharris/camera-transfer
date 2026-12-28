@@ -45,7 +45,7 @@ struct ResultsDocument: Codable, Equatable, Sendable {
     }
 }
 
-/// A keep / reject mark. `decision` is kept as text, so a mark a later version invents ("maybe") is carried
+/// A keep / reject mark, or a clear ("undecided": the mark was taken back at `at`). `decision` is kept as text, so a mark a later version invents ("maybe") is carried
 /// along unchanged instead of failing the whole document; only the marks this version knows are applied.
 struct ResultsDecisionEntry: Codable, Hashable, Sendable {
     /// `CullDecision.rawValue`.
@@ -66,8 +66,10 @@ struct ResultsDecisionEntry: Codable, Hashable, Sendable {
     }
 
     var known: CullDecision? { CullDecision(rawValue: decision) }
-    /// Anything but "undecided" (an unknown later mark counts as explicit).
+    /// Anything but a clear (an unknown later mark counts as explicit).
     var isExplicit: Bool { decision != CullDecision.undecided.rawValue }
+    /// The mark was taken back (set to undecided, or Forget All Decisions) at `at`.
+    var isClear: Bool { !isExplicit }
 }
 
 /// One photo's analysis as this app saves it (`FrameAnalysis`), carried as its JSON text so a result from a

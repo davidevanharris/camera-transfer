@@ -349,20 +349,32 @@ struct ImportStageTimeLeft: Sendable {
     private(set) var card = TimeEstimate()
     private(set) var photos = TimeEstimate()
     private(set) var cardFinished = false
+    /// Photos has copies waiting to be added: when it stands still it is Photos itself that is slow (a
+    /// long change block), not Photos waiting for the card, and its figure still counts.
+    private(set) var photosHasWork = false
 
     init() {}
 
-    mutating func add(cardBytesDone: Int64, photosBytesDone: Int64, bytesTotal: Int64, cardFinished: Bool, at now: Date) {
-        let total = Double(max(bytesTotal, 1))
-        card.add(done: Double(cardBytesDone), total: total, at: now)
-        photos.add(done: Double(photosBytesDone), total: total, at: now)
+    /// `cardBytesSkipped`/`photosBytesSkipped`: bytes finished with no work in that stage (already
+    /// imported, already copied, skipped). They are left out of both what is done and what is to do,
+    /// so a skip of many files at once is never taken for speed ("Less than a minute left" for a stage
+    /// with an hour of work still ahead).
+    mutating func add(cardBytesDone: Int64, photosBytesDone: Int64, bytesTotal: Int64, cardFinished: Bool, at now: Date,
+                      cardBytesSkipped: Int64 = 0, photosBytesSkipped: Int64 = 0, photosHasWork: Bool = false) {
+        self.photosHasWork = photosHasWork
+        let cardSkipped = min(max(0, cardBytesSkipped), max(0, cardBytesDone))
+        let photosSkipped = min(max(0, photosBytesSkipped), max(0, photosBytesDone))
+        card.add(done: Double(cardBytesDone - cardSkipped), total: Double(max(bytesTotal - cardSkipped, 1)), at: now)
+        photos.add(done: Double(photosBytesDone - photosSkipped), total: Double(max(bytesTotal - photosSkipped, 1)), at: now)
         self.cardFinished = cardFinished
     }
 
     /// Seconds left, once at least one of the two has a figure.
     var seconds: TimeInterval? {
         if cardFinished { return photos.shownSeconds }
-        let photosNow = photos.isMoving(within: 15) ? photos.shownSeconds : nil
+        // Photos standing still between its change blocks while copies wait for it is still Photos'
+        // time: without it the line switched to the card's "Less than a minute" between two blocks.
+        let photosNow = photos.isMoving(within: 15) || photosHasWork ? photos.shownSeconds : nil
         return [card.shownSeconds, photosNow].compactMap { $0 }.max() ?? photos.shownSeconds
     }
 

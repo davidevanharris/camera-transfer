@@ -83,6 +83,36 @@ struct ImportAppFacts: Equatable, Sendable {
     /// When the app last came back to the front after being left, or the phone was unlocked (nil: not
     /// since the app started). Card reading gives a source that iOS dropped a moment to come back.
     var returnedAt: Date?
+    /// The app resigned active since it last became active (seen as an event, not read at start): only
+    /// then is becoming active a return. Launching is not a return.
+    var resigned = false
+
+    /// What the system told the app.
+    enum Event: Equatable, Sendable {
+        case becameActive, willResignActive, enteredBackground, willEnterForeground, locked, unlocked
+    }
+
+    /// The facts after `event` at `now`. Coming back from any absence counts as a return, also a
+    /// brief inactive one that never reaches the background (Control Center, Notification Center, a
+    /// call or system alert): the card may have dropped meanwhile and needs the same moment to come back.
+    mutating func apply(_ event: Event, at now: Date) {
+        switch event {
+        case .becameActive:
+            if resigned { returnedAt = now }
+            resigned = false
+            inForeground = true
+        case .willResignActive, .enteredBackground:
+            inForeground = false
+            resigned = true
+        case .willEnterForeground:
+            returnedAt = now
+        case .locked:
+            screenLocked = true
+        case .unlocked:
+            screenLocked = false
+            returnedAt = now
+        }
+    }
 }
 
 /// Keeps `ImportAppFacts` up to date from the system's notifications, readable from any thread.
@@ -115,17 +145,17 @@ final class ImportAppStateMonitor: @unchecked Sendable {
             $0.screenLocked = !application.isProtectedDataAvailable
         }
         let center = NotificationCenter.default
-        let pairs: [(Notification.Name, (inout ImportAppFacts) -> Void)] = [
-            (UIApplication.didBecomeActiveNotification, { $0.inForeground = true }),
-            (UIApplication.willResignActiveNotification, { $0.inForeground = false }),
-            (UIApplication.didEnterBackgroundNotification, { $0.inForeground = false }),
-            (UIApplication.protectedDataWillBecomeUnavailableNotification, { $0.screenLocked = true }),
-            (UIApplication.protectedDataDidBecomeAvailableNotification, { $0.screenLocked = false; $0.returnedAt = Date() }),
-            (UIApplication.willEnterForegroundNotification, { $0.returnedAt = Date() }),
+        let pairs: [(Notification.Name, ImportAppFacts.Event)] = [
+            (UIApplication.didBecomeActiveNotification, .becameActive),
+            (UIApplication.willResignActiveNotification, .willResignActive),
+            (UIApplication.didEnterBackgroundNotification, .enteredBackground),
+            (UIApplication.protectedDataWillBecomeUnavailableNotification, .locked),
+            (UIApplication.protectedDataDidBecomeAvailableNotification, .unlocked),
+            (UIApplication.willEnterForegroundNotification, .willEnterForeground),
         ]
-        for (name, change) in pairs {
+        for (name, event) in pairs {
             observers.append(center.addObserver(forName: name, object: nil, queue: nil) { [weak self] _ in
-                self?.update(change)
+                self?.update { $0.apply(event, at: Date()) }
             })
         }
     }

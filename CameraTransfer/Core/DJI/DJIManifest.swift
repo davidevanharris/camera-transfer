@@ -213,10 +213,15 @@ enum DJIManifest {
         components.second = Int(time & 0x1F) * 2
         guard let month = components.month, (1...12).contains(month),
               let day = components.day, (1...31).contains(day),
-              let hour = components.hour, hour < 24, let minute = components.minute, minute < 60 else { return nil }
+              let hour = components.hour, hour < 24, let minute = components.minute, minute < 60,
+              let second = components.second, second < 60 else { return nil }
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
-        return calendar.date(from: components)
+        // A day the month does not have (31 February) is a damaged value, not 3 March.
+        guard let result = calendar.date(from: components),
+              calendar.component(.day, from: result) == day,
+              calendar.component(.month, from: result) == month else { return nil }
+        return result
     }
 
     /// The cursor of the next older page of a store, or nil when the store has no older page:

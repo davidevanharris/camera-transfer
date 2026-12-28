@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import Observation
 #if canImport(UIKit)
@@ -71,10 +72,15 @@ final class ResultsSyncCoordinator {
     @ObservationIgnored private let scheduler: ResultsSyncScheduling
     @ObservationIgnored private let enabled: () -> Bool
     @ObservationIgnored private let now: () -> Date
+    @ObservationIgnored private let keepAlive: @MainActor () -> CullDecisionStore.KeepAliveEnd
     @ObservationIgnored private var transport: ResultsSyncTransport?
     @ObservationIgnored private var pendingWrite: ResultsSyncCancellable?
     @ObservationIgnored private var chain: Task<Void, Never>?
-    @ObservationIgnored private var lastWritten: [ResultsSyncPart: Data] = [:]
+    /// SHA-256 of each part as last written (not the bytes: the analysis part can be tens of megabytes), kept
+    /// across launches so an unchanged part is not uploaded again every time the app starts.
+    @ObservationIgnored private var lastWritten: [ResultsSyncPart: String] = [:]
+    @ObservationIgnored private let writtenDefaults: UserDefaults
+    static let writtenKey = "resultsSync.writtenDigests"
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
     @ObservationIgnored private var started = false
 
@@ -83,13 +89,42 @@ final class ResultsSyncCoordinator {
          scheduler: ResultsSyncScheduling = ResultsSyncTaskScheduler(),
          debounce: TimeInterval = 20,
          enabled: @escaping () -> Bool = { ResultsSyncFeature.isEnabled() },
-         now: @escaping () -> Date = { Date() }) {
+         now: @escaping () -> Date = { Date() },
+         keepAlive: @escaping @MainActor () -> CullDecisionStore.KeepAliveEnd = ResultsSyncCoordinator.applicationKeepAlive,
+         writtenDefaults: UserDefaults = .standard) {
         self.engine = engine
         self.makeTransport = makeTransport
         self.scheduler = scheduler
         self.debounce = debounce
         self.enabled = enabled
         self.now = now
+        self.keepAlive = keepAlive
+        self.writtenDefaults = writtenDefaults
+        let stored = writtenDefaults.dictionary(forKey: Self.writtenKey) as? [String: String] ?? [:]
+        for (key, digest) in stored {
+            if let part = ResultsSyncPart(rawValue: key) { lastWritten[part] = digest }
+        }
+    }
+
+    private func saveWritten() {
+        if lastWritten.isEmpty {
+            writtenDefaults.removeObject(forKey: Self.writtenKey)
+        } else {
+            writtenDefaults.set(Dictionary(uniqueKeysWithValues: lastWritten.map { ($0.key.rawValue, $0.value) }), forKey: Self.writtenKey)
+        }
+    }
+
+    /// A background-task assertion while results are written as the app leaves the screen, ended once by
+    /// whichever comes first: the write finishing or iOS's expiry. A write cut short by iOS leaves the earlier
+    /// document whole (every write is atomic: the new file replaces the old one only once it is complete).
+    static func applicationKeepAlive() -> CullDecisionStore.KeepAliveEnd {
+        #if canImport(UIKit)
+        let task = CullDecisionStore.KeepAliveTask()
+        task.start(UIApplication.shared.beginBackgroundTask(withName: "Save results for your other devices") { task.end() })
+        return { task.end() }
+        #else
+        return {}
+        #endif
     }
 
     /// The transport automatic sync uses: iCloud documents, only when the feature is ready.
@@ -129,12 +164,14 @@ final class ResultsSyncCoordinator {
         enqueue { await $0.mergeRemote() }
     }
 
-    /// Leaving the screen: what waits is written now, analyses too.
+    /// Leaving the screen: what waits is written now, analyses too, under a background-task assertion so
+    /// iOS lets the write finish.
     func appEnteredBackground() {
         guard enabled() else { return }
         pendingWrite?.cancel()
         pendingWrite = nil
-        enqueue { await $0.write(parts: ResultsSyncPart.allCases) }
+        let end = keepAlive()
+        enqueue({ await $0.write(parts: ResultsSyncPart.allCases) }, finally: end)
     }
 
     /// The transport noticed another device's documents changed.
@@ -174,14 +211,17 @@ final class ResultsSyncCoordinator {
         transport?.stopObserving()
         transport = nil
         lastWritten = [:]
+        saveWritten()
         status = .off
     }
 
     /// Runs steps one after another.
-    private func enqueue(_ step: @escaping @MainActor (ResultsSyncCoordinator) async -> Void) {
+    /// `finally` runs after the step, or in its place when the step does not run (sync turned off meanwhile).
+    private func enqueue(_ step: @escaping @MainActor (ResultsSyncCoordinator) async -> Void, finally: (() -> Void)? = nil) {
         let previous = chain
         chain = Task { @MainActor [weak self] in
             await previous?.value
+            defer { finally?() }
             guard let self, self.enabled() else { return }
             await step(self)
         }
@@ -221,12 +261,19 @@ final class ResultsSyncCoordinator {
         status = .working
         let document = await engine.exportDocument(includeAnalyses: parts.contains(.analysis))
         do {
-            for part in parts {
-                let slice = part.slice(of: document)
-                let bytes = try ResultsFileCodec.encodeJSON(slice)
-                if lastWritten[part] == bytes { continue }  // unchanged: not written again
+            // Encoded and hashed off the main thread (the analysis part can be tens of megabytes).
+            let prepared = try await Task.detached(priority: .utility) {
+                try parts.map { part -> (part: ResultsSyncPart, slice: ResultsDocument, digest: String) in
+                    let slice = part.slice(of: document)
+                    let digest = SHA256.hash(data: try ResultsFileCodec.encodeJSON(slice)).map { String(format: "%02x", $0) }.joined()
+                    return (part, slice, digest)
+                }
+            }.value
+            for (part, slice, digest) in prepared {
+                if lastWritten[part] == digest { continue }  // unchanged: not written again
                 try await transport.write(slice, part: part)
-                lastWritten[part] = bytes
+                lastWritten[part] = digest
+                saveWritten()
             }
             status = .upToDate(now())
         } catch {

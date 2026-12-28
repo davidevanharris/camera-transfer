@@ -315,6 +315,7 @@ struct BurstReviewView: View {
                     if id != openedOn { movedInBurst = true }
                 }
                 .onChange(of: burst.bestID) { _, _ in moveToPickIfUntouched() }
+                .onChange(of: burst.frameIDs) { _, _ in keepCurrentInBurst() }
                 .onChange(of: burstID) { _, _ in
                     swipeRequest = nil
                     stopPlayback(returning: false)
@@ -366,7 +367,7 @@ struct BurstReviewView: View {
         .task(id: loadKey) { await loadPanes() }
         .onChange(of: current) { _, id in
             model.reviewNotice = nil
-            model.rememberOpenFrame(id)
+            model.rememberOpenFrame(CullViewerRules.frameToRemember(current: id, openedOn: openedOn, userMoved: movedInBurst))
         }
         .cullWorkspace()
         .shortcutScreen([.burstReview])
@@ -1645,6 +1646,19 @@ struct BurstReviewView: View {
         openedOn = target
         current = target
         if !compareMode { compareIDs = defaultCompare(for: target, burst: burst).map { [$0] } ?? [] }
+    }
+
+    /// The burst kept its id but the frame on screen left it (Start a new burst here, a split at a scene change):
+    /// show its opening frame, so the photo is one of the frames the strip and the counter show.
+    private func keepCurrentInBurst() {
+        guard let burst, loadedBurst == burst.id,
+              let target = CullViewerRules.frameWhenFramesChange(current: current, frames: burst.frameIDs, best: burst.bestID,
+                                                                 firstKept: firstKept(burst)) else { return }
+        openedOn = target
+        current = target
+        compareIDs = compareIDs.filter { burst.frameIDs.contains($0) }
+        if !compareMode || compareIDs.isEmpty { compareIDs = defaultCompare(for: target, burst: burst).map { [$0] } ?? [] }
+        if burst.count < 2 { compareMode = false }
     }
 
     /// iOS asked for memory, or the app left the screen: the frames beside the one on screen and the overlays go;

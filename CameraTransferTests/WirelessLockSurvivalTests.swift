@@ -77,6 +77,8 @@ final class WiFiTestCamera: @unchecked Sendable {
         case errorPage
         /// Sends these bytes instead of the file.
         case replaced(Data)
+        /// This device has no free space: the file cannot be written.
+        case storageFull
     }
 
     private let lock = NSLock()
@@ -148,6 +150,7 @@ final class WiFiTestCamera: @unchecked Sendable {
         let fault = nextFault(photo.id)
         if case .http(let code)? = fault { throw CameraError.httpStatus(code, photo.filename) }
         if case .timeout? = fault { throw URLError(.timedOut) }
+        if case .storageFull? = fault { throw URLError(.cannotWriteToFile) }
         guard let data = data(photo.id) else { throw CameraError.httpStatus(404, photo.filename) }
         let fileManager = FileManager.default
         let folder = destination.deletingLastPathComponent()
@@ -715,6 +718,34 @@ final class WirelessLockSurvivalTests: XCTestCase {
         let second = await run(world)
         XCTAssertEqual(world.camera.downloads("/DCIM/100OLYMP/P2.JPG"), 1, "the JPEG already downloaded was used again")
         assertAllDelivered(world, sessions: [first.session, second.session], exact: true, "camera asleep mid-pair")
+    }
+
+    /// The pattern seen once in the suspend sweep (P3 and P4 never arrived, nothing pending, nothing
+    /// kept) while the Mac's disk was full: a full device. The files stay new on the camera, nothing is
+    /// lost, the reason says the device is full, and once there is space everything arrives once.
+    func testFullStorageLeavesFilesNewOnTheCameraAndSaysWhy() async {
+        let world = makeWorld()
+        world.photos.whenSuspended = .interruptedBeforeCommit
+        let cutter = LockCutter(kind: .suspend, where: { $0 == "photos: handed over P2.JPG" })
+        let cut = await run(world, cutter: cutter)
+        XCTAssertTrue(cutter.isCut)
+        world.photos.whenSuspended = .finishes
+        for id in ["/DCIM/100OLYMP/P3.MP4", "/DCIM/100OLYMP/P4.JPG"] {
+            world.camera.addFault(.storageFull, for: id)
+        }
+        let launch = await finishOnLaunch(world)
+        let full = await run(world)
+        let reasons = full.session.results.compactMap { result -> String? in
+            if case .downloadFailed(let reason) = result.outcome { return reason } else { return nil }
+        }
+        XCTAssertEqual(reasons.count, 2, "\(full.session.results.map(\.outcome))")
+        XCTAssertTrue(reasons.allSatisfy { $0.contains("is full") && !$0.contains("closer") }, "\(reasons)")
+        let left = await newItems(world)
+        XCTAssertEqual(left.map(\.filename).sorted(), ["P3.MP4", "P4.JPG"], "still new on the camera")
+        XCTAssertTrue(world.deliveries.pending().isEmpty)
+        XCTAssertFalse(world.visibleFiles.contains { ["P3.MP4", "P4.JPG"].contains($0.name) }, "no partial copy")
+        let later = await run(world)
+        assertAllDelivered(world, sessions: [cut.session, launch, full.session, later.session], exact: true, "full storage")
     }
 
     // MARK: The camera and its Wi-Fi

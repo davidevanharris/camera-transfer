@@ -25,20 +25,31 @@ enum CullSpacePolicy {
 }
 
 enum CullFileCopy {
-    /// Copies off the main actor; reuses an existing copy of the same size.
-    static func copy(_ source: URL, to destination: URL, expectedSize: Int64) async throws {
+    /// Copies off the main actor; returns where the copy is. A file already there with the very same
+    /// bytes is reused. Another file with that name (another card, or the camera's counter restarted)
+    /// is never replaced, and never taken for this one because it has the same size (uncompressed RAWs
+    /// all have one size): the copy gets a free name (`name-2.ext`, ...).
+    @discardableResult
+    static func copy(_ source: URL, to destination: URL, expectedSize: Int64) async throws -> URL {
         try await Task.detached(priority: .userInitiated) {
             let fileManager = FileManager.default
-            try fileManager.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
-            if fileManager.fileExists(atPath: destination.path) {
-                let existing = (try? fileManager.attributesOfItem(atPath: destination.path))?[.size] as? NSNumber
-                if existing?.int64Value == expectedSize { return }
-                try fileManager.removeItem(at: destination)
+            let folder = destination.deletingLastPathComponent()
+            try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
+            let name = destination.lastPathComponent
+            let stem = (name as NSString).deletingPathExtension
+            let ext = (name as NSString).pathExtension
+            var target = destination
+            var counter = 2
+            while fileManager.fileExists(atPath: target.path) {
+                if FolderImportDestination.sameContents(target, source) { return target }
+                target = folder.appendingPathComponent(ext.isEmpty ? "\(stem)-\(counter)" : "\(stem)-\(counter).\(ext)")
+                counter += 1
             }
-            let partial = destination.deletingLastPathComponent().appendingPathComponent("." + destination.lastPathComponent + ".part")
+            let partial = folder.appendingPathComponent("." + target.lastPathComponent + ".part")
             try? fileManager.removeItem(at: partial)
             try fileManager.copyItem(at: source, to: partial)
-            try fileManager.moveItem(at: partial, to: destination)
+            try fileManager.moveItem(at: partial, to: target)
+            return target
         }.value
     }
 }

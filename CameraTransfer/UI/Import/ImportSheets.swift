@@ -186,7 +186,9 @@ struct ImportFilterSheet: View {
 /// The confirmation text for deleting imported files from the card: counts, and that RAW and JPEG
 /// of each pair are both deleted.
 enum ImportDeleteWording {
-    static func message(_ items: [ImportItem], cardName: String) -> String {
+    /// `keptOnCard`: files left out because their imported copy is gone or changed.
+    static func message(_ items: [ImportItem], cardName: String, destination: ImportDestinationKind = .photos,
+                        keptOnCard: Int = 0) -> String {
         let raw = items.filter { $0.kind == .raw }.count
         let jpeg = items.filter { $0.isJPEG }.count
         let other = items.count - raw - jpeg
@@ -195,6 +197,12 @@ enum ImportDeleteWording {
         if jpeg > 0 { parts.append("\(jpeg) JPEG") }
         if other > 0 { parts.append("\(other) other (videos and other photos)") }
         let breakdown = parts.isEmpty ? "" : " (" + parts.joined(separator: ", ") + ")"
-        return "\(items.count) files\(breakdown) are deleted from \(cardName). For RAW+JPEG pairs, both the RAW and the JPEG file are deleted. Only files whose copy Photos was read back to confirm (the RAW too, for pairs) and that were checked against the card are included; nothing else is touched. This cannot be undone."
+        let place = destination == .appFolder ? "this app's folder" : "Photos"
+        let kept = keptOnCard == 0 ? ""
+            : " \(keptOnCard) other file\(keptOnCard == 1 ? " stays" : "s stay") on the card: \(keptOnCard == 1 ? "its" : "their") copy is no longer in \(place)."
+        let checked = destination == .appFolder
+            ? "Only files whose copy in this app's folder was checked"
+            : "Only files whose copy Photos was read back to confirm (the RAW too, for pairs)"
+        return "\(items.count) files\(breakdown) are deleted from \(cardName). For RAW+JPEG pairs, both the RAW and the JPEG file are deleted. \(checked) and that were checked against the card are included; nothing else is touched.\(kept) This cannot be undone."
     }
 }

@@ -158,7 +158,10 @@ final class CullSessionModel {
     private(set) var loneSpeciesBursts: Set<CullContentID> = []
     var message: String?
     var log: [String] = []
-    var selectedBurstID: CullContentID?
+    var selectedBurstID: CullContentID? {
+        // Marks from another device held back while that burst was open now show.
+        didSet { if hasHeldRemoteMarks, oldValue != selectedBurstID { refreshDecisionsFromStore() } }
+    }
     /// Frames per second of the current run (for the log and the progress line).
     var rate: Double?
     /// The review's shared zoom: kept while stepping through the frames of a burst and across compare
@@ -238,6 +241,15 @@ final class CullSessionModel {
     @ObservationIgnored var thermalState: () -> ProcessInfo.ThermalState = { ProcessInfo.processInfo.thermalState }
     @ObservationIgnored var lowPowerMode: () -> Bool = { ProcessInfo.processInfo.isLowPowerModeEnabled }
     @ObservationIgnored var appInBackground: @MainActor () -> Bool = { UIApplication.shared.applicationState == .background }
+    /// Set by the overnight run (a background task iOS started while charging): the photo measures run although
+    /// the app is not on screen. Everything else (the species pass, leaving the app) behaves as usual.
+    @ObservationIgnored var mayAnalyseInBackground = false
+    /// Which activity-pill slot this session reports in: Best Photos' own session uses its own, so it never
+    /// overwrites or clears the Cull tab's "Analysis paused" (and the other way round).
+    @ObservationIgnored var activityInstance = ""
+    /// An analysis run was asked for and its task has not started yet (a second request in the same turn would
+    /// start a second run that no Pause or Stop reaches).
+    @ObservationIgnored private var analysisStartPending = false
     @ObservationIgnored private var backgroundWork: BackgroundWork?
     /// The job's system/Lock Screen link while analysis is paused in the background; reused on resume.
     @ObservationIgnored private var pausedWork: BackgroundWork?
@@ -250,6 +262,9 @@ final class CullSessionModel {
     @ObservationIgnored var releaseImagesInBackground: @MainActor () -> Void = { CullImageStore.shared.releaseForMemoryWarning() }
     /// The app's lifecycle notifications (leaving the screen, back in front).
     @ObservationIgnored private var lifecycleObservers: NotificationObservers?
+    /// Marks from another device for the burst open now, not shown until another burst opens (`refreshDecisionsFromStore`).
+    @ObservationIgnored private(set) var hasHeldRemoteMarks = false
+    @ObservationIgnored private var marksArrivedObserver: ResultsMarksArrivedObserver?
     /// The frame that was on screen last time, for the review to open on once its burst is open (restoring).
     @ObservationIgnored var restoreFrameID: CullContentID?
     /// The frame on screen in the review now (`rememberOpenFrame`).
@@ -301,6 +316,11 @@ final class CullSessionModel {
             (UIApplication.didEnterBackgroundNotification, { [weak self] in self?.appEnteredBackground() }),
             (UIApplication.didBecomeActiveNotification, { [weak self] in self?.resumeIfPaused() }),
         ])
+        // Results sync saved marks from another device in this session's store: shown now, without opening the
+        // cull again.
+        marksArrivedObserver = ResultsMarksArrivedObserver(store: decisionStore, center: lifecycle) { [weak self] in
+            self?.refreshDecisionsFromStore()
+        }
         Self.liveSessions.add(self)
     }
 
@@ -635,25 +655,31 @@ final class CullSessionModel {
     /// The app-wide activity pill (shell): "Analyzing 120 of 350" while the analysis runs.
     private func reportActivity() {
         guard phase == .analysing else { return }
-        ActivityCenter.shared.update(.cullAnalysis, verb: "Analyzing", done: progressDone, total: progressTotal, detail: sourceTitle)
+        ActivityCenter.shared.update(.cullAnalysis, instance: activityInstance, verb: "Analyzing", done: progressDone, total: progressTotal, detail: sourceTitle)
     }
 
     func cancelAnalysis() {
         if pausedByYou {
             pausedByYou = false
-            ActivityCenter.shared.finish(.cullAnalysis, status: .stopped, title: "Analysis stopped", detail: sourceTitle)
+            ActivityCenter.shared.finish(.cullAnalysis, instance: activityInstance, status: .stopped, title: "Analysis stopped", detail: sourceTitle)
         }
         task?.cancel()
         task = nil
+        analysisStartPending = false
         runGeneration += 1
         let wasRunning = isRunning
+        // A run paused because the app left the screen is stopped too: it must not start again on return.
+        if pausedInBackground {
+            pausedInBackground = false
+            ActivityCenter.shared.end(.cullAnalysis, instance: activityInstance)
+        }
         endSpeciesProgress()
         if wasRunning {
             phase = .finished
             stoppedEarly = true
             appendLog("Analysis stopped by the user (\(progressDone) of \(progressTotal) done; results so far are kept)")
             message = "Analysis stopped. Results so far are kept; open the source again to continue."
-            ActivityCenter.shared.finish(.cullAnalysis, status: .stopped, title: "Analysis stopped", detail: sourceTitle)
+            ActivityCenter.shared.finish(.cullAnalysis, instance: activityInstance, status: .stopped, title: "Analysis stopped", detail: sourceTitle)
         }
         finishBackgroundWork(.cancelled)
         keepAwake(false)
@@ -702,7 +728,7 @@ final class CullSessionModel {
         backgroundWork = nil
         appendLog("Analysis paused in the background (\(progressDone) of \(progressTotal) done)")
         message = "Analysis paused while the app was in the background; it continues when you return."
-        ActivityCenter.shared.update(.cullAnalysis, title: JobWords.analysis.paused,
+        ActivityCenter.shared.update(.cullAnalysis, instance: activityInstance, title: JobWords.analysis.paused,
                                      detail: "Continues when you open the app", status: .paused)
         keepAwake(false)
         regroup()
@@ -722,7 +748,7 @@ final class CullSessionModel {
         keepAwake(false)
         appendLog("Analysis paused (\(progressDone) of \(progressTotal) done)")
         let left = max(0, progressTotal - progressDone)
-        ActivityCenter.shared.update(.cullAnalysis, title: JobWords.analysis.paused, detail: "\(left.formatted()) left to analyze", status: .paused)
+        ActivityCenter.shared.update(.cullAnalysis, instance: activityInstance, title: JobWords.analysis.paused, detail: "\(left.formatted()) left to analyze", status: .paused)
         regroup()
     }
 
@@ -747,8 +773,11 @@ final class CullSessionModel {
     /// Resume found nothing left to start (every frame measured; the species pass off or held): the paused job
     /// ends, so Home and the Lock Screen no longer say "Analysis paused" for work that will not go on by itself.
     private func endPausedJob() {
+        // The paused job ends done (every frame measured), not "Analysis stopped" on the Lock Screen.
+        pausedWork?.finish(.success)
+        pausedWork = nil
         finishBackgroundWork(.success)
-        ActivityCenter.shared.end(.cullAnalysis)
+        ActivityCenter.shared.end(.cullAnalysis, instance: activityInstance)
         appendLog("Nothing left to analyze after the pause")
     }
 
@@ -790,11 +819,12 @@ final class CullSessionModel {
     func close() {
         noteSessionProgressNow()
         regroupGeneration &+= 1
-        ActivityCenter.shared.end(.cullAnalysis)
+        ActivityCenter.shared.end(.cullAnalysis, instance: activityInstance)
         pausedByYou = false
         if !analyses.isEmpty { TasteLearner.shared.refitInBackground() }
         task?.cancel()
         task = nil
+        analysisStartPending = false
         source?.close()
         source = nil
         items = []
@@ -867,7 +897,7 @@ final class CullSessionModel {
         }
         items = loaded
         itemIndex = Dictionary(loaded.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
-        decisions = decisionStore.decisions(for: loaded.map(\.id))
+        decisions = decisionStore.decisions(forItems: loaded)
         reviewedEarlier = CullReviewedEarlier.items(loaded, decisions: decisions, index: decisionStore.reviewHistory?.index())
         reopenedFrames = []
         finishedFrames = []
@@ -943,6 +973,9 @@ final class CullSessionModel {
     /// - Parameter alreadyDone: frames of the whole scope that are done already (a continued run), so the
     ///   count does not start from zero again.
     private func analyse(_ list: [CullItem], from source: CullSource, alreadyDone: Int = 0) async {
+        analysisStartPending = false
+        // Stopped or closed before the run began: nothing starts (no pill, no screen kept awake).
+        guard !Task.isCancelled, self.source === source else { return }
         runGeneration += 1
         let generation = runGeneration
         phase = .analysing
@@ -958,7 +991,7 @@ final class CullSessionModel {
         savedAnalysedCount = alreadyDone
         // Never started while the app is not on screen (a source that finished reading after the person left):
         // it waits, paused, for the app to be in front again.
-        if appInBackground() {
+        if appInBackground() && !mayAnalyseInBackground {
             pauseForBackground(cause: .appNotOnScreen)
             return
         }
@@ -997,7 +1030,7 @@ final class CullSessionModel {
             phase = .finished
             if let runStarted { AnalysisEstimate.record(seconds: Date().timeIntervalSince(runStarted), photos: analysedThisRun) }
             let failed = failures.count
-            ActivityCenter.shared.finish(.cullAnalysis, status: .done,
+            ActivityCenter.shared.finish(.cullAnalysis, instance: activityInstance, status: .done,
                                          title: "Analyzed \(progressTotal) photo\(progressTotal == 1 ? "" : "s")", detail: sourceTitle)
             appendLog("Analysis finished: \(analyses.count) analyzed, \(failed) not analyzed" + (rate.map { String(format: ", %.1f frames/s", $0) } ?? ""))
             logSummary()
@@ -1077,7 +1110,7 @@ final class CullSessionModel {
     @discardableResult
     private func ensureAnalysed(continuing: Bool) -> Bool {
         // Paused by you: a settings change, a camera choice or Try Again waits for Resume.
-        guard let source, !isRunning, phase != .choosingCameras, !pausedByYou else { return false }
+        guard let source, !isRunning, !analysisStartPending, phase != .choosingCameras, !pausedByYou else { return false }
         let order = analysisOrder(for: scopedItems)
         let missing = order.filter { (analyses[$0.id] == nil || staleFrames.contains($0.id)) && failures[$0.id] == nil }
         guard !missing.isEmpty else {
@@ -1086,6 +1119,7 @@ final class CullSessionModel {
             guard speciesEnabled(), speciesIdentifier.isAvailable, !appInBackground(), !speciesTargets(limit: 1).isEmpty,
                   currentSpeciesHold() == .none else { return false }
             let done = order.count
+            analysisStartPending = true
             task = Task { [weak self] in
                 await self?.analyse([], from: source, alreadyDone: done)
             }
@@ -1093,6 +1127,7 @@ final class CullSessionModel {
         }
         appendLog("Analyzing \(missing.count) more frames")
         let done = order.count - missing.count
+        analysisStartPending = true
         task = Task { [weak self] in
             await self?.analyse(missing, from: source, alreadyDone: done)
         }
@@ -1286,6 +1321,30 @@ final class CullSessionModel {
     }
 
     // MARK: Decisions
+
+    /// Takes the marks results sync saved (another device's) from the store, which always holds the latest
+    /// mark, the person's own included, so nothing they just did is undone. The burst open now keeps what it
+    /// shows until another burst opens: the photo and marks under the person's finger never change.
+    /// The selection, the list order and the undo history are not touched.
+    func refreshDecisionsFromStore() {
+        guard !items.isEmpty, phase != .loading else { return }
+        let stored = decisionStore.decisions(for: items.map(\.id))
+        let open = Set(selectedBurstID.flatMap { burst($0)?.frameIDs } ?? [])
+        var held = false
+        var changed = false
+        for item in items {
+            let latest = stored[item.id]
+            guard decisions[item.id] != latest else { continue }
+            if open.contains(item.id) {
+                held = true
+                continue
+            }
+            decisions[item.id] = latest
+            changed = true
+        }
+        hasHeldRemoteMarks = held
+        if changed { noteSessionProgress() }
+    }
 
     func setDecision(_ decision: CullDecision, for id: CullContentID) {
         setDecisions([id: decision])
@@ -1822,7 +1881,16 @@ final class CullSessionModel {
     func adjacentBurst(to current: CullContentID?, offset: Int) -> CullContentID? {
         let list = filteredBursts
         guard !list.isEmpty else { return nil }
-        guard let current, let index = list.firstIndex(where: { $0.id == current }) else { return list.first?.id }
+        guard let current else { return list.first?.id }
+        guard let index = list.firstIndex(where: { $0.id == current }) else {
+            // The burst on screen has left the filtered list (decided under Needs Review): its neighbour in the
+            // session's order, not the first burst.
+            guard !groupsBySpecies, offset != 0, let position = bursts.firstIndex(where: { $0.id == current }) else { return list.first?.id }
+            let shown = Set(list.map(\.id))
+            return offset > 0
+                ? bursts[(position + 1)...].first { shown.contains($0.id) }?.id
+                : bursts[..<position].last { shown.contains($0.id) }?.id
+        }
         let target = index + offset
         return list.indices.contains(target) ? list[target].id : nil
     }
@@ -1833,6 +1901,13 @@ final class CullSessionModel {
     func removeItems(_ ids: [CullContentID], forgetDecisions: Bool = true) {
         let gone = Set(ids)
         guard !gone.isEmpty else { return }
+        // The open burst is named by its first frame: when that frame goes, the review stays on what is left of
+        // the burst (or the next one), not the first burst of the session.
+        if let selected = selectedBurstID, gone.contains(selected),
+           let position = bursts.firstIndex(where: { $0.id == selected }) {
+            selectedBurstID = bursts[position...].lazy.compactMap { $0.frameIDs.first { !gone.contains($0) } }.first
+                ?? bursts[..<position].reversed().lazy.compactMap { $0.frameIDs.first { !gone.contains($0) } }.first
+        }
         history.clear()
         withdrawPostedUndoIfGone()
         for id in ids {
@@ -2122,7 +2197,7 @@ extension CullSessionModel {
                 break
             }
             speciesTried.insert(target.burst)
-            ActivityCenter.shared.update(.cullAnalysis, verb: "Identifying", done: done, total: targets.count, detail: sourceTitle)
+            ActivityCenter.shared.update(.cullAnalysis, instance: activityInstance, verb: "Identifying", done: done, total: targets.count, detail: sourceTitle)
             speciesDone = done
             done += 1
             if done % Self.speciesWriteBatch == 0 { flush() }

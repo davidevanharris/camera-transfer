@@ -42,6 +42,12 @@ final class FTPSession {
     /// The upload in progress: bytes go to `part` (a hidden scratch file unique to this upload, so it
     /// can never be a user's file) and are moved to `destination` only when the transfer completes.
     private var pendingStore: (part: URL, destination: URL, requestedName: String)?
+    /// A STOR/APPE or listing was handed to the transport and has not finished: the one data channel
+    /// is taken, so another transfer is refused (it would hang the connection and orphan the upload).
+    private var transferBusy = false
+    /// The control connection's peer (dotted IPv4), set by the transport. Active-mode data connections
+    /// go only there (no FTP bounce to another host on the network); nil in tests that do not set it.
+    var peerAddress: String?
     private let fileManager = FileManager.default
 
     static let greeting = "220 CameraTransfer FTP server ready."
@@ -146,11 +152,17 @@ final class FTPSession {
             guard let parsed = FTPSession.parsePortArgument(argument) else {
                 return [.reply("501 Invalid PORT argument.")]
             }
+            guard activeTargetAllowed(host: parsed.host, port: parsed.port) else {
+                return [.reply("504 Data connections go only to your own address and a port above 1023.")]
+            }
             dataMode = .active(host: parsed.host, port: parsed.port)
             return [.connectActive(host: parsed.host, port: parsed.port), .reply("200 PORT command successful.")]
         case "EPRT":
             guard let parsed = FTPSession.parseEPRTArgument(argument) else {
                 return [.reply("522 Network protocol not supported, use (1).")]
+            }
+            guard activeTargetAllowed(host: parsed.host, port: parsed.port) else {
+                return [.reply("504 Data connections go only to your own address and a port above 1023.")]
             }
             dataMode = .active(host: parsed.host, port: parsed.port)
             return [.connectActive(host: parsed.host, port: parsed.port), .reply("200 EPRT command successful.")]
@@ -244,6 +256,7 @@ final class FTPSession {
     /// Returns the reply and, on success, the URL of the saved file.
     func storeFinished(success: Bool) -> (reply: String, savedFile: URL?) {
         dataMode = .inactive
+        transferBusy = false
         guard let pending = pendingStore else {
             return ("226 Transfer complete.", nil)
         }
@@ -252,6 +265,14 @@ final class FTPSession {
             // The part file is this connection's own scratch file, never a user's file.
             try? fileManager.removeItem(at: pending.part)
             return ("426 Connection closed; transfer aborted.", nil)
+        }
+        // The same bytes again under the same name (the camera missed the 226 and sent the file once
+        // more): kept once, so it is not saved, and added to Photos, a second time.
+        let existing = pending.destination.deletingLastPathComponent().appendingPathComponent(pending.requestedName)
+        if existing.standardizedFileURL != pending.part.standardizedFileURL,
+           FTPSession.sameContents(existing, pending.part, fileManager: fileManager) {
+            try? fileManager.removeItem(at: pending.part)
+            return ("226 Transfer complete. \(pending.requestedName) is already here with the same contents; kept once.", nil)
         }
         // Never replace a file that is already there: an earlier original with the same name (a
         // file-number reset, a second body) may be the only copy. A name taken while the bytes were
@@ -286,12 +307,14 @@ final class FTPSession {
     /// Called when a LIST/NLST/MLSD data transfer has finished.
     func sendFinished(success: Bool) -> String {
         dataMode = .inactive
+        transferBusy = false
         return success ? "226 Transfer complete." : "426 Connection closed; transfer aborted."
     }
 
     /// Called when a transfer was aborted (ABOR, timeout, or the control connection closed).
     func transferAborted() {
         dataMode = .inactive
+        transferBusy = false
         if let pending = pendingStore {
             try? fileManager.removeItem(at: pending.part)
         }
@@ -304,6 +327,8 @@ final class FTPSession {
     /// Any ".." component is rejected outright.
     func resolve(_ argument: String) -> (virtualPath: String, url: URL)? {
         if argument.contains("\0") || argument.contains("\\") { return nil }
+        // No control characters: a name is echoed in replies, and a CR in it would forge a reply line.
+        if argument.unicodeScalars.contains(where: { $0.value < 0x20 || $0.value == 0x7F }) { return nil }
         var components: [String] = argument.hasPrefix("/") ? [] : FTPSession.split(currentDirectory)
         for part in argument.split(separator: "/", omittingEmptySubsequences: true).map(String.init) {
             if part == "." { continue }
@@ -375,6 +400,7 @@ final class FTPSession {
     }
 
     private func store(_ argument: String, append: Bool) -> [FTPAction] {
+        guard !transferBusy else { return [.reply(FTPSession.busyReply)] }
         guard dataMode != .inactive else {
             return [.reply("425 Use PASV, EPSV or PORT first.")]
         }
@@ -399,8 +425,9 @@ final class FTPSession {
         // the 150 and 226 replies report (the "FILE:" convention of STOU, RFC 1123 4.1.2.9).
         let finalURL = ImportStagingJanitor.uniqueURL(for: requestedName, in: directory)
         let partURL = directory.appendingPathComponent(
-            "." + requestedName + "." + String(UUID().uuidString.prefix(8)) + ".part")
+            "." + FTPSession.partStem(requestedName) + "." + String(UUID().uuidString.prefix(8)) + ".part")
         pendingStore = (partURL, finalURL, requestedName)
+        transferBusy = true
         let opening = finalURL.lastPathComponent == requestedName
             ? "150 Opening BINARY mode data connection for \(requestedName)."
             : "150 FILE: \(finalURL.lastPathComponent) (\(requestedName) already exists and will not be replaced)."
@@ -438,6 +465,7 @@ final class FTPSession {
     }
 
     private func list(command: String, argument: String) -> [FTPAction] {
+        guard !transferBusy else { return [.reply(FTPSession.busyReply)] }
         guard dataMode != .inactive else {
             return [.reply("425 Use PASV, EPSV or PORT first.")]
         }
@@ -479,10 +507,51 @@ final class FTPSession {
             }
         }
         let body = lines.map { $0 + "\r\n" }.joined()
+        transferBusy = true
         return [
             .reply("150 Here comes the listing."),
             .sendData(Data(body.utf8))
         ]
+    }
+
+    /// Whether two regular files hold the same bytes (sizes first, then the contents in 1 MB reads).
+    static func sameContents(_ a: URL, _ b: URL, fileManager: FileManager = .default) -> Bool {
+        guard let sizeA = (try? fileManager.attributesOfItem(atPath: a.path))?[.size] as? NSNumber,
+              let sizeB = (try? fileManager.attributesOfItem(atPath: b.path))?[.size] as? NSNumber,
+              sizeA == sizeB,
+              let handleA = try? FileHandle(forReadingFrom: a),
+              let handleB = try? FileHandle(forReadingFrom: b) else { return false }
+        defer {
+            try? handleA.close()
+            try? handleB.close()
+        }
+        while true {
+            let chunkA = (try? handleA.read(upToCount: 1 << 20)) ?? nil
+            let chunkB = (try? handleB.read(upToCount: 1 << 20)) ?? nil
+            if chunkA != chunkB { return false }
+            if chunkA == nil || chunkA?.isEmpty == true { return true }
+        }
+    }
+
+    /// The name's start for its part file: the part adds 15 bytes, so a legal name of 241 to 255
+    /// bytes made a part name the file system refuses, and every such upload failed.
+    static func partStem(_ name: String) -> String {
+        var stem = ""
+        for character in name {
+            if stem.utf8.count + String(character).utf8.count > 200 { break }
+            stem.append(character)
+        }
+        return stem
+    }
+
+    static let busyReply = "425 A transfer is already in progress on this connection."
+
+    /// RFC 2577: an active-mode data connection only back to the control connection's own host, and
+    /// never to a privileged port.
+    private func activeTargetAllowed(host: String, port: UInt16) -> Bool {
+        guard port >= 1024 else { return false }
+        guard let peerAddress else { return true }
+        return host == peerAddress
     }
 
     // MARK: Formatting and parsing helpers (static so they are easy to test)

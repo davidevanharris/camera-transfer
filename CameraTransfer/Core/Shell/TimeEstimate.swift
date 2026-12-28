@@ -60,7 +60,9 @@ struct TimeEstimate: Equatable, Sendable {
             return
         }
         let dt = now.timeIntervalSince(last.date)
-        if dt > pauseGap {
+        // A gap with no report is a pause; a report from before the last one means the clock was set back
+        // (every later report would be dropped and the figure would stand still until the clock caught up).
+        if dt > pauseGap || dt < 0 {
             startedAt = now
             lastSample = (now, done)
             rate = nil

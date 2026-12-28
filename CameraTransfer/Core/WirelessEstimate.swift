@@ -65,6 +65,9 @@ struct WirelessThroughput: Equatable, Sendable {
     /// Running time and running bytes (both only while not paused).
     private(set) var activeTime: TimeInterval = 0
     private(set) var activeBytes: Double = 0
+    /// Running time when the last bytes arrived: a stall at the end (the camera slept or went out of
+    /// range before the run gave up) is not part of the speed remembered for next time.
+    private(set) var activeTimeAtLastBytes: TimeInterval = 0
     private(set) var isPaused = false
     private var last: (date: Date, bytes: Double)?
     private var samples: [(time: TimeInterval, bytes: Double)] = []
@@ -87,6 +90,7 @@ struct WirelessThroughput: Equatable, Sendable {
         if !isPaused {
             activeTime += max(0, now.timeIntervalSince(previous.date))
             activeBytes += delta
+            if delta > 0 { activeTimeAtLastBytes = activeTime }
             samples.append((activeTime, activeBytes))
             // Keep one sample older than the window, so the window is always fully covered.
             while samples.count > 2, samples[1].time <= activeTime - window { samples.removeFirst() }
@@ -114,10 +118,10 @@ struct WirelessThroughput: Equatable, Sendable {
         return rate.isFinite ? rate : nil
     }
 
-    /// Bytes per second over the whole run (what is remembered for next time).
+    /// Bytes per second over the whole run up to the last bytes (what is remembered for next time).
     var overallRate: Double? {
-        guard activeTime > 0, activeBytes > 0 else { return nil }
-        return activeBytes / activeTime
+        guard activeTimeAtLastBytes > 0, activeBytes > 0 else { return nil }
+        return activeBytes / activeTimeAtLastBytes
     }
 }
 
@@ -225,7 +229,7 @@ struct WirelessDownloadEstimate: Equatable, Sendable {
 
     /// The speed measured in this run, once there is enough to go on.
     var measuredRate: Double? {
-        guard throughput.activeTime >= firstFigureAfter else { return nil }
+        guard throughput.activeTimeAtLastBytes >= firstFigureAfter else { return nil }
         return throughput.overallRate
     }
 }
@@ -282,7 +286,10 @@ enum WirelessImportPlanText {
     /// "JPEG only: 2.1 GB · about 5 min. RAWs stay on the camera." (nil when it would not be smaller).
     static func jpegOnlyLine(all: Cost, jpegOnly: Cost) -> String? {
         guard jpegOnly.files > 0, jpegOnly.bytes < all.bytes else { return nil }
-        return "JPEG only: \(jpegOnly.sizeIsGuess ? "about " : "")\(size(jpegOnly.bytes)) \u{00B7} \(time(jpegOnly.seconds)). RAWs stay on the camera."
+        // Under the JPEG filter the videos stay on the camera too: say so, or the time saved looks like
+        // the RAWs' alone.
+        let staying = all.videos > 0 ? "RAWs and videos stay" : "RAWs stay"
+        return "JPEG only: \(jpegOnly.sizeIsGuess ? "about " : "")\(size(jpegOnly.bytes)) \u{00B7} \(time(jpegOnly.seconds)). \(staying) on the camera."
     }
 
     /// While the filter limits what Import takes: "Only JPEG files are imported. 218 other new files

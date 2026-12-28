@@ -79,18 +79,6 @@ final class ResultsSyncEngineTests: XCTestCase {
         XCTAssertEqual(phone.decisions.decision(for: shot1), .reject, "the change made later wins despite the slow clock")
     }
 
-    func testUndecidedOnOneDeviceNeverClearsAMarkOnTheOther() {
-        let phone = device("phone")
-        let pad = device("pad")
-        pad.cache.store(ResultsSamples.analysis(), forKey: shot1.rawValue)
-        phone.mark(.keep, [shot1])
-        pad.receive(phone.export())
-        phone.advance(30)
-        phone.mark(.undecided, [shot1])
-        pad.receive(phone.export())
-        XCTAssertEqual(pad.decisions.decision(for: shot1), .keep)
-    }
-
     func testResultsForMissingPhotosWaitAndApplyWhenTheyArrive() {
         let phone = device("phone")
         let pad = device("pad")

@@ -325,7 +325,8 @@ final class CameraBrowserViewModel: AutoTransferHost {
         appendLog("Joining \"\(credentials.ssid)\" from the camera's QR code (\(credentials.format))")
         connectTask = Task {
             self.setStage("Joining \"\(credentials.ssid)\"…")
-            let result = await self.joinCameraWiFi(ssid: credentials.ssid, passphrase: credentials.password.isEmpty ? nil : credentials.password)
+            let result = await self.joinCameraWiFi(ssid: credentials.ssid, passphrase: credentials.password.isEmpty ? nil : credentials.password,
+                                                   isOnNetwork: CameraBrowserViewModel.cameraNetworkCheck(AppDefaults.baseURL(for: self.camera)))
             if Task.isCancelled { return }
             self.setStage(nil)
             if case .failed(let reason) = result {
@@ -358,6 +359,9 @@ final class CameraBrowserViewModel: AutoTransferHost {
         selection = []
         downloadedIDs = store.downloadedIDs(for: camera)
         connectTask = Task {
+            // DJI: the datalink this attempt opened, closed again unless the page keeps it (a failed
+            // or cancelled listing would otherwise leave its hold loop and socket running).
+            var openedDatalink: CameraClient?
             do {
                 let newClient: CameraClient
                 if self.camera == .djiAction6 {
@@ -369,12 +373,17 @@ final class CameraBrowserViewModel: AutoTransferHost {
                 } else {
                     newClient = try await self.prepareDirect(baseURL: baseURL)
                 }
+                if newClient is DJIClient { openedDatalink = newClient }
                 try await self.load(newClient)
+                if let opened = openedDatalink, self.client as AnyObject? !== opened as AnyObject {
+                    await opened.finishSession()
+                }
             } catch RicohConnectError.manualJoinRequired(let ssid, let passphrase, let reason) {
                 if Task.isCancelled { return }
                 self.setStage(nil)
                 self.connection = .needsManualJoin(ssid: ssid, passphrase: passphrase, reason: reason)
             } catch {
+                await openedDatalink?.finishSession()
                 if Task.isCancelled { return }
                 let message = CameraError.userMessage(for: error, baseURL: baseURL)
                 self.appendLog("Failed: \(message)")
@@ -399,6 +408,14 @@ final class CameraBrowserViewModel: AutoTransferHost {
         return result
     }
 
+    /// iOS may report success without joining: the join counts once this device has an address on the
+    /// camera's network (checked only for a numeric camera address). Used by every join (Ricoh, the OM
+    /// QR code, DJI), so a silent failure shows the join card, not a "can't reach" error 20 s later.
+    static func cameraNetworkCheck(_ baseURL: URL?) -> (@MainActor () -> Bool)? {
+        guard let host = baseURL?.host, NetworkInterfaces.isIPv4(host) else { return nil }
+        return { NetworkInterfaces.hasWiFiAddress(onNetworkOf: host, in: NetworkInterfaces.ipv4Addresses()) }
+    }
+
     private func makeClient(baseURL: URL) -> CameraClient {
         switch camera.route {
         case .olympusWiFi:
@@ -418,14 +435,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
 
     private func prepareRicohOverBluetooth(baseURL: URL) async throws -> CameraClient {
         let newClient = makeClient(baseURL: baseURL)
-        let host = baseURL.host ?? ""
-        // iOS may report success without joining: the join counts once this device has an address on
-        // the camera's network (checked only for a numeric camera address).
-        var isOnNetwork: (@MainActor () -> Bool)?
-        if NetworkInterfaces.isIPv4(host) {
-            isOnNetwork = { NetworkInterfaces.hasWiFiAddress(onNetworkOf: host, in: NetworkInterfaces.ipv4Addresses()) }
-        }
-        let check = isOnNetwork
+        let check = CameraBrowserViewModel.cameraNetworkCheck(baseURL)
         let wake: () async throws -> (ssid: String, passphrase: String?) = { try await RicohBLE.shared.wakeWiFi() }
         let join: (String, String) async -> HotspotJoinResult = { ssid, passphrase in
             await self.joinCameraWiFi(ssid: ssid, passphrase: passphrase, isOnNetwork: check)
@@ -470,7 +480,8 @@ final class CameraBrowserViewModel: AutoTransferHost {
         var result = HotspotJoinResult.failed("")
         for attempt in 1...2 {
             setStage("Joining \"\(credentials.ssid)\"…")
-            result = await joinCameraWiFi(ssid: credentials.ssid, passphrase: credentials.password)
+            result = await joinCameraWiFi(ssid: credentials.ssid, passphrase: credentials.password,
+                                          isOnNetwork: CameraBrowserViewModel.cameraNetworkCheck(baseURL))
             guard case .failed(let reason) = result else { break }
             appendLog("Wi-Fi join request \(attempt) failed: \(reason)")
             guard CameraWiFiJoinGate.asksAgain(afterFailure: reason, attempt: attempt) else { break }
@@ -1028,7 +1039,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
                 let list = try await client.listPhotos()
                 self.photos = CameraBrowserViewModel.sortedNewestFirst(list)
                 self.refreshDeliveryState()
-                let items = WirelessResume.items(wanted: wanted, new: self.newPhotos)
+                let items = self.pausedDownloadItems(wanted: wanted)
                 self.appendLog("Continuing the paused download: \(PhotosWording.items(items.count)) still to do.")
                 if !items.isEmpty || self.pendingCount > 0 {
                     self.startDownloads(items, continuing: true)
@@ -1043,6 +1054,14 @@ final class CameraBrowserViewModel: AutoTransferHost {
                 self.statusMessage = WirelessDownloadWording.pausedWake
             }
         }
+    }
+
+    /// What a paused download still has to do: the files it was asked for that are on the camera and
+    /// not finished. Not `newPhotos`: a file the person selected although it was rejected in Cull
+    /// earlier (or downloaded before) is still theirs to get, and was dropped silently on resume.
+    /// Files the paused part finished left `resumeIDs` as they finished.
+    func pausedDownloadItems(wanted: Set<String>) -> [RemotePhoto] {
+        WirelessResume.items(wanted: wanted, new: photos.filter { !isWaitingForPhotos($0) })
     }
 
     private func startDownloads(_ items: [RemotePhoto], continuing: Bool = false) {
@@ -1132,6 +1151,14 @@ final class CameraBrowserViewModel: AutoTransferHost {
                     case .waitingForPhotos where result.isRAWCheckPending:
                         for file in unit.files { self.selection.remove(file.id) }
                     case .downloadFailed, .waitingForPhotos, .cancelled:
+                        break
+                    }
+                    // Done (in Photos, in this app, or waiting with this app's copy): a resume after a
+                    // pause does not take it again. Failed or stopped files stay to be tried again.
+                    switch result.outcome {
+                    case .inPhotos, .keptInApp, .waitingForPhotos:
+                        for file in unit.files { self.resumeIDs.remove(file.id) }
+                    case .downloadFailed, .cancelled:
                         break
                     }
                     self.downloadEstimate?.dropped(files: unit.files.map(\.id), at: Date())

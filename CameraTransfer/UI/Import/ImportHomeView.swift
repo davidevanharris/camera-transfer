@@ -514,7 +514,7 @@ struct ImportHomeView: View {
     private var sourceDetail: String {
         importer.isScanning && importer.scanCounts.found == 0
             ? "Finding photos\u{2026}"
-            : importer.scanCounts.headline(isScanning: importer.isScanning)
+            : importer.scanCounts.headline(isScanning: importer.isScanning, listIncomplete: importer.currentListIncomplete)
     }
 
     private func status(for camera: CameraModel) -> CameraStatusSummary {
