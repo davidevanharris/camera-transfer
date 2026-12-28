@@ -2,6 +2,24 @@ import Foundation
 import ImageIO
 import Photos
 
+/// Runs async work one piece at a time, in the order asked: each waits for the one before to end.
+final class LearnSerialGate: @unchecked Sendable {
+    private let lock = NSLock()
+    private var tail: Task<Void, Never>?
+
+    func enqueue<T: Sendable>(priority: TaskPriority? = nil, _ body: @escaping @Sendable () async -> T) -> Task<T, Never> {
+        lock.lock()
+        defer { lock.unlock() }
+        let before = tail
+        let task = Task.detached(priority: priority) { () async -> T in
+            await before?.value
+            return await body()
+        }
+        tail = Task.detached(priority: priority) { _ = await task.value }
+        return task
+    }
+}
+
 /// Where a scan is.
 struct LearnScanProgress: Equatable, Sendable {
     var done: Int
@@ -35,6 +53,9 @@ enum LearnScanner {
     /// Formats whose details may sit later in the file are read whole, up to this size.
     static let wholeFileLimit = 80 * 1024 * 1024
 
+    /// Runs scans one after another.
+    static let gate = LearnSerialGate()
+
     static let videoExtensions: Set<String> = ["mp4", "mov", "m4v", "avi", "lrv"]
     static let photoExtensions: Set<String> = ["jpg", "jpeg", "heic", "heif", "hif", "png"]
 
@@ -42,9 +63,12 @@ enum LearnScanner {
     static func run(store: LearnStore = .shared, limit: Int = batchLimit,
                     shouldStop: @escaping @Sendable () -> Bool = { false },
                     progress: @escaping @Sendable (LearnScanProgress) -> Void = { _ in }) async -> LearnScanResult {
-        // Off the main thread at low priority; cancelling the caller stops it after the current chunk.
-        let work = Task.detached(priority: .utility) {
+        // Off the main thread at low priority; cancelling the caller stops it after the current chunk. One
+        // run at a time in the whole app (the Learn tab and the overnight run): a second waits for the first,
+        // so both never read the same unread photos.
+        let work = gate.enqueue(priority: .utility) {
             var result = LearnScanResult()
+            guard !Task.isCancelled else { return result }
             let files = readAppFiles(root: LibraryStore.shared.documentsURL)
             result.filesRead = files.photosRead
             store.update {
@@ -166,8 +190,11 @@ enum LearnScanner {
                 if pending.count < limit { pending.append(asset) }
             }
         }
-        store.update { $0.libraryPhotoCount = fetch.count }
         result.remaining = unread
+        store.update {
+            $0.libraryPhotoCount = fetch.count
+            $0.unreadPhotos = unread
+        }
         // A RAW and a JPEG of one shot added as two Photos items count once (Cull's own pairing: same base
         // name, capture times within a second). The JPEG is read; both are marked read.
         let infos: [CullPhotosAssetInfo] = pending.map { asset in
@@ -182,6 +209,7 @@ enum LearnScanner {
         let (units, otherHalves) = unitsToRead(infos, store: store)
         store.markRead(otherHalves)
         result.remaining = max(0, result.remaining - otherHalves.count)
+        if !otherHalves.isEmpty { store.update { [remaining = result.remaining] in $0.unreadPhotos = remaining } }
         progress(LearnScanProgress(done: otherHalves.count, total: pending.count))
         var done = otherHalves.count
         var start = 0
@@ -228,11 +256,14 @@ enum LearnScanner {
             var partial = builder.finish()
             LearnHabitCounter.merge(habits.finish(), into: &partial)
             sharpSpeeds.merge(into: &partial)
-            store.update { $0.photos.merge(partial); LearnSharpSpeedCounter.bound(&$0.photos) }
-            store.markRead(identifiers)
-            store.markCountedShots(countedShots)
+            let remaining = max(0, result.remaining - identifiers.count)
+            store.commit(read: identifiers, countedShots: countedShots) {
+                $0.photos.merge(partial)
+                LearnSharpSpeedCounter.bound(&$0.photos)
+                $0.unreadPhotos = remaining
+            }
             done += identifiers.count
-            result.remaining = max(0, result.remaining - identifiers.count)
+            result.remaining = remaining
             progress(LearnScanProgress(done: done, total: pending.count))
         }
     }

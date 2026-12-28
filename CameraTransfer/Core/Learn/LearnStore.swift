@@ -14,6 +14,9 @@ final class LearnStore: @unchecked Sendable {
         /// Photos items in the library when last counted (for "1,200 of 8,000 read").
         var libraryPhotoCount = 0
         var lastScan: Date?
+        /// Photos items not read yet, as the last read counted them (nil: not counted yet). The read list keeps
+        /// photos deleted since, so the library count less it is no measure.
+        var unreadPhotos: Int?
     }
 
     let directory: URL
@@ -83,6 +86,28 @@ final class LearnStore: @unchecked Sendable {
         try? Self.encode(Array(current)).write(to: seenURL, options: .atomic)
     }
 
+    /// One chunk of a read, kept as one step under one lock: the items are marked read and the shots counted
+    /// before the profile is written. If the app stops between the writes, the chunk is never counted twice
+    /// (at worst it is left out of the counts).
+    func commit(read identifiers: [String], countedShots: [UInt64], change: (inout State) -> Void) {
+        lock.lock()
+        defer { lock.unlock() }
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        var current = loadStateLocked()
+        if !identifiers.isEmpty {
+            var read = loadSeenLocked()
+            for identifier in identifiers { read.insert(Self.fingerprint(identifier)) }
+            seen = read
+            try? Self.encode(Array(read)).write(to: seenURL, options: .atomic)
+        }
+        if !countedShots.isEmpty { markCountedShotsLocked(countedShots) }
+        change(&current)
+        state = current
+        if let data = try? JSONEncoder().encode(current) {
+            try? data.write(to: stateURL, options: .atomic)
+        }
+    }
+
     // MARK: Counted shots
 
     /// The newest shot fingerprints kept; older ones are forgotten (their other half is long read).
@@ -98,6 +123,10 @@ final class LearnStore: @unchecked Sendable {
         guard !keys.isEmpty else { return }
         lock.lock()
         defer { lock.unlock() }
+        markCountedShotsLocked(keys)
+    }
+
+    private func markCountedShotsLocked(_ keys: [UInt64]) {
         var current = loadCountedLocked()
         for key in keys where current.set.insert(key).inserted { current.order.append(key) }
         if current.order.count > Self.countedShotLimit {

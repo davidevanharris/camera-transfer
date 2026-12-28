@@ -9,6 +9,7 @@ struct TravelTimesView: View {
     @Environment(\.openURL) private var openURL
     @State private var accessVersion = 0
     @State private var showAllUndecided = false
+    @State private var showAllRuns = false
     private let autoPreview: Bool
     /// Screenshot mode only: once the preview is ready, scroll to it.
     private let scrollsToPreview: Bool
@@ -48,6 +49,7 @@ struct TravelTimesView: View {
         .navigationTitle(TravelWording.title)
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom, spacing: 0) { if hasAccess { slot } }
+        .onDisappear { model.stopPreview() }
         .task {
             guard hasAccess else { return }
             if autoPreview, model.plan == nil { await model.preview() }
@@ -261,7 +263,7 @@ struct TravelTimesView: View {
 
     private var runsSection: some View {
         Section {
-            ForEach(model.runs.prefix(10)) { run in
+            ForEach(showAllRuns ? model.runs : Array(model.runs.prefix(10))) { run in
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     Text(run.scopeTitle).font(.body.weight(.semibold))
                     Text(run.title).font(.subheadline).foregroundStyle(.secondary)
@@ -277,6 +279,12 @@ struct TravelTimesView: View {
                     }
                 }
                 .buttonStyle(.borderless)
+            }
+            if model.runs.count > 10 {
+                Button(showAllRuns ? "Show Fewer" : "Show All \(model.runs.count.formatted())") {
+                    showAllRuns.toggle()
+                }
+                .frame(minHeight: HitTarget.minimum)
             }
         } header: {
             Text("Past Changes").sectionLabel()
@@ -296,7 +304,7 @@ struct TravelTimesView: View {
                 Task { await model.apply() }
             }
         } else if !model.isBusy {
-            slotButton(previewTitle, enabled: canPreview) { Task { await model.preview() } }
+            slotButton(previewTitle, enabled: canPreview) { model.startPreview() }
         }
     }
 
@@ -410,7 +418,7 @@ struct CameraClockEditor: View {
                 .frame(minHeight: HitTarget.minimum)
                 .disabled(draft.confirmed)
             } footer: {
-                Text("Times of this camera\u{2019}s photos change only once you confirm.")
+                Text(TravelWording.confirmFooter(unsaved: !draft.confirmed && draft != model.clocks[camera.rawValue]))
             }
         }
         .navigationTitle("Camera Clock")
@@ -420,11 +428,24 @@ struct CameraClockEditor: View {
 
 /// Settings › Cameras › Camera Clocks: the same per-camera settings outside a run.
 struct CameraClocksPage: View {
-    @State private var model = TravelTimesModel(library: TravelPhotoLibrary(), mode: .library)
+    /// Made once, when the page first shows (not on every redraw: it reads the stored runs).
+    @State private var model: TravelTimesModel?
     @AppStorage(TravelSettings.autoStepKey) private var autoStep = true
 
     var body: some View {
-        Form {
+        Group {
+            if let model { form(model) }
+        }
+        .onAppear {
+            if model == nil { model = TravelTimesModel(library: TravelPhotoLibrary(), mode: .library) }
+        }
+        .navigationTitle("Camera Clocks")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func form(_ model: TravelTimesModel) -> some View {
+        let anyConfirmed = model.clocks.values.contains(where: \.confirmed)
+        return Form {
             Section {
                 ForEach(CameraModel.allCases) { camera in
                     NavigationLink {
@@ -439,13 +460,15 @@ struct CameraClocksPage: View {
                 Text(TravelWording.clocksFooter)
             }
             Section {
-                Toggle("Offer After Each Import", isOn: $autoStep)
+                // Off and unavailable until a clock is confirmed: the step is not offered before then.
+                Toggle("Offer After Each Import", isOn: Binding(get: { anyConfirmed && autoStep }, set: { autoStep = $0 }))
+                    .disabled(!anyConfirmed)
             } footer: {
-                Text("After an import, \u{201C}\(TravelWording.title)\u{201D} is the first next step once a camera clock is confirmed. It always shows a preview first.")
+                Text(anyConfirmed
+                     ? "After an import, \u{201C}\(TravelWording.title)\u{201D} is the first next step. It always shows a preview first."
+                     : "Confirm a camera\u{2019}s clock above first. Then, after an import, \u{201C}\(TravelWording.title)\u{201D} is the first next step. It always shows a preview first.")
             }
         }
-        .navigationTitle("Camera Clocks")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -509,10 +532,16 @@ enum TravelWording {
         return formatter.string(from: naive)
     }
 
+    /// Below the camera clock editor's This Is Right.
+    static func confirmFooter(unsaved: Bool) -> String {
+        unsaved ? "Not saved yet. Tap This Is Right to keep these settings; going back without it leaves the clock as it was."
+            : "Times of this camera\u{2019}s photos change only once you confirm."
+    }
+
     static func drift(_ seconds: TimeInterval) -> String {
         guard seconds != 0 else { return "On time" }
         let total = Int(abs(seconds))
-        let text = total >= 60 ? "\(total / 60) min \(total % 60) s" : "\(total) s"
+        let text = total < 60 ? "\(total) s" : total % 60 == 0 ? "\(total / 60) min" : "\(total / 60) min \(total % 60) s"
         return seconds > 0 ? "\(text) fast" : "\(text) slow"
     }
 

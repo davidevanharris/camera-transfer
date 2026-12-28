@@ -152,6 +152,7 @@ final class WildlifeLogModel {
 
     func set(_ note: WildlifeNote?, for entry: WildlifeEntry) {
         let previous = notes[entry.id]
+        let note = note.map { WildlifeLog.covering($0, entry) }
         notes[entry.id] = note
         store.set(note, for: entry.id)
         lifeList.update(entry, note: note)
@@ -563,7 +564,8 @@ struct WildlifeEntryView: View {
                         }
                     }
                     Button("Not an Animal") {
-                        var note = model.notes[entry.id] ?? WildlifeNote()
+                        var note = WildlifeLog.typed(model.notes[entry.id], notes: notes, species: speciesName)
+                            ?? model.notes[entry.id] ?? WildlifeNote()
                         note.notAnimal = true
                         model.set(note, for: entry)
                         dismiss()
@@ -583,13 +585,7 @@ struct WildlifeEntryView: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {
-                        var note = model.notes[entry.id] ?? WildlifeNote()
-                        let typed = speciesName.trimmingCharacters(in: .whitespacesAndNewlines)
-                        if note.notes != notes || (note.namedSpecies ?? "") != typed {
-                            note.notes = notes
-                            note.species = typed.isEmpty ? nil : typed
-                            model.set(note, for: entry)
-                        }
+                        saveTyped()
                         dismiss()
                     }
                 }
@@ -598,6 +594,8 @@ struct WildlifeEntryView: View {
                 notes = model.notes[entry.id]?.notes ?? ""
                 speciesName = model.notes[entry.id]?.namedSpecies ?? ""
             }
+            // Swiped down: what was typed is kept, as Done would.
+            .onDisappear { saveTyped() }
         }
     }
 
@@ -631,6 +629,12 @@ struct WildlifeEntryView: View {
     private func choices(isEmpty: Bool) -> String {
         isEmpty ? "Type the species if you know it. It is shown as named by you."
                 : "Pick from the five likeliest or type a name. It is shown as named by you."
+    }
+
+    private func saveTyped() {
+        if let note = WildlifeLog.typed(model.notes[entry.id], notes: notes, species: speciesName) {
+            model.set(note, for: entry)
+        }
     }
 
     private func save(kind: WildlifeKind?) {
