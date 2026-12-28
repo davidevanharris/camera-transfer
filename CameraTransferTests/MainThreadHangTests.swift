@@ -240,6 +240,16 @@ final class MainThreadHangTests: XCTestCase {
             if first { wait() }
             try data.write(to: url, options: .atomic)
         }
+
+        /// A mark is appended to the decisions' log: held the same way.
+        func append(_ lines: [Data], _ url: URL) throws {
+            lock.lock()
+            let first = !held
+            held = true
+            lock.unlock()
+            if first { wait() }
+            try ChangeLog.append(lines, to: url)
+        }
     }
 
     @MainActor
@@ -248,7 +258,8 @@ final class MainThreadHangTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: folder) }
         let gate = Gate()
         let writer = HeldWriter(wait: { gate.wait() })
-        let store = CullDecisionStore(directory: folder, writer: { try writer.write($0, $1) })
+        let store = CullDecisionStore(directory: folder, writer: { try writer.write($0, $1) },
+                                      appender: { try writer.append($0, $1) })
         let defaults = UserDefaults(suiteName: "hang-\(UUID().uuidString)")!
         let model = CullSessionModel(cache: CullAnalysisCache(directory: folder), decisionStore: store,
                                      burstEditStore: CullBurstEditStore(directory: folder),

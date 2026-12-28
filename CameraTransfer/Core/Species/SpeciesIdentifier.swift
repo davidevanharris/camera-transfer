@@ -226,7 +226,9 @@ final class SpeciesIdentifier: @unchecked Sendable {
     private func loadModelLocked(_ compiled: URL) -> MLModel? {
         let configuration = MLModelConfiguration()
         configuration.computeUnits = .cpuAndNeuralEngine
-        return try? MLModel(contentsOf: compiled, configuration: configuration)
+        guard let model = try? MLModel(contentsOf: compiled, configuration: configuration) else { return nil }
+        CoreMLLoadCounter.shared.recordLoad("species")
+        return model
     }
 
     /// Prepares (first use: space check, unpack, compile) and loads the model, checking `isCancelled` between the

@@ -135,14 +135,35 @@ struct PhotoLink: Codable, Hashable, Sendable, Identifiable {
 /// Small JSON database of the photos the app added to Photos (Application Support/PhotoLinks/links.json).
 /// Writes are atomic; reading is tolerant (unknown fields ignored, broken entries skipped, a bare array
 /// from an older format accepted). An unreadable file is moved aside, never silently overwritten.
+///
+/// Records added or changed since links.json was last written are appended to links.changes.jsonl (`ChangeLog`):
+/// an import records each Photos block of 20 photos, and rewriting a file of every photo ever added for each block
+/// wrote megabytes per block on a large library. The log starts with its own id; links.json names the log it
+/// took in when it was written whole again, so a log left behind by an app that ended right then is not applied
+/// twice.
 final class PhotoLinkStore: @unchecked Sendable {
     static let shared = PhotoLinkStore()
     static let currentVersion = 1
 
     let fileURL: URL
+    /// Changes since `fileURL` was written.
+    let logURL: URL
     private let lock = NSLock()
     private var cache: [PhotoLink]?
     private var dirty = false
+    /// Changes not written yet (`save: false`, or a failed write).
+    private var pending: [LogLine] = []
+    /// The id of the log being appended to (nil: none yet; the next append starts one).
+    private var logID: String?
+    private var logBytes = 0
+    private var snapshotBytes = 0
+
+    /// One line of the log: its id (first line), a record added, or a record changed.
+    private struct LogLine: Codable {
+        var log: String?
+        var add: PhotoLink?
+        var put: PhotoLink?
+    }
 
     init(fileURL: URL? = nil) {
         if let fileURL {
@@ -154,6 +175,8 @@ final class PhotoLinkStore: @unchecked Sendable {
                 .appendingPathComponent("PhotoLinks", isDirectory: true)
                 .appendingPathComponent("links.json", isDirectory: false)
         }
+        logURL = self.fileURL.deletingLastPathComponent()
+            .appendingPathComponent(self.fileURL.deletingPathExtension().lastPathComponent + ".changes.jsonl")
     }
 
     // MARK: Reading
@@ -185,6 +208,7 @@ final class PhotoLinkStore: @unchecked Sendable {
         links.append(link)
         cache = links
         dirty = true
+        pending.append(LogLine(add: link))
         if save { saveLocked() }
     }
 
@@ -201,6 +225,7 @@ final class PhotoLinkStore: @unchecked Sendable {
         }
         cache = links
         dirty = true
+        pending.append(LogLine(put: links[index]))
         if save { saveLocked() }
         return true
     }
@@ -214,22 +239,27 @@ final class PhotoLinkStore: @unchecked Sendable {
 
     // MARK: Encoding
 
-    static func encode(_ links: [PhotoLink]) throws -> Data {
+    static func encode(_ links: [PhotoLink], log: String? = nil) throws -> Data {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .secondsSince1970
         encoder.outputFormatting = [.sortedKeys]
-        return try encoder.encode(FileContents(version: currentVersion, links: links))
+        return try encoder.encode(FileContents(version: currentVersion, links: links, log: log))
     }
 
     /// nil when the data is not a link file at all.
     static func decode(_ data: Data) -> [PhotoLink]? {
+        decodeFile(data)?.links
+    }
+
+    /// The records and the id of the log the file already took in (nil: none, or an older file).
+    static func decodeFile(_ data: Data) -> (links: [PhotoLink], log: String?)? {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .secondsSince1970
         if let file = try? decoder.decode(LossyFile.self, from: data) {
-            return file.links
+            return (file.links, file.log)
         }
         if let list = try? decoder.decode(LossyList.self, from: data) {
-            return list.links
+            return (list.links, nil)
         }
         return nil
     }
@@ -239,15 +269,28 @@ final class PhotoLinkStore: @unchecked Sendable {
     private struct FileContents: Encodable {
         let version: Int
         let links: [PhotoLink]
+        /// The log whose changes `links` already holds.
+        let log: String?
+
+        private enum CodingKeys: String, CodingKey { case version, links, log }
+
+        func encode(to encoder: Encoder) throws {
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            try container.encode(version, forKey: .version)
+            try container.encode(links, forKey: .links)
+            try container.encodeIfPresent(log, forKey: .log)
+        }
     }
 
     private struct LossyFile: Decodable {
         let links: [PhotoLink]
+        let log: String?
 
-        private enum CodingKeys: String, CodingKey { case version, links }
+        private enum CodingKeys: String, CodingKey { case version, links, log }
 
         init(from decoder: Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
+            log = (try? container.decodeIfPresent(String.self, forKey: .log)) ?? nil
             // A `links` value that cannot be read makes the whole file unreadable (it is moved aside,
             // never overwritten with an empty list; finding 20).
             if container.contains(.links) {
@@ -283,9 +326,12 @@ final class PhotoLinkStore: @unchecked Sendable {
     private func loadLocked() -> [PhotoLink] {
         if let cache { return cache }
         var links: [PhotoLink] = []
+        var taken: String?
         if let data = try? Data(contentsOf: fileURL) {
-            if let decoded = PhotoLinkStore.decode(data) {
-                links = decoded
+            if let decoded = PhotoLinkStore.decodeFile(data) {
+                links = decoded.links
+                taken = decoded.log
+                snapshotBytes = data.count
             } else {
                 // Keep the unreadable file for inspection instead of overwriting it.
                 let aside = fileURL.deletingLastPathComponent()
@@ -293,19 +339,81 @@ final class PhotoLinkStore: @unchecked Sendable {
                 try? FileManager.default.moveItem(at: fileURL, to: aside)
             }
         }
+        // Then the changes since, unless the file already took this log in (the app ended before removing it).
+        let lines = ChangeLog.read(logURL)
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .secondsSince1970
+        let first = lines.first.flatMap { try? decoder.decode(LogLine.self, from: $0) }
+        if let id = first?.log, id != taken {
+            for line in lines.dropFirst() {
+                guard let change = try? decoder.decode(LogLine.self, from: line) else { continue }
+                if let added = change.add {
+                    links.append(added)
+                } else if let changed = change.put, let index = links.firstIndex(where: { $0.id == changed.id }) {
+                    links[index] = changed
+                }
+            }
+            logID = id
+            logBytes = ChangeLog.size(logURL)
+        } else if !lines.isEmpty {
+            // Already in the file (or not a log): the next change starts a new one.
+            try? FileManager.default.removeItem(at: logURL)
+        }
         cache = links
         return links
     }
 
+    /// Appends what changed to the log (starting one when there is none); writes the whole file instead when that
+    /// fails, and again once the log has grown (`ChangeLog.shouldFold`).
     private func saveLocked() {
+        guard cache != nil else { return }
+        guard !pending.isEmpty else {
+            if dirty { writeWholeLocked() }
+            return
+        }
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .secondsSince1970
+        encoder.outputFormatting = [.sortedKeys]
+        do {
+            var lines: [Data] = []
+            let id = logID ?? UUID().uuidString
+            if logID == nil {
+                // A new log: nothing may be left of an earlier one.
+                try? FileManager.default.removeItem(at: logURL)
+                logBytes = 0
+                lines.append(try encoder.encode(LogLine(log: id)))
+            }
+            for change in pending { lines.append(try encoder.encode(change)) }
+            try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try ChangeLog.append(lines, to: logURL)
+            logID = id
+            logBytes += lines.reduce(0) { $0 + $1.count + 1 }
+            pending = []
+            dirty = false
+        } catch {
+            writeWholeLocked()
+            return
+        }
+        if ChangeLog.shouldFold(logBytes: logBytes, snapshotBytes: snapshotBytes) { writeWholeLocked() }
+    }
+
+    /// Writes every record to the file, naming the log it takes in, then removes that log.
+    private func writeWholeLocked() {
         guard let links = cache else { return }
         do {
             try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try PhotoLinkStore.encode(links).write(to: fileURL, options: .atomic)
+            let data = try PhotoLinkStore.encode(links, log: logID)
+            try data.write(to: fileURL, options: .atomic)
+            snapshotBytes = data.count
             dirty = false
+            pending = []
         } catch {
             // Kept dirty; the next save tries again.
+            return
         }
+        try? FileManager.default.removeItem(at: logURL)
+        logID = nil
+        logBytes = 0
     }
 }
 

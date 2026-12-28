@@ -2,7 +2,8 @@ import Foundation
 
 /// When each keep / reject mark was made or taken back (set to undecided), and by which install, for results sync. Cull's own decisions file
 /// keeps only the mark; this keeps its time beside it (Application Support/ResultsSync/ledger.json, on this
-/// device only, keyed like the decisions file).
+/// device only, keyed like the decisions file). A mark's time is appended to ledger.changes.jsonl (`ChangeLog`)
+/// instead of rewriting every mark's time; the file is written whole again once that log has grown.
 ///
 /// Times come from a hybrid clock: a new mark is stamped with the later of this device's clock and one
 /// millisecond past the latest time this device has seen in any mark, its own or another device's. So a mark
@@ -21,16 +22,30 @@ final class ResultsDecisionLedger: @unchecked Sendable {
         var seeded = false
     }
 
+    /// One change in the log: a shot's time (`k` and `s`), a shot's time forgotten (`k` alone), the latest time
+    /// seen (`h`).
+    private struct LogLine: Codable {
+        var k: String?
+        var s: Stamp?
+        var h: Int64?
+    }
+
     static let shared = ResultsDecisionLedger()
 
     let fileURL: URL
+    /// Changes since `fileURL` was written, one line each.
+    let logURL: URL
     let device: String
     private let now: @Sendable () -> Date
     private let lock = NSLock()
     private var contents: Contents?
     private let writeQueue = DispatchQueue(label: "ResultsDecisionLedger.write", qos: .utility)
-    private var generation = 0
     private var observer: NSObjectProtocol?
+    /// Write queue only: the two files' sizes (nil: not looked at yet), and whether the whole file must be written
+    /// with the next write (an append failed).
+    private var logBytes: Int?
+    private var snapshotBytes: Int?
+    private var needsSnapshot = false
 
     static var directory: URL {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
@@ -40,6 +55,7 @@ final class ResultsDecisionLedger: @unchecked Sendable {
 
     init(directory: URL? = nil, device: String = ResultsInstallID.current(), now: @escaping @Sendable () -> Date = { Date() }) {
         fileURL = (directory ?? ResultsDecisionLedger.directory).appendingPathComponent("ledger.json")
+        logURL = (directory ?? ResultsDecisionLedger.directory).appendingPathComponent("ledger.changes.jsonl")
         self.device = device
         self.now = now
     }
@@ -68,7 +84,7 @@ final class ResultsDecisionLedger: @unchecked Sendable {
         lock.lock()
         var loaded = loadLocked()
         for id in ids { loaded.stamps[id.rawValue] = nil }
-        commitLocked(loaded)
+        commitLocked(loaded, changes: ids.map { LogLine(k: $0.rawValue) })
     }
 
     /// Every time this ledger has (marks and clears: a shot with a time but no decision was cleared then).
@@ -92,7 +108,7 @@ final class ResultsDecisionLedger: @unchecked Sendable {
         let at = nextStampLocked()
         var loaded = loadLocked()
         for id in ids { loaded.stamps[id.rawValue] = Stamp(at: at, by: device) }
-        commitLocked(loaded)
+        commitLocked(loaded, changes: ids.map { LogLine(k: $0.rawValue, s: Stamp(at: at, by: device)) } + [LogLine(h: loaded.highWater)])
     }
 
     /// A mark taken from another device: its own time and writer are kept, so this device's document says
@@ -102,12 +118,14 @@ final class ResultsDecisionLedger: @unchecked Sendable {
         guard !stamps.isEmpty else { return }
         lock.lock()
         var loaded = loadLocked()
+        var lines: [LogLine] = []
         for (id, stamp) in stamps {
             if let existing = loaded.stamps[id.rawValue], existing.at > stamp.at { continue }
             loaded.stamps[id.rawValue] = stamp
             loaded.highWater = max(loaded.highWater, stamp.at)
+            lines.append(LogLine(k: id.rawValue, s: stamp))
         }
-        commitLocked(loaded)
+        commitLocked(loaded, changes: lines + [LogLine(h: loaded.highWater)])
     }
 
     /// The clock has seen these times (marks that arrived for photos not on this device yet).
@@ -117,7 +135,7 @@ final class ResultsDecisionLedger: @unchecked Sendable {
         var loaded = loadLocked()
         guard latest > loaded.highWater else { lock.unlock(); return }
         loaded.highWater = latest
-        commitLocked(loaded)
+        commitLocked(loaded, changes: [LogLine(h: latest)])
     }
 
     func stamp(for id: CullContentID) -> Stamp? {
@@ -178,10 +196,14 @@ final class ResultsDecisionLedger: @unchecked Sendable {
     func clear() {
         lock.lock()
         contents = Contents()
-        generation += 1
         lock.unlock()
-        writeQueue.sync {}
-        try? FileManager.default.removeItem(at: fileURL)
+        writeQueue.sync {
+            try? FileManager.default.removeItem(at: fileURL)
+            try? FileManager.default.removeItem(at: logURL)
+            logBytes = 0
+            snapshotBytes = 0
+            needsSnapshot = false
+        }
     }
 
     // MARK: Private
@@ -196,22 +218,46 @@ final class ResultsDecisionLedger: @unchecked Sendable {
         return stamp
     }
 
-    /// Saves and unlocks.
-    private func commitLocked(_ loaded: Contents) {
+    /// Saves and unlocks: `changes` appended to the log, or (nil) the whole file written.
+    private func commitLocked(_ loaded: Contents, changes: [LogLine]? = nil) {
         contents = loaded
-        generation += 1
-        let current = generation
-        let url = fileURL
         lock.unlock()
+        let encoder = JSONEncoder()
+        let lines = changes.map { $0.compactMap { try? encoder.encode($0) } }
         writeQueue.async { [weak self] in
             guard let self else { return }
-            self.lock.lock()
-            let latest = self.generation == current ? self.contents : nil
-            self.lock.unlock()
-            guard let latest, let data = try? JSONEncoder().encode(latest) else { return }
-            try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try? data.write(to: url, options: .atomic)
+            guard let lines, !self.needsSnapshot else {
+                self.writeSnapshotOnQueue()
+                return
+            }
+            do {
+                try ChangeLog.append(lines, to: self.logURL)
+                self.logBytes = (self.logBytes ?? ChangeLog.size(self.logURL)) + lines.reduce(0) { $0 + $1.count + 1 }
+            } catch {
+                // The whole file is written instead (now, or with the next write when this one cannot be made either).
+                self.needsSnapshot = true
+                self.writeSnapshotOnQueue()
+                return
+            }
+            let snapshot = self.snapshotBytes ?? ChangeLog.size(self.fileURL)
+            self.snapshotBytes = snapshot
+            if ChangeLog.shouldFold(logBytes: self.logBytes ?? 0, snapshotBytes: snapshot) { self.writeSnapshotOnQueue() }
         }
+    }
+
+    /// Writes the whole ledger and, once it is there, starts the log afresh. On the write queue only, so no line is
+    /// appended between taking the snapshot and removing the log.
+    private func writeSnapshotOnQueue() {
+        lock.lock()
+        let latest = contents
+        lock.unlock()
+        guard let latest, let data = try? JSONEncoder().encode(latest) else { return }
+        try? FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        guard (try? data.write(to: fileURL, options: .atomic)) != nil else { return }
+        snapshotBytes = data.count
+        needsSnapshot = false
+        try? FileManager.default.removeItem(at: logURL)
+        logBytes = 0
     }
 
     private func loadLocked() -> Contents {
@@ -219,6 +265,13 @@ final class ResultsDecisionLedger: @unchecked Sendable {
         var loaded = Contents()
         if let data = try? Data(contentsOf: fileURL), let decoded = try? JSONDecoder().decode(Contents.self, from: data) {
             loaded = decoded
+        }
+        // Then what changed since, in order (a torn last line is skipped).
+        let decoder = JSONDecoder()
+        for line in ChangeLog.read(logURL) {
+            guard let change = try? decoder.decode(LogLine.self, from: line) else { continue }
+            if let key = change.k { loaded.stamps[key] = change.s }
+            if let high = change.h { loaded.highWater = max(loaded.highWater, high) }
         }
         contents = loaded
         return loaded

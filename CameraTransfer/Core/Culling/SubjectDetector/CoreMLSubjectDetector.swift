@@ -249,6 +249,7 @@ final class CoreMLSubjectDetector: SubjectDetecting, @unchecked Sendable {
         let configuration = MLModelConfiguration()
         configuration.computeUnits = .cpuAndNeuralEngine
         guard let model = try? MLModel(contentsOf: compiled, configuration: configuration) else { throw SubjectDetectorError.couldNotLoad }
+        CoreMLLoadCounter.shared.recordLoad(slot.rawValue)
         return CoreMLDetectorRunner(model: model)
     }
 

@@ -887,9 +887,17 @@ final class ImportLog: @unchecked Sendable {
     }
 
     func append(_ line: String) {
+        append(lines: [line])
+    }
+
+    /// Several lines in one write (each write dirties at least a whole page of storage: a Photos block's
+    /// "Imported" lines go together, not one write per photo).
+    func append(lines: [String]) {
+        guard !lines.isEmpty else { return }
         lock.lock()
         defer { lock.unlock() }
-        let text = ImportLog.formatter.string(from: Date()) + "  " + line + "\n"
+        let stamp = ImportLog.formatter.string(from: Date())
+        let text = lines.map { stamp + "  " + $0 + "\n" }.joined()
         try? JSONLines.append(Data(text.utf8), to: fileURL, sync: false)
         if let size = (try? FileManager.default.attributesOfItem(atPath: fileURL.path))?[.size] as? NSNumber,
            size.int64Value > 2_000_000,

@@ -233,12 +233,11 @@ enum LAExifReader {
         default:
             return (.noDetails, LAExif())
         }
-        let url = PhotosResourceBytes.temporaryFile(extension: (resource.originalFilename as NSString).pathExtension)
-        switch await PhotosResourceBytes.read(stream, into: .file(url, cap: deeperBytes, keepPrefix: true), timeout: 30) {
-        case .file(let file, _, _):
-            defer { try? FileManager.default.removeItem(at: file) }
-            guard let data = try? Data(contentsOf: file, options: .alwaysMapped),
-                  let exif = parse(data), !exif.isEmpty else { return (.noDetails, LAExif()) }
+        // In memory (at most 4 MB, one photo at a time): through a temporary file, every such photo was written to
+        // storage once more.
+        switch await PhotosResourceBytes.read(stream, into: .prefix(limit: deeperBytes), timeout: 30) {
+        case .bytes(let data, _):
+            guard let exif = parse(data), !exif.isEmpty else { return (.noDetails, LAExif()) }
             return (.read, exif)
         case .notLocal:
             return (.notOnDevice, LAExif())
@@ -251,7 +250,14 @@ enum LAExifReader {
         let options = [kCGImageSourceShouldCache: false] as CFDictionary
         let source = CGImageSourceCreateIncremental(options)
         CGImageSourceUpdateData(source, data as CFData, false)
-        guard let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, options) as? [CFString: Any] else { return nil }
+        if let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, options) as? [CFString: Any],
+           properties[kCGImagePropertyExifDictionary] != nil || properties[kCGImagePropertyTIFFDictionary] != nil {
+            return exif(from: properties)
+        }
+        // HEIF answers only when the data is marked complete (as Learn reads it): without this, a phone's HEIF
+        // photo never gave its details, and each one was read again, deeper, for nothing.
+        guard let whole = CGImageSourceCreateWithData(data as CFData, options), CGImageSourceGetCount(whole) > 0,
+              let properties = CGImageSourceCopyPropertiesAtIndex(whole, 0, options) as? [CFString: Any] else { return nil }
         return exif(from: properties)
     }
 
