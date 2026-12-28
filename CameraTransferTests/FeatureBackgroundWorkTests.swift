@@ -91,6 +91,48 @@ final class FeatureBackgroundWorkTests: XCTestCase {
         XCTAssertEqual(machine.report(fraction: 0.6, now: time), [.setProgress(completed: 6000, total: total)])
     }
 
+    /// Review 1228 background-lifecycle-07: past the cap the heartbeat sent the same value for good, which
+    /// iOS reads as a stalled task. Over 15 minutes without real progress the value changes every nudge,
+    /// the fraction never goes down or past the next real unit, and real progress still takes over.
+    func testHeartbeatPastTheCapKeepsChangingWithoutGoingBackwards() throws {
+        var machine = BackgroundWorkMachine()
+        _ = machine.begin(title: "T", subtitle: "S")
+        _ = try XCTUnwrap(machine.launched(attempt: 1, now: t0))
+        _ = machine.report(fraction: 0.5, now: t0)
+        var time = t0
+        var last: (Int64, Int64)?
+        var lastFraction = 0.5
+        for _ in 0..<90 { // 15 minutes of nudges every 10 s
+            time = time.addingTimeInterval(10)
+            let commands = machine.heartbeat(now: time)
+            guard case .setProgress(let done, let all)? = commands.last else { return XCTFail("no progress sent") }
+            if let last { XCTAssertFalse(last == (done, all), "the value changes each nudge") }
+            let fraction = Double(done) / Double(all)
+            XCTAssertGreaterThanOrEqual(fraction, lastFraction, "never backwards")
+            XCTAssertLessThan(fraction, 5051.0 / Double(total), "stays within the cap, below the next unit")
+            last = (done, all)
+            lastFraction = fraction
+        }
+        guard case .setProgress(let done, let all)? = machine.report(fraction: 0.6, now: time).last else {
+            return XCTFail("real progress not sent")
+        }
+        XCTAssertEqual(done, 6000)
+        XCTAssertEqual(all, total)
+        // Hours past the cap the value still does not pass the next whole unit.
+        var long = BackgroundWorkMachine()
+        _ = long.begin(title: "T", subtitle: "S")
+        _ = try XCTUnwrap(long.launched(attempt: 1, now: t0))
+        time = t0
+        var lastSent: BackgroundWorkMachine.Command?
+        for _ in 0..<1_200 {
+            time = time.addingTimeInterval(10)
+            lastSent = long.heartbeat(now: time).last
+        }
+        guard case .setProgress(let d2, let a2)? = lastSent else { return XCTFail("no progress sent") }
+        XCTAssertLessThan(Double(d2) / Double(a2), 51.0 / Double(total))
+        XCTAssertEqual(long.report(fraction: 0.0051, now: time).last, .setProgress(completed: 51, total: total))
+    }
+
     func testFinishBeforeLaunchCompletesWhenTheTaskArrives() throws {
         var machine = BackgroundWorkMachine()
         _ = machine.begin(title: "T", subtitle: "S")
