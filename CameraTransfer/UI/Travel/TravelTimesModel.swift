@@ -41,6 +41,8 @@ final class TravelTimesModel {
     var selectedYear: Int?
     var phase: Phase = .idle
     var plan: TravelPlan?
+    /// Leave the dates of photos changed by hand since import as they are (the preview's switch).
+    var leaveHandChangedDates = false
     var timeline: TravelTimeline?
     var runs: [TravelRun]
     var message: String?
@@ -159,14 +161,17 @@ final class TravelTimesModel {
             }
         }
         self.timeline = timeline
-        let options = self.options, clocks = self.clocks
+        let options = self.options, clocks = self.clocks, readsStores = storesClocks
         plan = await Task.detached(priority: .userInitiated) {
-            TravelFixPlanner.plan(items: items, timeline: timeline, clocks: clocks, options: options)
+            let written = readsStores ? TravelAppWrittenDates.current() : [:]
+            return TravelFixPlanner.plan(items: items, timeline: timeline, clocks: clocks, options: options, appWritten: written)
         }.value
+        leaveHandChangedDates = false
         phase = .preview
     }
 
     func apply() async {
+        let plan = self.plan.map { leaveHandChangedDates ? $0.leavingDates(of: $0.changedByHand) : $0 }
         guard let plan, !plan.isEmpty else {
             markYearDone(runID: nil)
             return
@@ -243,5 +248,23 @@ final class TravelTimesModel {
 
     func suggestion(for cameraKey: String) async -> CameraClockSuggestion? {
         await library.suggestion(cameraKey: cameraKey)
+    }
+}
+
+/// The date this app last wrote to each photo, from changes not undone (Fix Times runs, Adjust Capture Time).
+enum TravelAppWrittenDates {
+    static func current() -> [String: Date] {
+        var latest: [String: (at: Date, date: Date)] = [:]
+        func note(_ id: String, _ date: Date, at: Date) {
+            if let known = latest[id], known.at > at { return }
+            latest[id] = (at, date)
+        }
+        for run in TravelChangeStore.shared.runs() where run.state == .applied {
+            for item in run.items { if let applied = item.appliedDate { note(item.assetID, applied, at: run.appliedAt) } }
+        }
+        for record in MetadataChangeStore.shared.records() where record.kind == .captureTime && record.undoneAt == nil {
+            for change in record.dateChanges { note(change.assetID, change.applied, at: record.appliedAt) }
+        }
+        return latest.mapValues(\.date)
     }
 }

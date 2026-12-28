@@ -77,10 +77,28 @@ struct TravelPlan: Equatable, Sendable {
     var total = 0
     /// Photos whose camera clock is not confirmed (not changed at all).
     var unconfirmedCameras: Set<String> = []
+    /// Photos whose time would move although their date was changed since import, by hand in Photos or by
+    /// another app (`TravelFixPlanner.dateChangedByHand`). Shown in the preview; the person may leave them out.
+    var changedByHand: Set<String> = []
 
     var timeMoves: Int { changes.filter { $0.newDate != nil }.count }
     var locationsAdded: Int { changes.filter { $0.location != nil }.count }
     var isEmpty: Bool { changes.isEmpty }
+
+    /// The plan with the dates of `ids` left as they are (a location is still added: it comes from the
+    /// true instant, which the date does not change).
+    func leavingDates(of ids: Set<String>) -> TravelPlan {
+        guard !ids.isEmpty else { return self }
+        var plan = self
+        plan.changes = changes.compactMap { change in
+            guard ids.contains(change.id), change.newDate != nil else { return change }
+            var kept = change
+            kept.newDate = nil
+            return kept.location == nil ? nil : kept
+        }
+        plan.changedByHand.subtract(ids)
+        return plan
+    }
 
     /// The most common shift, rounded to the quarter hour, with its count.
     var mainShift: (seconds: TimeInterval, count: Int)? {
@@ -95,8 +113,22 @@ enum TravelFixPlanner {
     /// Dates within this many seconds count as the same (Photos rounds).
     static let sameDate: TimeInterval = 1
 
+    /// Whether a camera photo's date in Photos was changed since import by something other than this app.
+    /// Photos dates an imported photo as its camera reading in some time zone, so the gap between the two
+    /// is whole quarter hours within ±14 h; another gap means the date was changed. A date this app wrote
+    /// last (`appWritten`, from Fix Times or Adjust Capture Time) is compared with that instead. A change
+    /// by whole hours made before this app ever wrote the photo cannot be told from a time zone.
+    static func dateChangedByHand(current: Date, cameraClock: Date, appWritten: Date?) -> Bool {
+        if let appWritten { return abs(current.timeIntervalSince(appWritten)) >= sameDate }
+        let gap = abs(current.timeIntervalSince(cameraClock))
+        guard gap <= 14 * 3600 + sameDate else { return true }
+        let remainder = gap.truncatingRemainder(dividingBy: 900)
+        return min(remainder, 900 - remainder) >= sameDate
+    }
+
+    /// `appWritten`: the date this app last wrote to each photo (a change not undone).
     static func plan(items: [TravelItem], timeline: TravelTimeline, clocks: [String: CameraHomeClock],
-                     options: TravelOptions) -> TravelPlan {
+                     options: TravelOptions, appWritten: [String: Date] = [:]) -> TravelPlan {
         var plan = TravelPlan(total: items.count)
         for item in items {
             var change = TravelChange(id: item.id, cameraKey: item.cameraKey, previousDate: item.currentDate, newDate: nil,
@@ -120,6 +152,9 @@ enum TravelFixPlanner {
                     instant = trueInstant
                     if options.fixTimes, let current = item.currentDate, abs(current.timeIntervalSince(trueInstant)) >= sameDate {
                         change.newDate = trueInstant
+                        if dateChangedByHand(current: current, cameraClock: reading, appWritten: appWritten[item.id]) {
+                            plan.changedByHand.insert(item.id)
+                        }
                     }
                     switch timeline.zone(at: trueInstant) {
                     case .known(let offset, let approximate):

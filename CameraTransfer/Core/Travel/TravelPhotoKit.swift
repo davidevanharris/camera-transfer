@@ -175,6 +175,33 @@ final class TravelPhoneCache: @unchecked Sendable {
     }
 }
 
+// MARK: - The owner's own iPhone
+
+/// Whether a located photo stands for where the owner was. PhotoKit says nothing about who took a photo,
+/// so this uses the best evidence it gives on this device, without the network:
+/// - it is in the owner's own library (not a Shared Album item, not synced from a computer);
+/// - it was added to the library within minutes of being taken. The Camera adds a photo as it is taken
+///   (and iCloud Photos keeps that date on the owner's other devices); a photo received later by AirDrop
+///   or Messages, or saved from a friend, is added when it arrives.
+/// A photo a travel companion shares within those minutes, or one in an iCloud Shared Library that its
+/// contributor took, cannot be told apart. Before iOS 26 (no added date) only the library check applies.
+enum TravelOwnPhone {
+    /// Taken-to-added gap allowed for the owner's own photo.
+    static let addedWithin: TimeInterval = 15 * 60
+
+    static func isOwn(sourceType: PHAssetSourceType, created: Date, added: Date?) -> Bool {
+        guard sourceType.contains(.typeUserLibrary) else { return false }
+        guard let added else { return true }
+        // A little before is clock rounding; much later is a photo that came from somewhere else.
+        return added.timeIntervalSince(created) >= -60 && added.timeIntervalSince(created) <= addedWithin
+    }
+
+    static func addedDate(_ asset: PHAsset) -> Date? {
+        if #available(iOS 26, *) { return asset.addedDate }
+        return nil
+    }
+}
+
 // MARK: - The library
 
 enum TravelWriteError: LocalizedError {
@@ -262,7 +289,9 @@ struct TravelPhotoLibrary: TravelLibraryProviding {
                 result.enumerateObjects { asset, _, _ in
                     seen += 1
                     guard let location = asset.location, let date = asset.creationDate,
-                          !linked.contains(asset.localIdentifier) else { return }
+                          !linked.contains(asset.localIdentifier),
+                          // Checked before the cache too: samples cached by earlier versions were not.
+                          TravelOwnPhone.isOwn(sourceType: asset.sourceType, created: date, added: TravelOwnPhone.addedDate(asset)) else { return }
                     let id = asset.localIdentifier
                     let known: PhoneSample?? = cache.read { contents in
                         if contents.rejected.contains(id) { return .some(nil) }
