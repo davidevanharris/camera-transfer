@@ -7,6 +7,8 @@ struct ImportReportView: View {
     let entry: ImportHistoryEntry
     /// Nil hides Resume (the session is not the one in the journal any more).
     var onResume: (() -> Void)?
+    /// The recent import log for the shared report, read off the main thread when the report opens (nil until then).
+    @State private var recentLog: [String]?
 
     var body: some View {
         List {
@@ -77,8 +79,17 @@ struct ImportReportView: View {
                 }
             }
             Section {
-                ShareLink(item: shareText) {
-                    Label("Share report", systemImage: "square.and.arrow.up")
+                if let recentLog {
+                    ShareLink(item: ImportReportShare.text(entry: entry, recentLog: recentLog)) {
+                        Label("Share report", systemImage: "square.and.arrow.up")
+                    }
+                } else {
+                    HStack {
+                        Label("Share report", systemImage: "square.and.arrow.up")
+                        Spacer()
+                        ProgressView()
+                    }
+                    .foregroundStyle(.secondary)
                 }
             } footer: {
                 Text("The report lists file names on the card, counts, error codes and the recent import log. No photos and no personal folders.")
@@ -86,6 +97,9 @@ struct ImportReportView: View {
         }
         .navigationTitle("Import Report")
         .navigationBarTitleDisplayMode(.inline)
+        .task {
+            if recentLog == nil { recentLog = await ImportReportShare.recentLog() }
+        }
     }
 
     private var tone: StatusTone {
@@ -103,10 +117,22 @@ struct ImportReportView: View {
         }
     }
 
+}
+
+/// The shareable text of an import report. The log is read off the main thread: it is up to 2 MB, and reading it
+/// in the report's body held the main thread each time the report was drawn.
+enum ImportReportShare {
+    static let logLines = 150
+
+    /// The last lines of the import log, read by `read` on a background thread.
+    static func recentLog(read: @escaping @Sendable () -> [String] = { ImportLog.shared.lines(limit: ImportReportShare.logLines) }) async -> [String] {
+        await Task.detached(priority: .userInitiated) { Array(read().suffix(logLines)) }.value
+    }
+
     @MainActor
-    private var shareText: String {
+    static func text(entry: ImportHistoryEntry, recentLog: [String]) -> String {
         DiagnosticsInfo.header + "\n\n" + entry.reportText()
-            + "\n\nRecent import log:\n" + ImportLog.shared.lines().suffix(150).joined(separator: "\n")
+            + "\n\nRecent import log:\n" + recentLog.joined(separator: "\n")
     }
 }
 
