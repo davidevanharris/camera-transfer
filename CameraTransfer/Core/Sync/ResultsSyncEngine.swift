@@ -251,6 +251,7 @@ final class ResultsLocalEngine: ResultsSyncEngine, @unchecked Sendable {
         // This device's own documents (read back from iCloud) hold nothing new: skipped, saving a full pass.
         var incoming = ResultsMerge.merge(documents.filter { $0.device != device }, device: device)
         var contents = inbox.load()
+        let loaded = contents
         let light = localDocument(includeAnalyses: false)
         let base = ResultsMerge.merge(light, contents.document, device: device)
         // A clear older than the retention may already have been let go here (`pruneNow`): taken in only
@@ -272,7 +273,9 @@ final class ResultsLocalEngine: ResultsSyncEngine, @unchecked Sendable {
         contents.document = ResultsMerge.merge(contents.document, arrived, device: "")
         let index = fullIndex()
         let applied = apply(&contents, index: index, sessionsAndDays: true)
-        inbox.save(contents)
+        // Written only when it changed: a merge runs every time the app comes back and whenever iCloud says
+        // something changed, and rewrote the whole inbox (other devices' results waiting for their photos) each time.
+        if contents != loaded { inbox.save(contents) }
 
         var summary = ResultsImportSummary()
         // A clear counts only where it took back a mark here (`cleared`); one for a photo never marked here
