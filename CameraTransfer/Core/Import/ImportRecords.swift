@@ -172,6 +172,11 @@ final class ImportLedger: @unchecked Sendable {
     let fileURL: URL
     private let lock = NSLock()
     private var cache: [Entry]?
+    /// Entries whose write failed (for example the device was full). They count as imported for the
+    /// rest of this launch (they are in `cache`), and are written with the next append or
+    /// `saveUnsaved()`. The session journal keeps what is needed to write them after a relaunch
+    /// (`restore(from:)`).
+    private var unsaved: [Entry] = []
     /// The duplicate-check index, built once and kept up to date on append (building it from the
     /// whole ledger for every engine run was a cost per unit for culling imports).
     private var providerCache: LedgerProvider?
@@ -211,28 +216,82 @@ final class ImportLedger: @unchecked Sendable {
         return built
     }
 
+    /// Writes `newEntries` (and any written earlier without success). When the write fails they still
+    /// count as imported for the rest of this launch, are kept for the next try, and the error is thrown.
     func append(_ newEntries: [Entry]) throws {
         guard !newEntries.isEmpty else { return }
         lock.lock()
         defer { lock.unlock() }
         var all = loadLocked()
+        all.append(contentsOf: newEntries)
+        cache = all
+        providerCache?.add(newEntries.filter { $0.destination != .share }.map(\.identity))
+        unsaved.append(contentsOf: newEntries)
+        try writeUnsavedLocked()
+    }
+
+    /// Whether some entries are known only in memory (their write failed).
+    var hasUnsaved: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return !unsaved.isEmpty
+    }
+
+    /// Tries again to write the entries whose write failed.
+    func saveUnsaved() throws {
+        lock.lock()
+        defer { lock.unlock() }
+        try writeUnsavedLocked()
+    }
+
+    private func writeUnsavedLocked() throws {
+        guard !unsaved.isEmpty else { return }
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .secondsSince1970
         var data = Data()
-        for entry in newEntries {
+        for entry in unsaved {
             data.append(try encoder.encode(entry))
             data.append(0x0A)
         }
         try JSONLines.append(data, to: fileURL)
-        all.append(contentsOf: newEntries)
-        cache = all
-        providerCache?.add(newEntries.filter { $0.destination != .share }.map(\.identity))
+        unsaved = []
+    }
+
+    /// The entries a session's journal proves were imported (done, with the file's record) that this
+    /// ledger does not hold: an earlier write failed. Share is never an import.
+    func missingEntries(for state: ImportSessionState, now: Date = Date()) -> [Entry] {
+        let destination = state.header.options.destination
+        guard destination != .share else { return [] }
+        let known = LedgerProvider(identities: identities(forImportTo: destination))
+        var entries: [Entry] = []
+        for files in state.header.units {
+            let unitID = files.joined(separator: "+")
+            guard case .done(let asset) = state.status(of: unitID) else { continue }
+            for fileID in files {
+                guard let record = state.doneFileRecords[fileID] else { continue }
+                let item = record.item
+                guard known.importedReason(for: item) == nil else { continue }
+                entries.append(Entry(identity: item.identity, importedAt: now, destination: destination,
+                                     assetIdentifier: asset, sha256: record.copySHA256,
+                                     confirmed: destination == .photos ? state.confirmedUnitIDs.contains(unitID) : true))
+            }
+        }
+        return entries
+    }
+
+    /// Writes what `missingEntries` finds. Throws when it cannot (the journal must then be kept).
+    @discardableResult
+    func restore(from state: ImportSessionState) throws -> Int {
+        let missing = missingEntries(for: state)
+        try append(missing)
+        return missing.count
     }
 
     func reset() {
         lock.lock()
         defer { lock.unlock() }
         cache = []
+        unsaved = []
         providerCache = nil
         try? FileManager.default.removeItem(at: fileURL)
     }

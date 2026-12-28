@@ -191,14 +191,11 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
             // the session when the app is suspended, for example during an interrupted import) must
             // not end the wait at once, or the listing comes back with no files.
             resetCatalog()
-            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-                device.requestOpenSession(options: nil) { error in
-                    if let error {
-                        continuation.resume(throwing: error)
-                    } else {
-                        continuation.resume()
-                    }
-                }
+            // A camera that never answers is given up on (the screen said "Reading" for ever): the
+            // listing fails with a plain reason, and Try Again reads it again.
+            let device = self.device
+            try await DeviceRequestTimeout.openSession(name: displayName) { answer in
+                device.requestOpenSession(options: nil) { error in answer(error) }
             }
         }
         var map: [String: ICCameraFile] = [:]
@@ -532,7 +529,10 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
         }
         guard !files.isEmpty else { return report }
         let state = DeleteState()
-        let failure: Error? = await withCheckedContinuation { continuation in
+        // A camera that never answers is given up on (the screen said "Deleting" for ever): what the
+        // camera still lists afterwards is reported as not confirmed, below.
+        let device = self.device
+        let failure: Error? = await DeviceRequestTimeout.delete(name: displayName, count: files.count) { answer in
             _ = device.requestDeleteFiles(files, deleteFailed: { failures in
                 for (reason, cameraItem) in failures {
                     if let item = itemByFile[ObjectIdentifier(cameraItem)] {
@@ -540,7 +540,7 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
                     }
                 }
             }, completion: { _, error in
-                continuation.resume(returning: error)
+                answer(error)
             })
         }
         let failedIDs = state.failedIDs
@@ -669,6 +669,62 @@ enum DeviceListing {
 /// A camera that stopped answering during a download (no progress for `StallGuard.downloadLimit`).
 struct DeviceDownloadStall: LocalizedError {
     var errorDescription: String? { "The camera stopped answering during the copy." }
+}
+
+/// A camera or card that did not answer a request at all (opening it, deleting files): the wait ends
+/// with a plain reason instead of lasting for ever. A late answer is ignored.
+struct DeviceRequestTimeout: LocalizedError, Equatable {
+    enum Request: Equatable { case openSession, delete }
+
+    var request: Request
+    var name: String
+    var seconds: TimeInterval
+
+    /// Opening a camera's session takes seconds; a minute without an answer is a camera that hangs.
+    static let openSessionLimit: TimeInterval = 60
+
+    /// Deleting has no progress to watch: a minute, plus a second per file.
+    static func deleteLimit(count: Int) -> TimeInterval { 60 + Double(max(0, count)) }
+
+    var errorDescription: String? {
+        let wait = ImportDurationText.short(seconds)
+        switch request {
+        case .openSession:
+            return "\(name) did not answer when the app tried to open it (waited \(wait))."
+        case .delete:
+            return "\(name) did not answer while deleting (waited \(wait))."
+        }
+    }
+
+    /// Runs `request` (it calls `answer` once with the device's error, or nil) and throws
+    /// `DeviceRequestTimeout` when there is no answer in `limit` seconds.
+    static func openSession(name: String, limit: TimeInterval = openSessionLimit,
+                            _ request: (_ answer: @escaping (Error?) -> Void) -> Void) async throws {
+        do {
+            let _: Void = try await StallGuard.run(limit: limit, poll: min(1, limit), onStall: {}) { _, finish in
+                request { error in
+                    if let error { finish(.failure(error)) } else { finish(.success(())) }
+                }
+            }
+        } catch is DeviceDownloadStall {
+            throw DeviceRequestTimeout(request: .openSession, name: name, seconds: limit)
+        }
+    }
+
+    /// Runs a delete request; its answer (the device's error, or nil), or `DeviceRequestTimeout` as the
+    /// error when there is none in time.
+    static func delete(name: String, count: Int, limit: TimeInterval? = nil,
+                       _ request: (_ answer: @escaping (Error?) -> Void) -> Void) async -> Error? {
+        let limit = limit ?? deleteLimit(count: count)
+        do {
+            let answer: Error? = try await StallGuard.run(limit: limit, poll: min(1, limit), onStall: {}) { _, finish in
+                request { error in finish(.success(error)) }
+            }
+            return answer
+        } catch {
+            return DeviceRequestTimeout(request: .delete, name: name, seconds: limit)
+        }
+    }
 }
 
 /// ImageCaptureCore's metadata dictionary, carried across the guard.

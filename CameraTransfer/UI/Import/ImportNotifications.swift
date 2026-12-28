@@ -33,11 +33,20 @@ enum ImportNotificationWording {
                                              body: "\(input.added.formatted()) of \(ImportCountWording.photos(input.total)) added. \(input.failed.formatted()) \(input.failed == 1 ? "is" : "are") still on the card. Open the app to try \(input.failed == 1 ? "it" : "them") again.")
         case .paused:
             // The person's own pause needs no notification.
-            guard input.pauseCause == .iOS || input.pauseCause == .appClosed else { return nil }
+            guard input.pauseCause == .iOS || input.pauseCause == .appClosed || input.pauseCause == .stopped else { return nil }
             return ImportNotificationContent(title: "\(card): \(block.word)",
                                              body: input.pauseCause == .iOS
                                                 ? "The import paused at \(at) while the app was in the background. Open the app to continue."
                                                 : "The import paused at \(at). Open the app to continue.")
+        case .needsYou where input.notRecorded > 0 && input.pauseCause == nil:
+            // Everything went in; only the record that keeps them from being imported twice is not saved yet.
+            return ImportNotificationContent(title: "\(card): \(block.word)",
+                                             body: "\(ImportCountWording.photos(input.newlyAdded).capitalizedFirst) added to Photos. The app could not save its record of them yet. Open the app.")
+        case .needsYou where input.pauseCause == nil:
+            // The run went to the end (nothing stopped it): the card's list was incomplete, or something
+            // could not be checked. Never "stopped".
+            return ImportNotificationContent(title: "\(card): \(block.word)",
+                                             body: "\(safe) Open the app to see what it needs.")
         case .needsYou:
             switch input.pauseCause {
             case .disconnected?:

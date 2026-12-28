@@ -108,20 +108,28 @@ enum CardScanner {
     struct Result: Sendable {
         var files: [CardFile] = []
         var ignored = 0
+        /// Folders and files the card would not let the scan read (a flaky card, a damaged folder): the
+        /// list is missing whatever they hold, and must never be taken for the whole card.
+        var unreadable = 0
     }
 
     static func scan(root: URL, isCancelled: () -> Bool = { false }, progress: (Int) -> Void = { _ in }) throws -> Result {
         let keys: [URLResourceKey] = [.isRegularFileKey, .isDirectoryKey, .fileSizeKey, .contentModificationDateKey]
+        let errors = UnreadableCounter()
         guard let enumerator = FileManager.default.enumerator(at: root,
                                                               includingPropertiesForKeys: keys,
-                                                              options: [.skipsHiddenFiles, .skipsPackageDescendants]) else {
+                                                              options: [.skipsHiddenFiles, .skipsPackageDescendants],
+                                                              errorHandler: { _, _ in errors.count += 1; return true }) else {
             throw CocoaError(.fileReadNoPermission)
         }
         var result = Result()
         var seen = 0
         for case let url as URL in enumerator {
             if isCancelled() { throw CancellationError() }
-            guard let values = try? url.resourceValues(forKeys: Set(keys)) else { continue }
+            guard let values = try? url.resourceValues(forKeys: Set(keys)) else {
+                errors.count += 1
+                continue
+            }
             // Shots the culling screen moved aside are neither culled nor imported again.
             if values.isDirectory == true, url.lastPathComponent == CullRejectMover.folderName {
                 enumerator.skipDescendants()
@@ -148,8 +156,13 @@ enum CardScanner {
                                          modified: values.contentModificationDate ?? Date(timeIntervalSince1970: 0)))
         }
         progress(seen)
+        result.unreadable = errors.count
         result.files.sort { $0.relativePath < $1.relativePath }
         return result
+    }
+
+    private final class UnreadableCounter: @unchecked Sendable {
+        var count = 0
     }
 }
 
