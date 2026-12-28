@@ -54,7 +54,10 @@ final class TemporaryFileSweeperTests: XCTestCase {
         }
         try file("ImportShare/\(UUID().uuidString)/DSC_0001.ARW", bytes: 30_000)
         let report = TemporaryFileSweeper.sweep(folder: root, madeBefore: afterEverything)
-        XCTAssertEqual(report.removedItems, TemporaryFileSweeper.sharedFolders.count + 1)
+        // Copies of photos from a card are never swept: they may be the only copy left.
+        XCTAssertFalse(TemporaryFileSweeper.sharedFolders.contains("ImportShare"))
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: root.appendingPathComponent("ImportShare").path).count, 1)
+        XCTAssertEqual(report.removedItems, TemporaryFileSweeper.sharedFolders.count)
         for name in TemporaryFileSweeper.sharedFolders {
             XCTAssertTrue(exists(name), name)
             XCTAssertEqual(try fm.contentsOfDirectory(atPath: root.appendingPathComponent(name).path), [], name)

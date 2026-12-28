@@ -23,7 +23,7 @@ enum TemporaryFileSweeper {
     /// Folders that hold one subfolder or file per job; their contents are swept, the folder stays.
     static let sharedFolders = [
         "LivePhotos", "BurstVideos", "LivePhotoKey", "Photo Edit Exports", "Photo Edit Pair Files", "ShareFlow",
-        "StoryEdits", "ClipsToShare", "QuickShare", "ResultsShare", "ImportShare", "DiagnosticsExport", "Sightings",
+        "StoryEdits", "ClipsToShare", "QuickShare", "ResultsShare", "DiagnosticsExport", "Sightings",
         "PhotosResourceRead",
     ]
 
