@@ -358,7 +358,8 @@ enum SampleData {
         defaults.set(djiBluetoothName, forKey: "djiBLEPeripheralName")
         defaults.set(screen == .autoTransfer ? AutoTransferMode.standard.rawValue : AutoTransferMode.manual.rawValue,
                      forKey: AutoTransferSettings.modeKey)
-        defaults.set("sample-pass", forKey: SettingsKey.ftpPassword)
+        // Secrets live in an in-memory store here: screenshot mode never reads or replaces the Keychain's.
+        SecretStore.shared = .inMemory([SettingsKey.ftpPassword: "sample-pass"])
         // Screens show what a new user gets: Wi-Fi downloads go to Photos.
         defaults.set(true, forKey: SettingsKey.exportAfterDownload)
         defaults.set(true, forKey: WirelessDestination.chosenKey)
