@@ -26,7 +26,7 @@ struct TripAlbumRow: View {
                     showsSheet = true
                 } label: {
                     ImportChevronRow(label: TripAlbumWording.rowTitle(plan, currentYear: TripAlbumNaming.year(of: Date())),
-                                     footnote: TripAlbumWording.rowFootnote)
+                                     footnote: TripAlbumWording.rowDetail(plan))
                 }
                 .buttonStyle(.plain)
             }

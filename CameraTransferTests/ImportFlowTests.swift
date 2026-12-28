@@ -36,13 +36,13 @@ final class ImportFlowTests: XCTestCase {
         XCTAssertEqual(block.status, .running)
         XCTAssertEqual(block.word, "Importing")
         XCTAssertEqual(block.step, "Step 1 of 2")
-        XCTAssertEqual(block.title, "Reading Card A")
+        XCTAssertEqual(block.title, "Reading \u{201C}Card A\u{201D}")
         XCTAssertEqual(block.count, "412 of 732")
         XCTAssertEqual(block.line, "About 6 min left")
         XCTAssertNil(block.cardDoneLine)
         XCTAssertEqual(block.button, .pause)
         XCTAssertTrue(block.button?.isSecondary == true, "Pause is secondary weight")
-        XCTAssertEqual(block.accessibilityLabel, "Importing, Step 1 of 2, Reading Card A, 412 of 732, About 6 min left")
+        XCTAssertEqual(block.accessibilityLabel, "Importing, Step 1 of 2, Reading \u{201C}Card A\u{201D}, 412 of 732, About 6 min left")
     }
 
     func testRunningStepTwoCountsPhotosAddedToPhotos() throws {
@@ -64,7 +64,7 @@ final class ImportFlowTests: XCTestCase {
         XCTAssertEqual(block.status, .paused)
         XCTAssertEqual(block.title, "298 of 732 imported")
         XCTAssertEqual(block.sentences, ["You paused this import.",
-                                         "298 photos are in Photos. The other 434 are still on Card A.",
+                                         "298 photos are in Photos. The other 434 are still on \u{201C}Card A\u{201D}.",
                                          "Tap Resume to import the remaining 434."])
         XCTAssertEqual(block.button, .resume)
     }
@@ -77,7 +77,7 @@ final class ImportFlowTests: XCTestCase {
         XCTAssertEqual(ImportStatusWording.block(closed)?.sentences.first, "The app was closed during this import.")
         var away = input(.unfinished)
         away.cardConnected = false
-        XCTAssertEqual(ImportStatusWording.block(away)?.sentences.last, "Connect Card A, then tap Resume to import the remaining 434.")
+        XCTAssertEqual(ImportStatusWording.block(away)?.sentences.last, "Connect \u{201C}Card A\u{201D}, then tap Resume to import the remaining 434.")
     }
 
     func testStoppedAfterEndImport() throws {
@@ -88,7 +88,7 @@ final class ImportFlowTests: XCTestCase {
         XCTAssertEqual(block.status, .stopped)
         XCTAssertEqual(block.title, "Import ended at 298 of 732")
         XCTAssertEqual(block.sentences, ["You ended this import.",
-                                         "298 photos are in Photos. The other 434 are still on Card A and were not imported.",
+                                         "298 photos are in Photos. The other 434 are still on \u{201C}Card A\u{201D} and were not imported.",
                                          "To bring them in, tap Import 434 Photos."])
         XCTAssertEqual(block.button, .importRemaining(434))
         XCTAssertEqual(block.button?.label, "Import 434 Photos")
@@ -100,8 +100,8 @@ final class ImportFlowTests: XCTestCase {
         gone.cardConnected = false
         let block = try XCTUnwrap(ImportStatusWording.block(gone))
         XCTAssertEqual(block.status, .needsYou)
-        XCTAssertEqual(block.title, "Reconnect Card A")
-        XCTAssertEqual(block.sentences, ["Card A was disconnected at 298 of 732.", "298 photos are in Photos.",
+        XCTAssertEqual(block.title, "Reconnect \u{201C}Card A\u{201D}")
+        XCTAssertEqual(block.sentences, ["\u{201C}Card A\u{201D} was disconnected at 298 of 732.", "298 photos are in Photos.",
                                          "Reconnect the card to import the remaining 434."])
         XCTAssertEqual(block.button, .resumeLater)
     }
@@ -123,7 +123,7 @@ final class ImportFlowTests: XCTestCase {
         unreadable.listFailure = "The card did not answer."
         let block = try XCTUnwrap(ImportStatusWording.block(unreadable))
         XCTAssertEqual(block.status, .couldnt)
-        XCTAssertEqual(block.word, "Couldn\u{2019}t Read Card A")
+        XCTAssertEqual(block.word, "Couldn\u{2019}t Read \u{201C}Card A\u{201D}")
         XCTAssertEqual(block.title, "The card stopped responding")
         XCTAssertEqual(block.sentences.count, 3)
         XCTAssertEqual(block.button?.label, "Try Again")
@@ -137,7 +137,7 @@ final class ImportFlowTests: XCTestCase {
         XCTAssertEqual(block.status, .partlyDone)
         XCTAssertEqual(block.title, "720 of 732 photos added")
         XCTAssertEqual(block.sentences, ["12 photos could not be added to Photos.",
-                                         "Their originals are still on Card A. Keep the card.",
+                                         "Their originals are still on \u{201C}Card A\u{201D}. Keep the card.",
                                          "Tap Try 12 Photos Again."])
         XCTAssertEqual(block.button?.label, "Try 12 Photos Again")
     }
@@ -158,7 +158,7 @@ final class ImportFlowTests: XCTestCase {
         nothing.alreadyInPhotos = 10
         let none = try XCTUnwrap(ImportStatusWording.block(nothing))
         XCTAssertEqual(none.status, .nothingNew, "a run that added nothing is never Done")
-        XCTAssertEqual(none.title, "Nothing new on Card A")
+        XCTAssertEqual(none.title, "Nothing new on \u{201C}Card A\u{201D}")
         XCTAssertEqual(none.sentences, ["Nothing was added to Photos."])
         XCTAssertEqual(none.button, .done)
     }
@@ -168,14 +168,14 @@ final class ImportFlowTests: XCTestCase {
         missing.pauseCause = .notListed
         let block = try XCTUnwrap(ImportStatusWording.block(missing))
         XCTAssertEqual(block.status, .needsYou)
-        XCTAssertEqual(block.title, "434 photos not found on Card A")
+        XCTAssertEqual(block.title, "434 photos not found on \u{201C}Card A\u{201D}")
         XCTAssertEqual(block.button, .readAgain)
     }
 
     func testCheckingBeforeContinuing() throws {
         let block = try XCTUnwrap(ImportStatusWording.block(input(.checking)))
         XCTAssertEqual(block.status, .preparing)
-        XCTAssertEqual(block.title, "Checking Card A\u{2026}")
+        XCTAssertEqual(block.title, "Checking \u{201C}Card A\u{201D}\u{2026}")
         XCTAssertEqual(block.line, "Comparing the card with the 298 photos in Photos")
         XCTAssertEqual(block.button, .pause)
     }
@@ -192,7 +192,7 @@ final class ImportFlowTests: XCTestCase {
     func testEndImportConfirmation() {
         XCTAssertEqual(ImportEndWording.title, "End this import?")
         XCTAssertEqual(ImportEndWording.message(added: 298, left: 434, cardName: "Card A"),
-                       "298 photos stay in Photos. The other 434 stay on Card A and are not imported.")
+                       "298 photos stay in Photos. The other 434 stay on \u{201C}Card A\u{201D} and are not imported.")
     }
 
     // MARK: Counting words
@@ -368,7 +368,7 @@ final class ImportFlowTests: XCTestCase {
         var done = input(.ended, added: 732)
         done.newlyAdded = 732
         XCTAssertEqual(content(done), ImportNotificationContent(
-            title: "Card A: Done", body: "732 photos added to Photos. All originals are copied. Check the card before you format it."))
+            title: "Card A: Done", body: "732 photos added to Photos. All originals are copied. Before you format the card, run Check Before Formatting."))
 
         var gone = input(.ended, added: 120, total: 404)
         gone.cardName = "Card B"
@@ -376,7 +376,7 @@ final class ImportFlowTests: XCTestCase {
         gone.cardConnected = false
         XCTAssertEqual(content(gone), ImportNotificationContent(
             title: "Card B: Needs You",
-            body: "Card B was disconnected at 120 of 404. 120 photos are in Photos. Reconnect the card to import the remaining 284."))
+            body: "\u{201C}Card B\u{201D} was disconnected at 120 of 404. 120 photos are in Photos. Reconnect the card to import the remaining 284."))
 
         var ios = input(.ended)
         ios.pauseCause = .iOS
@@ -476,8 +476,8 @@ final class ImportFlowTests: XCTestCase {
 
     func testCaptureTimeWording() {
         XCTAssertEqual(CaptureTimeShift.title(card: "Card A", detectedHours: 1),
-                       "Photos from Card A look 1 hour early compared with photos taken on this iPhone at about the same time.")
-        XCTAssertEqual(CaptureTimeShift.title(card: "Card A", detectedHours: nil), "Shift the capture time of photos from Card A")
+                       "Photos from \u{201C}Card A\u{201D} look 1 hour early compared with photos taken on this iPhone at about the same time.")
+        XCTAssertEqual(CaptureTimeShift.title(card: "Card A", detectedHours: nil), "Shift the capture time of photos from \u{201C}Card A\u{201D}")
         XCTAssertEqual(CaptureTimeShift.buttonLabel(photos: 732, hours: 1, minutes: 0), "Shift 732 Photos by +1 Hour")
         XCTAssertEqual(CaptureTimeShift.buttonLabel(photos: 732, hours: -2, minutes: -30), "Shift 732 Photos by -2 Hours 30 Min")
         XCTAssertEqual(CaptureTimeShift.buttonLabel(photos: 732, hours: 0, minutes: 0), "Choose a Shift")
@@ -531,9 +531,9 @@ final class ImportFlowTests: XCTestCase {
         let block = try XCTUnwrap(ImportStatusWording.block(input))
         XCTAssertEqual(block.status, .needsYou)
         XCTAssertEqual(block.title, "Different card connected")
-        XCTAssertEqual(block.sentences, ["This is Card B. The unfinished import is from Card A.",
-                                         "298 photos from Card A are in Photos. Nothing on Card B was changed.",
-                                         "Connect Card A to import its remaining 434, or tap Open Card B to start a new import."])
+        XCTAssertEqual(block.sentences, ["This is \u{201C}Card B\u{201D}. The unfinished import is from \u{201C}Card A\u{201D}.",
+                                         "298 photos from \u{201C}Card A\u{201D} are in Photos. Nothing on \u{201C}Card B\u{201D} was changed.",
+                                         "Connect \u{201C}Card A\u{201D} to import its remaining 434, or tap Open Card B to start a new import."])
         XCTAssertEqual(block.button?.label, "Open Card B")
         XCTAssertEqual(block.secondaryButton, .resumeLater)
         XCTAssertEqual(block.lists.first?.rows.map(\.label), ["Card A", "Card B"])

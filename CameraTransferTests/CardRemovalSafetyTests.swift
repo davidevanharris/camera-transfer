@@ -227,7 +227,7 @@ final class CardRemovalSafetyTests: XCTestCase {
 
     func testDoneNotificationKeepsItsWordsWhenTheCardIsSafe() {
         XCTAssertEqual(CardRemovalWording.doneNotification(added: 1, verdict: .safe),
-                       "1 photo added to Photos. All originals are copied. Check the card before you format it.")
+                       "1 photo added to Photos. All originals are copied. Before you format the card, run Check Before Formatting.")
     }
 
     func testTheRAWUnconfirmedBlockNeverShowsAGreenCheckWhileThePhotosAreOnlyOnTheCard() throws {
@@ -355,7 +355,7 @@ final class CardRemovalSafetyTests: XCTestCase {
         input.pauseCause = .notListed
         input.cardShowsNone = true
         let block = try XCTUnwrap(ImportStatusWording.block(input))
-        XCTAssertEqual(block.title, "188 photos not found on Card A")
+        XCTAssertEqual(block.title, "188 photos not found on \u{201C}Card A\u{201D}")
         XCTAssertTrue(block.sentences.contains(CardRemovalWording.cardShowsNone))
         XCTAssertTrue(CardRemovalWording.cardShowsNone.contains("stop using it"))
         XCTAssertTrue(CardRemovalWording.cardShowsNone.contains("often be recovered"))

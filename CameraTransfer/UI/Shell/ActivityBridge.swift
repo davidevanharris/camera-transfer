@@ -25,13 +25,14 @@ enum ActivityBridge {
             // The same step and count as the card's own screen (DESIGN-RULES 9): "Importing 412 of 732 ·
             // step 1 of 2"; step 2 is adding to Photos.
             let block = importer.isImporting ? importer.runningBlock : nil
+            // The object in the title ("Importing photos · 412 of 732"); the step and the card under it.
             let title = block.map { block in
-                ["Importing" + (block.count.map { " \($0)" } ?? ""), block.step?.lowercased()].compactMap { $0 }
-                    .joined(separator: " \u{00B7} ")
-            } ?? StatusWording.progress(verb: "Importing", done: progress.unitsDone, total: progress.unitsTotal)
+                ["Importing photos", block.count].compactMap { $0 }.joined(separator: " \u{00B7} ")
+            } ?? StatusWording.progress(verb: "Importing photos", done: progress.unitsDone, total: progress.unitsTotal)
             let stepTwo = block?.step == "Step 2 of 2"
+            let from = name.map { "From \u{201C}\($0)\u{201D}" } ?? (progress.currentName.isEmpty ? nil : progress.currentName)
             add(stepTwo ? .addingToPhotos : .cardImport, title: title,
-                detail: name.map { "From \($0)" } ?? (progress.currentName.isEmpty ? nil : progress.currentName),
+                detail: [block?.step, from].compactMap { $0 }.joined(separator: " \u{00B7} "),
                 progress: block?.fraction ?? fraction, place: place)
         }
 
@@ -49,7 +50,7 @@ enum ActivityBridge {
         // Wi-Fi downloads, one per camera.
         for model in app.orderedBrowsers where model.isDownloading {
             add(.wifiDownload, instance: model.camera.rawValue,
-                title: StatusWording.progress(verb: "Downloading", done: model.completedCount, total: model.totalCount),
+                title: StatusWording.progress(verb: "Downloading photos", done: model.completedCount, total: model.totalCount),
                 detail: "From the \(model.camera.shortName) over Wi-Fi",
                 progress: model.totalCount > 0 ? Double(model.completedCount) / Double(model.totalCount) : nil,
                 place: .camera(model.camera))
@@ -67,7 +68,7 @@ enum ActivityBridge {
         let raw = app.rawPairingModel
         if raw.phase == .running {
             add(.rawPairing,
-                title: StatusWording.progress(verb: "Pairing RAWs", done: raw.progress?.done ?? 0, total: raw.progress?.total ?? 0),
+                title: StatusWording.progress(verb: "Pairing RAW files", done: raw.progress?.done ?? 0, total: raw.progress?.total ?? 0),
                 detail: raw.progress?.currentName,
                 progress: raw.progress.map { $0.total > 0 ? Double($0.done) / Double($0.total) : 0 },
                 place: .onDevice)

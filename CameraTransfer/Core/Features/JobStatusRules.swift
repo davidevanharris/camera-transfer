@@ -100,14 +100,25 @@ enum JobPauseCause: Equatable, Sendable {
     /// Low Power Mode is on.
     case lowPower
 
-    /// A few words that fit beside "Open to continue" on one Lock Screen line.
+    /// What happened, as one short sentence that fits one Lock Screen line on the smallest iPhone
+    /// (32 characters or fewer). "App not on screen · Open to continue" was jargon and wrapped.
     var words: String {
         switch self {
-        case .appNotOnScreen: return "App not on screen"
-        case .systemEnded: return "iOS stopped it"
+        case .appNotOnScreen: return "Paused when you left the app"
+        case .systemEnded: return "iOS paused it in the background"
         case .you: return "You paused it"
-        case .hot: return "Device too warm"
-        case .lowPower: return "Low Power Mode is on"
+        case .hot: return "Paused: the device is too warm"
+        case .lowPower: return "Paused for Low Power Mode"
+        }
+    }
+
+    /// What to do, on its own line (32 characters or fewer).
+    var instruction: String {
+        switch self {
+        // Opening the app does not continue a pause you chose: Resume does.
+        case .you: return JobStatusRules.resumeInApp
+        case .hot: return "Open the app once it has cooled"
+        case .appNotOnScreen, .systemEnded, .lowPower: return JobStatusRules.openToContinue
         }
     }
 }
@@ -127,11 +138,11 @@ struct JobSnapshot: Equatable, Sendable {
 }
 
 enum JobStatusRules {
-    static let openToContinue = "Open the app to continue"
-    /// The instruction after a cause, short enough for both to share a line.
-    static let openToContinueShort = "Open to continue"
+    static let openToContinue = "Open the app to go on"
     /// After "You paused it": a pause the person chose goes on only with Resume.
-    static let resumeInApp = "Resume in the app"
+    static let resumeInApp = "Tap Resume in the app"
+    /// The longest a Lock Screen line may be (smallest iPhone, default text size, beside the symbol).
+    static let lockScreenLineLimit = 32
     static let openForDetails = "Open the app to see what went wrong"
     static let continuesInApp = "Continues while the app is open"
     static let separator = " \u{00B7} "
@@ -153,6 +164,14 @@ enum JobStatusRules {
     /// Only finished work fills the bar; a paused or stopped job never looks done.
     static func showsFullProgress(_ state: JobState) -> Bool {
         state == .finished
+    }
+
+    /// A pause or stop that came when every item was already done is a finished job: "Analysis paused"
+    /// over "1,985 of 1,985" and "Open the app to continue" told the person to come back for nothing.
+    /// A failure stays a failure.
+    static func outcome(_ outcome: BackgroundWorkOutcome, done: Int?, total: Int?) -> BackgroundWorkOutcome {
+        guard outcome == .paused || outcome == .cancelled, let total, total > 0, let done, done >= total else { return outcome }
+        return .success
     }
 
     static func state(for outcome: BackgroundWorkOutcome) -> JobState {
@@ -189,8 +208,9 @@ enum JobStatusRules {
         case .running:
             return count ?? nonEmpty(job.detail) ?? percent(job.fraction) ?? ""
         case .paused:
-            // What to do first: a long count may be cut off at the end, the instruction never.
-            return [pausedLine(job.pauseCause), count].compactMap { $0 }.joined(separator: separator)
+            // One line here: what to do first (the title already says it paused), so only the count can
+            // be cut off at the end.
+            return [job.pauseCause?.instruction ?? openToContinue, count].compactMap { $0 }.joined(separator: separator)
         case .stopped:
             return count.map { "\($0) done" } ?? "What was done is kept"
         case .finished:
@@ -209,12 +229,11 @@ enum JobStatusRules {
         }
     }
 
-    /// "App not on screen · Open to continue": the cause, then what to do. Without a known cause, the instruction alone.
+    /// Two lines: what happened, then what to do ("Paused when you left the app" / "Open the app to go
+    /// on"); each fits one Lock Screen line. Without a known cause, the instruction alone.
     static func pausedLine(_ cause: JobPauseCause?) -> String {
         guard let cause else { return openToContinue }
-        // Opening the app does not continue a pause you chose: Resume does.
-        if cause == .you { return cause.words + separator + resumeInApp }
-        return cause.words + separator + openToContinueShort
+        return cause.words + "\n" + cause.instruction
     }
 
     /// The Live Activity shows its own count beside the detail line only while the job runs or is paused.

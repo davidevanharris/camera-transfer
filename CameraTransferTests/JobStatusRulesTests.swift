@@ -14,7 +14,7 @@ final class JobStatusRulesTests: XCTestCase {
         let title = JobStatusRules.title(.analysis, .paused)
         let subtitle = JobStatusRules.systemSubtitle(.analysis, job)
         XCTAssertEqual(title, "Analysis paused")
-        XCTAssertEqual(subtitle, "Open the app to continue \u{00B7} 557 of 1,939")
+        XCTAssertEqual(subtitle, "Open the app to go on \u{00B7} 557 of 1,939")
         XCTAssertTrue(JobStatusRules.completesTaskSuccessfully(.paused), "false would make iOS show \"Task failed\"")
         XCTAssertFalse(JobStatusRules.showsFullProgress(.paused))
         for words in allWords {
@@ -30,8 +30,8 @@ final class JobStatusRulesTests: XCTestCase {
         XCTAssertEqual(JobStatusRules.state(for: .paused), .paused)
         let job = JobSnapshot(state: .paused, done: 120, total: 800)
         XCTAssertEqual(JobStatusRules.title(.importing, .paused), "Import paused")
-        XCTAssertEqual(JobStatusRules.systemSubtitle(.importing, job), "Open the app to continue \u{00B7} 120 of 800")
-        XCTAssertEqual(JobStatusRules.liveActivityDetail(.importing, job), "Open the app to continue")
+        XCTAssertEqual(JobStatusRules.systemSubtitle(.importing, job), "Open the app to go on \u{00B7} 120 of 800")
+        XCTAssertEqual(JobStatusRules.liveActivityDetail(.importing, job), "Open the app to go on")
     }
 
     func testARealErrorSaysFailedAndWhatToDo() {
@@ -107,8 +107,11 @@ final class JobStatusRulesTests: XCTestCase {
             for cause in allCauses {
                 let job = JobSnapshot(state: .paused, pauseCause: cause, done: big - 1, total: big)
                 let detail = JobStatusRules.liveActivityDetail(words, job)
-                XCTAssertLessThanOrEqual(detail.count, 40, detail)
-                XCTAssertTrue(JobStatusRules.systemSubtitle(words, job).hasPrefix(detail), "the cause and the instruction come before the count")
+                // Two lines, what happened then what to do, each within one Lock Screen line.
+                let lines = detail.components(separatedBy: "\n")
+                XCTAssertEqual(lines.count, 2, detail)
+                for line in lines { XCTAssertLessThanOrEqual(line.count, JobStatusRules.lockScreenLineLimit, line) }
+                XCTAssertTrue(JobStatusRules.systemSubtitle(words, job).hasPrefix(cause.instruction), "what to do comes before the count")
             }
         }
     }
@@ -119,13 +122,17 @@ final class JobStatusRulesTests: XCTestCase {
 
     func testAPausedJobSaysWhyThenWhatToDo() {
         let job = JobSnapshot(state: .paused, pauseCause: .appNotOnScreen, done: 1159, total: 1903)
-        XCTAssertEqual(JobStatusRules.liveActivityDetail(.analysis, job), "App not on screen \u{00B7} Open to continue")
-        XCTAssertEqual(JobStatusRules.systemSubtitle(.analysis, job), "App not on screen \u{00B7} Open to continue \u{00B7} 1,159 of 1,903")
-        XCTAssertEqual(JobStatusRules.pausedLine(.systemEnded), "iOS stopped it \u{00B7} Open to continue")
-        XCTAssertEqual(JobStatusRules.pausedLine(.you), "You paused it \u{00B7} Resume in the app", "opening the app does not resume a pause you chose")
-        XCTAssertLessThanOrEqual(JobStatusRules.pausedLine(.you).count, 40)
-        XCTAssertEqual(JobStatusRules.pausedLine(.hot), "Device too warm \u{00B7} Open to continue")
-        XCTAssertEqual(JobStatusRules.pausedLine(.lowPower), "Low Power Mode is on \u{00B7} Open to continue")
+        // The owner's Lock Screen read "App not on screen · Open to continue" (jargon, and it wrapped).
+        XCTAssertEqual(JobStatusRules.liveActivityDetail(.analysis, job), "Paused when you left the app\nOpen the app to go on")
+        XCTAssertEqual(JobStatusRules.systemSubtitle(.analysis, job), "Open the app to go on \u{00B7} 1,159 of 1,903")
+        XCTAssertEqual(JobStatusRules.pausedLine(.systemEnded), "iOS paused it in the background\nOpen the app to go on")
+        XCTAssertEqual(JobStatusRules.pausedLine(.you), "You paused it\nTap Resume in the app", "opening the app does not resume a pause you chose")
+        XCTAssertEqual(JobStatusRules.pausedLine(.hot), "Paused: the device is too warm\nOpen the app once it has cooled")
+        XCTAssertEqual(JobStatusRules.pausedLine(.lowPower), "Paused for Low Power Mode\nOpen the app to go on")
+        for cause in allCauses {
+            XCTAssertLessThanOrEqual(cause.words.count, JobStatusRules.lockScreenLineLimit, cause.words)
+            XCTAssertLessThanOrEqual(cause.instruction.count, JobStatusRules.lockScreenLineLimit, cause.instruction)
+        }
         XCTAssertEqual(JobStatusRules.pausedLine(nil), JobStatusRules.openToContinue, "no known cause: the instruction alone")
         XCTAssertEqual(Set(allCauses.map(\.words)).count, allCauses.count, "every cause reads differently")
     }
@@ -168,7 +175,7 @@ final class JobStatusRulesTests: XCTestCase {
         XCTAssertEqual(work.liveActivityProgress.contentState(now: Date()).countLine, "557 of 1,939")
         // ...and still goes out with the pause: the system's last words carry the same count.
         scheduler.submissions[0].expired(handle)
-        XCTAssertEqual(handle.titles.last?.1, "iOS stopped it \u{00B7} Open to continue \u{00B7} 557 of 1,939")
+        XCTAssertEqual(handle.titles.last?.1, "Open the app to go on \u{00B7} 557 of 1,939")
         XCTAssertEqual(handle.completions.first, true)
     }
 
@@ -201,5 +208,54 @@ final class JobStatusRulesTests: XCTestCase {
         work.finish(.failure)
         XCTAssertEqual(handle.completions, [false])
         XCTAssertEqual(handle.titles.last?.0, "Import needs you")
+    }
+
+    // MARK: The owner's Lock Screen: "Analysis paused" over "1,985 of 1,985"
+
+    func testAPauseOrStopAfterTheLastItemIsFinished() {
+        let outcomes: [BackgroundWorkOutcome] = [.paused, .cancelled, .success, .failure]
+        let counts: [(Int?, Int?)] = [(nil, nil), (0, 0), (0, 10), (9, 10), (10, 10), (11, 10), (1_985, 1_985), (5, nil), (nil, 5)]
+        for outcome in outcomes {
+            for (done, total) in counts {
+                let result = JobStatusRules.outcome(outcome, done: done, total: total)
+                let complete = (total ?? 0) > 0 && (done ?? -1) >= (total ?? 0)
+                switch outcome {
+                case .paused, .cancelled:
+                    XCTAssertEqual(result, complete ? .success : outcome, "\(outcome) \(String(describing: done)) of \(String(describing: total))")
+                case .success, .failure:
+                    XCTAssertEqual(result, outcome, "a finished or failed job keeps its outcome")
+                }
+            }
+        }
+    }
+
+    func testAFinishedPauseNeverTellsYouToOpenTheApp() {
+        for cause in allCauses {
+            let outcome = JobStatusRules.outcome(.paused, done: 1_985, total: 1_985)
+            let state = JobStatusRules.state(for: outcome)
+            let job = JobSnapshot(state: state, pauseCause: cause, done: 1_985, total: 1_985)
+            XCTAssertEqual(JobStatusRules.title(.analysis, state), "Photos ready to review")
+            XCTAssertEqual(JobStatusRules.liveActivityDetail(.analysis, job), "1,985 analyzed")
+            XCTAssertFalse(JobStatusRules.systemSubtitle(.analysis, job).contains("Open"))
+        }
+    }
+
+    @MainActor
+    func testAPauseAfterTheLastPhotoTellsTheSystemItIsFinished() {
+        let scheduler = FakeTaskScheduler()
+        let work = BackgroundWork(kind: .cullingAnalysis, scheduler: scheduler, isAppActive: { false },
+                                  now: { Date(timeIntervalSince1970: 1_800_000_000) }, heartbeatInterval: 3600,
+                                  bundleID: "example.app")
+        work.log = { _ in }
+        work.activityCenter = nil
+        work.begin(title: "Analyzing", subtitle: "1985 photos")
+        let handle = FakeTaskHandle()
+        scheduler.submissions[0].launched(handle)
+        work.report(done: 1_985, of: 1_985, verb: "Analyzed", subtitle: "")
+        // The app left the screen as the last photo finished.
+        work.finish(.paused, pauseCause: .appNotOnScreen)
+        XCTAssertEqual(handle.titles.last?.0, "Photos ready to review")
+        XCTAssertEqual(handle.titles.last?.1, "1,985 analyzed")
+        XCTAssertEqual(handle.completions.last, true)
     }
 }

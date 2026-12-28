@@ -203,6 +203,6 @@ enum ImportDeleteWording {
         let checked = destination == .appFolder
             ? "Only files whose copy in this app's folder was checked"
             : "Only files whose copy Photos was read back to confirm (the RAW too, for pairs)"
-        return "\(ImportCountWording.files(items.count).capitalizedFirst)\(breakdown) \(items.count == 1 ? "is" : "are") deleted from \(cardName). For RAW+JPEG pairs, both the RAW and the JPEG file are deleted. \(checked) and that were checked against the card are included; nothing else is touched.\(kept) This cannot be undone."
+        return "\(ImportCountWording.files(items.count).capitalizedFirst)\(breakdown) \(items.count == 1 ? "is" : "are") deleted from \(NameInText.quoted(cardName)). For RAW+JPEG pairs, both the RAW and the JPEG file are deleted. \(checked) and that were checked against the card are included; nothing else is touched.\(kept) This cannot be undone."
     }
 }

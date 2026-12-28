@@ -36,7 +36,7 @@ struct BackupToDriveView: View {
                 resultSections(report)
             } else {
                 Section {
-                    Text("Copies every file from \(source.name) into a folder you choose, for example on a drive connected by USB-C. Each copy is read back and compared with the original before it counts as backed up.")
+                    Text("Copies every file from \(NameInText.quoted(source.name)) into a folder you choose, for example on a drive connected by USB-C. Each copy is read back and compared with the original before it counts as backed up.")
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Section {
@@ -220,8 +220,8 @@ struct BackupToDriveView: View {
     @MainActor
     private func update(_ value: BackupProgress) {
         progress = value
-        ActivityCenter.shared.update(.backup, verb: "Backing Up", done: min(value.fileIndex + 1, value.fileCount),
-                                     total: value.fileCount, detail: "\(source.name) \u{00B7} files")
+        ActivityCenter.shared.update(.backup, verb: JobWords.backup.running + " files", done: min(value.fileIndex + 1, value.fileCount),
+                                     total: value.fileCount, detail: "From \u{201C}\(source.name)\u{201D}")
         let input = ImportETAEstimator.Input(cardBytesDone: value.bytesDone, cardBytesTotal: value.bytesTotal,
                                              cardFinished: false,
                                              photosItemsDone: value.fileIndex, photosItemsTotal: value.fileCount,

@@ -242,7 +242,7 @@ enum ImportEmptyWording {
         if found == 0 {
             return ImportEmptyStatus(symbol: "photo.on.rectangle",
                                      title: "No photos or videos found",
-                                     message: "Nothing on \(sourceName) looks like a photo, RAW file or video. If that seems wrong, read it again.",
+                                     message: "Nothing on \(NameInText.quoted(sourceName)) looks like a photo, RAW file or video. If that seems wrong, read it again.",
                                      action: .readAgain)
         }
         if rejectedEarlier > 0 {
@@ -252,7 +252,7 @@ enum ImportEmptyWording {
                                      action: .showRejectedEarlier)
         }
         return ImportEmptyStatus(symbol: "checkmark.circle", title: "Nothing new to import",
-                                 message: "Everything on \(sourceName) was imported before.", action: .showImportedBefore)
+                                 message: "Everything on \(NameInText.quoted(sourceName)) was imported before.", action: .showImportedBefore)
     }
 }
 
@@ -338,6 +338,6 @@ enum ImportButtonWording {
 enum ImportNotRecordedWording {
     static func afterRelaunch(count: Int, card: String) -> String {
         let items = count == 1 ? "1 item" : "\(count.formatted()) items"
-        return "\(items) imported earlier from \(card) could not be marked as imported. They are in Photos; if the card shows them as new, there is no need to import them again."
+        return "\(items) imported earlier from \(NameInText.quoted(card)) could not be marked as imported. They are in Photos; if the card shows them as new, there is no need to import them again."
     }
 }

@@ -74,9 +74,10 @@ typealias OperationStatus = StatusKind
 
 /// Short wording shared by every screen (the table in docs/STATUS-LANGUAGE.md).
 enum StatusWording {
-    /// "Importing 12 of 80"; "Importing" when the total is not known yet.
+    /// "Importing photos · 12 of 80"; the verb alone when the total is not known yet. The verb names its
+    /// object ("Identifying wildlife", not "Identifying"), so the pill says what is being counted.
     static func progress(verb: String, done: Int, total: Int) -> String {
-        total > 0 ? "\(verb) \(done.formatted()) of \(total.formatted())" : verb
+        total > 0 ? "\(verb) \u{00B7} \(done.formatted()) of \(total.formatted())" : verb
     }
 
     /// "2 running" (kept for callers that only know a count).
@@ -158,5 +159,20 @@ enum StatusWording {
         case .stopped, .interrupted:
             return entry.remaining > 0 ? "\(entry.remaining.formatted()) left to import" : nil
         }
+    }
+}
+
+/// One rule for a name the person or a device chose (card, album, camera label, folder, story) inside a
+/// sentence: it goes in curly quotes, so it never runs into the words around it ("in the album 2025 Move
+/// to Lightroom later if upgrade storage." read as one sentence). Generic stand-ins ("the card") and
+/// names already quoted are left as they are.
+enum NameInText {
+    static func quoted(_ name: String) -> String {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return name }
+        if trimmed.hasPrefix("\u{201C}") || trimmed.hasPrefix("\"") { return trimmed }
+        let lower = trimmed.lowercased()
+        for generic in ["the ", "this ", "your ", "a "] where lower.hasPrefix(generic) { return trimmed }
+        return "\u{201C}\(trimmed)\u{201D}"
     }
 }

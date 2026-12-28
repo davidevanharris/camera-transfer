@@ -16,7 +16,13 @@ struct ImportStatusBlockView: View {
     var body: some View {
         let _ = SampleTicker.watch()
         VStack(alignment: .leading, spacing: 0) {
-            statusLine
+            if block.status == .done {
+                // One headline: "Done" above it and on the button said the same thing twice.
+                doneHeadline
+            } else {
+                statusLine
+            }
+            if block.status != .done {
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.m) {
                     title.fixedSize()
@@ -29,13 +35,15 @@ struct ImportStatusBlockView: View {
                 }
             }
             .padding(.top, Spacing.xxs)
+            }
             if let fraction = block.fraction {
                 ImportStatusBar(fraction: fraction, color: StatusStyle.color(block.status))
                     .padding(.top, 9)
             }
-            if block.line != nil || details != nil {
+            if (block.line != nil && block.status != .done) || details != nil {
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.m) {
-                    if let line = block.line {
+                    // Done folds "Took 4 min" into its summary line (`ImportStateBody.finish`).
+                    if let line = block.line, block.status != .done {
                         Text(line)
                             .font(.footnote)
                             .monospaced()
@@ -68,9 +76,24 @@ struct ImportStatusBlockView: View {
         }
         .padding(.horizontal, Spacing.screen)
         .padding(.top, Spacing.xs)
-        .padding(.bottom, details == nil && block.line == nil ? 10 : 0)
+        .padding(.bottom, details == nil && (block.line == nil || block.status == .done) ? 10 : 0)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
+    }
+
+    /// Done: the green check and what was added, as one headline (the status word is said by the check).
+    private var doneHeadline: some View {
+        Label {
+            Text(block.title)
+                .font(.title3.weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: StatusKind.done.symbol)
+                .foregroundStyle(StatusStyle.color(.done))
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(block.accessibilityLabel)
+        .accessibilityIdentifier("import.status")
     }
 
     /// The status word and the step on one row; the step goes under the word when both do not fit
@@ -414,7 +437,7 @@ struct ImportStateBody: View {
             if model.showsRunDetails || alwaysShowsDetails, block.status == .running {
                 detailsList
             }
-            if let line = block.cardDoneLine {
+            if let line = block.cardDoneLine, block.status != .done {
                 Label {
                     Text(line).fixedSize(horizontal: false, vertical: true)
                 } icon: {
@@ -422,7 +445,7 @@ struct ImportStateBody: View {
                 }
                 .font(.body)
                 .padding(.horizontal, Spacing.screen)
-            } else if let line = block.cardKeepLine {
+            } else if let line = block.cardKeepLine, block.status != .done {
                 // Never a green check while a photo exists only on the card.
                 Label {
                     Text(line).fixedSize(horizontal: false, vertical: true)
@@ -498,7 +521,8 @@ struct ImportStateBody: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// U3 (spec 2.10): where they are, a strip, the counts, Next Steps. Shown only for Done.
+    /// Done, in the order the person needs it: where the photos are, a strip, one summary line, the card
+    /// and its check, then optional next steps.
     @ViewBuilder
     private var finish: some View {
         if let destination = doneDestination {
@@ -511,32 +535,38 @@ struct ImportStateBody: View {
         if !added.isEmpty {
             ImportStartStrip(model: model, units: added)
         }
-        if let counts = finishCounts {
-            Text(counts)
+        let parts = ImportDoneWording.summaryParts(pairs: model.summary?.importedPairs ?? 0,
+                                                   files: model.summary?.importedFiles ?? 0,
+                                                   took: block.line)
+        if !parts.isEmpty {
+            SeparatedLine(parts: parts)
                 .font(.footnote)
-                .monospaced()
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, Spacing.screen)
         }
+        cardSafety
         TripAlbumRow(model: model)
+        let steps = ImportNextStep.steps(cardIsFolder: model.currentSource is FolderImportSource,
+                                         canEditPhotos: PhotoAccess.hasFullLibrary() && !model.importedAssetIDs.isEmpty,
+                                         travelStep: TravelSettings.autoStepOn())
+            .filter { $0 != .checkBeforeFormatting || !showsCheckButton }
         VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: Spacing.xs) {
-                Text("Next Steps")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, Spacing.screen + Spacing.xs)
-                ImportList {
-                    ForEach(Array(ImportNextStep.steps(cardIsFolder: model.currentSource is FolderImportSource,
-                                                        canEditPhotos: PhotoAccess.hasFullLibrary() && !model.importedAssetIDs.isEmpty,
-                                                        travelStep: TravelSettings.autoStepOn()).enumerated()),
-                            id: \.element) { index, step in
-                        if index > 0 { Divider().padding(.leading, Spacing.screen) }
-                        Button {
-                            onNextStep(step)
-                        } label: {
-                            ImportChevronRow(label: step.title, footnote: step.subtitle)
+            if !steps.isEmpty {
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    Text("Next Steps")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, Spacing.screen + Spacing.xs)
+                    ImportList {
+                        ForEach(Array(steps.enumerated()), id: \.element) { index, step in
+                            if index > 0 { Divider().padding(.leading, Spacing.screen) }
+                            Button {
+                                onNextStep(step)
+                            } label: {
+                                ImportChevronRow(label: step.title, footnote: step.subtitle)
+                            }
+                            .buttonStyle(.plain)
                         }
-                        .buttonStyle(.plain)
                     }
                 }
             }
@@ -545,6 +575,35 @@ struct ImportStateBody: View {
                                  spacingAbove: Spacing.l) {
                 onNextStep(.openLearn)
             }
+        }
+    }
+
+    /// The card on the done screen: what is true about it, and the check right there.
+    private var showsCheckButton: Bool { block.cardDoneLine != nil || block.cardKeepLine != nil }
+
+    @ViewBuilder
+    private var cardSafety: some View {
+        if block.cardDoneLine != nil || block.cardKeepLine != nil {
+            VStack(alignment: .leading, spacing: Spacing.s) {
+                if block.cardDoneLine != nil {
+                    Label {
+                        Text(CardRemovalWording.copiedShort).fixedSize(horizontal: false, vertical: true)
+                    } icon: {
+                        Image(systemName: "sdcard").foregroundStyle(.secondary)
+                    }
+                } else if let line = block.cardKeepLine {
+                    // Never a green check while a photo exists only on the card.
+                    Label {
+                        Text(CardRemovalWording.besideCheckButton(line)).fixedSize(horizontal: false, vertical: true)
+                    } icon: {
+                        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(StatusStyle.amber)
+                    }
+                }
+                Button(ImportNextStep.checkBeforeFormatting.title) { onNextStep(.checkBeforeFormatting) }
+                    .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
+            }
+            .font(.body)
+            .padding(.horizontal, Spacing.screen)
         }
     }
 
@@ -561,21 +620,10 @@ struct ImportStateBody: View {
             : "Keep the card connected until step 1 is finished. " + stay
     }
 
-    /// "828 files · 96 RAW + JPEG pairs".
-    private var finishCounts: String? {
-        guard let summary = model.summary, summary.importedFiles > 0 else { return nil }
-        var parts = [ImportCountWording.files(summary.importedFiles)]
-        if summary.importedPairs > 0 { parts.append("\(summary.importedPairs.formatted()) RAW + JPEG \(summary.importedPairs == 1 ? "pair" : "pairs")") }
-        if summary.importedVideos > 0 { parts.append(ImportCountWording.videos(summary.importedVideos)) }
-        return parts.joined(separator: " \u{00B7} ")
-    }
-
     private var doneDestination: String? {
-        guard let summary = model.summary, summary.imported > 0 else { return nil }
-        // Named, never "They": this line comes right after the card warning about files that were not imported.
-        let added = summary.imported == 1 ? "The photo added is" : "The \(summary.imported.formatted()) photos added are"
-        if let album = summary.albumTitle { return "\(added) in Photos, in the album \(album)." }
-        return (model.session?.header.options.destination ?? .photos) == .photos ? "\(added) in Photos." : nil
+        guard let summary = model.summary else { return nil }
+        return ImportDoneWording.destination(added: summary.imported, album: summary.albumTitle,
+                                             toPhotos: (model.session?.header.options.destination ?? .photos) == .photos)
     }
 
     /// Details (spec 2.5): both counts, size, speed, current file, album, Cull While Importing.

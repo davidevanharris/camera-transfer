@@ -246,16 +246,25 @@ enum TripAlbumRunner {
 // MARK: - Wording
 
 enum TripAlbumWording {
-    /// The done card's row: "Make Album: 12–19 Dec", or "Make Albums: 3 Trips".
+    /// The done card's row: "Make an Album for 12–19 Dec", or "Make 3 Albums, One per Trip".
     static func rowTitle(_ plan: TripAlbumPlan, currentYear: Int, locale: Locale = .current) -> String {
         guard plan.proposals.count == 1, let only = plan.proposals.first else {
-            return "Make Albums: \(plan.proposals.count.formatted()) Trips"
+            return "Make \(plan.proposals.count.formatted()) Albums, One per Trip"
         }
-        if only.extendsKnownTrip { return "Add to Album: \(only.title)" }
-        return "Make Album: " + TripAlbumNaming.name(start: only.start, end: only.end, omittingYear: currentYear, locale: locale)
+        if only.extendsKnownTrip { return "Add to the Album \(NameInText.quoted(only.title))" }
+        return "Make an Album for " + TripAlbumNaming.name(start: only.start, end: only.end, omittingYear: currentYear, locale: locale)
     }
 
-    static let rowFootnote = "Groups these photos by capture date. Nothing is added until you tap the button."
+    /// What tapping the row does (it opens a preview; nothing changes until its button). "Groups these photos
+    /// by capture date. Nothing is added until you tap the button." left "the button" unclear.
+    static func rowDetail(_ plan: TripAlbumPlan) -> String {
+        let photos = plan.photoCount == 1 ? "this photo" : "these \(plan.photoCount.formatted()) photos"
+        guard plan.proposals.count == 1, let only = plan.proposals.first else {
+            return "Puts \(photos) in \(plan.proposals.count.formatted()) new albums by date. You see them before they are made."
+        }
+        if only.extendsKnownTrip { return "Adds \(photos) to it. You see them before anything is added." }
+        return "Puts \(photos) in a new album. You see it before it is made."
+    }
 
     /// The sheet's button: "Add 120 Photos to 1 Album", "Add 450 Photos to 4 Albums".
     static func buttonTitle(_ plan: TripAlbumPlan) -> String {

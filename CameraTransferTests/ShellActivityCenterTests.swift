@@ -34,7 +34,7 @@ final class ShellActivityCenterTests: XCTestCase {
         center.now = { clock }
         XCTAssertNil(ActivityCenter.summary(center.activities))
         center.update(.backup, verb: "Backing up", done: 1, total: 4)
-        XCTAssertEqual(ActivityCenter.summary(center.activities), "Backing up 1 of 4")
+        XCTAssertEqual(ActivityCenter.summary(center.activities), "Backing up \u{00B7} 1 of 4")
         XCTAssertEqual(center.activities.first?.progress ?? 0, 0.25, accuracy: 0.0001)
         clock += 1
         center.update(.cullAnalysis, title: "Analyzing")

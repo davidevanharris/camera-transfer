@@ -3141,7 +3141,7 @@ enum ImportErrorWording {
     static let didntStart = "The import didn\u{2019}t start. Nothing was copied, and the card is unchanged. Try again; if it fails again, reconnect the card."
 
     static func queuedDidntStart(_ card: String) -> String {
-        "The next import (from \(card)) didn\u{2019}t start. \(card) is unchanged. Open it and tap Import."
+        "The next import (from \(NameInText.quoted(card))) didn\u{2019}t start. \(NameInText.quoted(card)) is unchanged. Open it and tap Import."
     }
 
     static let notInAlbum = "The photos are in Photos, but they couldn\u{2019}t be added to the album. Nothing was lost. Try again, or add them in Photos."

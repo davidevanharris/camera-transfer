@@ -90,7 +90,7 @@ final class TripAlbumTests: XCTestCase {
         let plan = TripAlbumPlanner.plan(secondCard, mode: .trip, known: known, locale: en)
         XCTAssertEqual(plan.proposals.map(\.title), ["12\u{2013}16 Dec 2026"])
         XCTAssertEqual(plan.proposals.first?.extendsKnownTrip, true)
-        XCTAssertEqual(TripAlbumWording.rowTitle(plan, currentYear: 2026, locale: en), "Add to Album: 12\u{2013}16 Dec 2026")
+        XCTAssertEqual(TripAlbumWording.rowTitle(plan, currentYear: 2026, locale: en), "Add to the Album \u{201C}12\u{2013}16 Dec 2026\u{201D}")
 
         // Far from any known trip: a new album.
         let later = TripAlbumPlanner.plan([photo("z", date(2027, 2, 1))], mode: .trip, known: known, locale: en)
@@ -172,12 +172,14 @@ final class TripAlbumTests: XCTestCase {
     func testRowAndButtonWording() {
         let one = TripAlbumPlanner.plan([photo("a", date(2026, 12, 12)), photo("b", date(2026, 12, 19))], mode: .trip,
                                         gap: 8 * 24 * 3600, locale: en)
-        XCTAssertEqual(TripAlbumWording.rowTitle(one, currentYear: 2026, locale: en), "Make Album: 12\u{2013}19 Dec")
+        XCTAssertEqual(TripAlbumWording.rowTitle(one, currentYear: 2026, locale: en), "Make an Album for 12\u{2013}19 Dec")
+        XCTAssertEqual(TripAlbumWording.rowDetail(one), "Puts these 2 photos in a new album. You see it before it is made.")
         XCTAssertEqual(TripAlbumWording.buttonTitle(one), "Add 2 Photos to 1 Album")
 
         let three = TripAlbumPlanner.plan([photo("a", date(2026, 1, 1)), photo("b", date(2026, 2, 1)), photo("c", date(2026, 3, 1))],
                                           mode: .trip, locale: en)
-        XCTAssertEqual(TripAlbumWording.rowTitle(three, currentYear: 2026, locale: en), "Make Albums: 3 Trips")
+        XCTAssertEqual(TripAlbumWording.rowTitle(three, currentYear: 2026, locale: en), "Make 3 Albums, One per Trip")
+        XCTAssertEqual(TripAlbumWording.rowDetail(three), "Puts these 3 photos in 3 new albums by date. You see them before they are made.")
         XCTAssertEqual(TripAlbumWording.buttonTitle(three), "Add 3 Photos to 3 Albums")
     }
 

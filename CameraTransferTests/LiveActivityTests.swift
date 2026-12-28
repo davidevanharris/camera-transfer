@@ -326,7 +326,7 @@ final class LiveActivityTests: XCTestCase {
         submission.expired(handle)
         XCTAssertEqual(paused, 1)
         XCTAssertEqual(handle.titles.last?.0, "Import paused", "an interrupted import is paused, never done")
-        XCTAssertEqual(handle.titles.last?.1, "iOS stopped it \u{00B7} Open to continue \u{00B7} 3 of 10")
+        XCTAssertEqual(handle.titles.last?.1, "Open the app to go on \u{00B7} 3 of 10")
         XCTAssertFalse(handle.progress.contains { $0.0 == BackgroundWorkMachine.totalUnits }, "the bar never fills for a pause")
         XCTAssertTrue(presenter.requests.isEmpty, "not started from the background")
         work.finish(.paused)

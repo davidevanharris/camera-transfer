@@ -51,7 +51,7 @@ enum ImportNotificationWording {
             switch input.pauseCause {
             case .disconnected?:
                 return ImportNotificationContent(title: "\(card): \(block.word)",
-                                                 body: "\(card) was disconnected at \(at). \(safe) Reconnect the card to import the remaining \(left.formatted()).")
+                                                 body: "\(NameInText.quoted(card)) was disconnected at \(at). \(safe) Reconnect the card to import the remaining \(left.formatted()).")
             case .storage?:
                 return ImportNotificationContent(title: "\(card): \(block.word)",
                                                  body: "This \(DeviceWords.word) is out of space at \(at). \(safe) Free up space, then open the app.")

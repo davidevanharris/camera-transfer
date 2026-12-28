@@ -554,7 +554,8 @@ final class BackgroundWork {
         job.total = total
         job.fraction = nil
         if let subtitle { job.detail = subtitle }
-        reportToPill(fraction: fraction, title: StatusWording.progress(verb: verb, done: done, total: total), subtitle: subtitle)
+        // The pill says what is running ("Analyzing photos · 557 of 1,939"), never the past-tense verb.
+        reportToPill(fraction: fraction, title: StatusWording.progress(verb: words.running, done: done, total: total), subtitle: subtitle)
         reportToSurfaces()
     }
 
@@ -573,6 +574,8 @@ final class BackgroundWork {
 
     /// `pauseCause`: why it paused, for the Lock Screen; nil keeps a cause already known (iOS ended the task).
     func finish(_ outcome: BackgroundWorkOutcome, pauseCause: JobPauseCause? = nil) {
+        // Every item done: finished, whatever paused or stopped it on the way out.
+        let outcome = JobStatusRules.outcome(outcome, done: job.done, total: job.total)
         isInAppJobRunning = false
         endedSinceBegin = true
         if outcome == .paused {

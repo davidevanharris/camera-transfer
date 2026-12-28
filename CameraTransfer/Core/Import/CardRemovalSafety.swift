@@ -135,7 +135,18 @@ enum CardRemovalWording {
 
     /// Every original of this import is on this device. Not a verdict on formatting: that is only ever
     /// given by Check Before Formatting, so this line sends the person there instead of "remove".
-    static let copiedLine = "All originals are copied. Check the card before you format it."
+    /// "Check the card before you format it" undercut the first sentence and did not say how.
+    static let copiedLine = "All originals are copied. Before you format the card, run Check Before Formatting."
+
+    /// A card line shown with the Check Before Formatting button right under it: its own "Check before
+    /// formatting." is left out, so the instruction is not said twice.
+    static func besideCheckButton(_ line: String) -> String {
+        let suffix = " Check before formatting."
+        return line.hasSuffix(suffix) ? String(line.dropLast(suffix.count)) : line
+    }
+
+    /// The done screen's line, with the Check Before Formatting button right under it.
+    static let copiedShort = "All originals from this import are copied."
 
     /// While step 2 runs with every original already off the card: the card may be unplugged.
     static let unplugLine = "All originals are copied. You can unplug the card. Don\u{2019}t format it yet."
