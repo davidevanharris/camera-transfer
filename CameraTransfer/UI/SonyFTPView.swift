@@ -31,6 +31,9 @@ final class FTPServerController {
     var photosAdded = 0
 
     @ObservationIgnored private var server: FTPServer?
+    /// Raised for each server started: events of a server stopped since (the policy stops and restarts the
+    /// listener, iOS ends it while the app is suspended) arrive late and must not change the new one's state.
+    @ObservationIgnored private(set) var serverGeneration = 0
     @ObservationIgnored private var policyTask: Task<Void, Never>?
 
     init() {
@@ -125,9 +128,11 @@ final class FTPServerController {
             return
         }
         let root = LibraryStore.shared.folder(for: .sony)
+        serverGeneration += 1
+        let generation = serverGeneration
         let newServer = FTPServer(port: portValue, root: root, username: username, password: password) { [weak self] event in
             Task { @MainActor in
-                self?.handle(event)
+                self?.receive(event, from: generation)
             }
         }
         do {
@@ -145,6 +150,7 @@ final class FTPServerController {
     private func stopServer() {
         server?.stop()
         server = nil
+        serverGeneration += 1
         isRunning = false
         connectedClients = 0
         KeepAwake.end(.sonyReceiver)
@@ -152,6 +158,20 @@ final class FTPServerController {
 
     func clearLog() {
         log = []
+    }
+
+    /// An event of the server started as `generation`. One from a server stopped since (a late `.failed` when
+    /// iOS ended the listener during a suspension, arriving after the policy started a new one) used to stop
+    /// the running server's bookkeeping and turn the switch off: now it only goes to the log. A file it
+    /// received is still counted and handled (the file is real).
+    func receive(_ event: FTPEvent, from generation: Int) {
+        guard generation != serverGeneration else { return handle(event) }
+        switch event {
+        case .fileReceived, .transferFailed, .log, .loggedIn, .stopped, .notice:
+            handle(event)
+        case .started, .failed, .clientConnected, .clientDisconnected:
+            break
+        }
     }
 
     private func handle(_ event: FTPEvent) {
@@ -188,6 +208,9 @@ final class FTPServerController {
                 addToPhotos(url)
             }
         case .transferFailed(let message):
+            append(message, isFile: false)
+        case .notice(let message):
+            // Refusals (wrong passwords, lockouts, no space, too many connections, idle connections) always show.
             append(message, isFile: false)
         case .log(let message):
             // Keep raw protocol chatter out of the visible log except failures; it is noisy.
@@ -386,7 +409,7 @@ struct SonyFTPView: View {
                 Divider()
                 CopyableValueRow(title: "User", value: controller.username)
                 Divider()
-                CopyableValueRow(title: "Password", value: controller.password)
+                CopyableValueRow(title: "Password", value: controller.password, isSecret: true)
             }
             .padding(.horizontal, Spacing.m)
             .padding(.vertical, Spacing.xs)

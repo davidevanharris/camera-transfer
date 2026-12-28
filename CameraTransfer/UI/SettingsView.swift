@@ -349,7 +349,8 @@ struct SonyReceiverSettings: View {
     let ftpController: FTPServerController
     @AppStorage(SettingsKey.ftpPort) private var ftpPort = AppDefaults.ftpPort
     @AppStorage(SettingsKey.ftpUsername) private var ftpUsername = AppDefaults.ftpUsername
-    @AppStorage(SettingsKey.ftpPassword) private var ftpPassword = ""
+    /// Kept in the Keychain (not UserDefaults): loaded when the screen opens, saved on every change.
+    @State private var ftpPassword = AppDefaults.ftpPasswordValue()
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private var portText: Binding<String> {
@@ -372,6 +373,7 @@ struct SonyReceiverSettings: View {
                 field("Password", text: $ftpPassword, prompt: "password", keyboard: .asciiCapable)
                 Button("Make a new password") {
                     ftpPassword = AppDefaults.randomPassword()
+                    AppDefaults.setFTPPassword(ftpPassword)
                     ftpController.refreshInfo()
                 }
             } footer: {
@@ -382,6 +384,9 @@ struct SonyReceiverSettings: View {
         }
         .navigationTitle("Camera Receiver")
         .navigationBarTitleDisplayMode(.inline)
+        .onChange(of: ftpPassword) { _, newValue in
+            AppDefaults.setFTPPassword(newValue)
+        }
     }
 
     /// Label and value side by side; at accessibility sizes the label goes above the value (design rule

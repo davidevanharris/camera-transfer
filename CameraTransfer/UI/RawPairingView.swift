@@ -36,10 +36,30 @@ final class RawPairingViewModel {
     @ObservationIgnored private var cancelRequested = false
     @ObservationIgnored private let linkStore: PhotoLinkStore
 
+    /// The first read of the counts and the remembered folder (tests wait for it).
+    @ObservationIgnored private(set) var startLoad: Task<Void, Never>?
+    @ObservationIgnored private var pendingReads = 0
+
     init(linkStore: PhotoLinkStore = .shared) {
         self.linkStore = linkStore
-        refreshPending()
-        rememberedFolderName = rememberedFolder()?.lastPathComponent
+        // Not read here: this model is made with the app's first screen, also on a launch in the background, and
+        // reading every Photos link and resolving a folder bookmark (a card that is not there can take seconds)
+        // held that screen. Read off the main thread instead; the RAW screens read the counts again on appear.
+        startLoad = Task { [weak self] in await self?.loadAtStart() }
+    }
+
+    private func loadAtStart() async {
+        let store = linkStore
+        let reads = pendingReads
+        let bookmark = UserDefaults.standard.data(forKey: SettingsKey.rawPairingFolderBookmark)
+        let (pending, folder) = await Task.detached(priority: .utility) { () -> ([PhotoLink], URL?) in
+            var stale = false
+            let url = bookmark.flatMap { try? URL(resolvingBookmarkData: $0, options: [], relativeTo: nil, bookmarkDataIsStale: &stale) }
+            return (store.linksWithPendingDeletion(), url)
+        }.value
+        // A read made meanwhile on the main thread is newer: it stays.
+        if reads == pendingReads { applyPending(pending) }
+        if rememberedFolderName == nil { rememberedFolderName = folder?.lastPathComponent }
     }
 
     var isBusy: Bool {
@@ -47,7 +67,11 @@ final class RawPairingViewModel {
     }
 
     func refreshPending() {
-        let pending = linkStore.linksWithPendingDeletion()
+        pendingReads += 1
+        applyPending(linkStore.linksWithPendingDeletion())
+    }
+
+    private func applyPending(_ pending: [PhotoLink]) {
         pendingDeletionCount = pending.reduce(0) { $0 + $1.replacedIdentifiers.count }
         pendingRollbackCount = pending.reduce(0) { $0 + $1.rollbackIdentifiers.count }
     }

@@ -151,10 +151,13 @@ class Session:
     """One browser context + page with fixtures, a fixed clock and console capture."""
 
     def __init__(self, browser, base, width=390, height=844, places=None, sel=0, units=None, demo=False, geo=None, sw=False,
-                 scheme="light", reduced=False, now_ms=NOW_MS, touch=False, extra_storage=None, live=False, day=None, manual_clock=False):
+                 scheme="light", reduced=False, now_ms=NOW_MS, touch=False, extra_storage=None, live=False, day=None, manual_clock=False, csp=False):
         opts = dict(viewport={"width": width, "height": height}, locale="en-US", timezone_id="America/Los_Angeles",
                     color_scheme=scheme, reduced_motion="reduce" if reduced else "no-preference", service_workers="allow" if sw else "block",
-                    has_touch=touch, device_scale_factor=1)
+                    has_touch=touch, device_scale_factor=1,
+                    # The page's Content-Security-Policy forbids evaluating strings, which is how the tests look inside
+                    # the page, so tests switch it off; test_security_policy.py opens the page with it on (csp=True).
+                    bypass_csp=not csp)
         if geo == "granted":
             opts.update(geolocation={"latitude": 45.5152, "longitude": -122.6784}, permissions=["geolocation"])
         self.ctx = browser.new_context(**opts)

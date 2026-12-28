@@ -155,7 +155,7 @@ struct CameraQRScannerSheet: View {
 
     @State private var payload: String?
 
-    static func storageKey(_ camera: CameraModel) -> String { "lastCameraQRPayload.\(camera.rawValue)" }
+    static func storageKey(_ camera: CameraModel) -> String { SettingsKey.cameraQRPayload(camera) }
 
     var body: some View {
         NavigationStack {
@@ -165,10 +165,9 @@ struct CameraQRScannerSheet: View {
                 } else {
                     QRScannerView { found in
                         payload = found
-                        UserDefaults.standard.set(found, forKey: CameraQRScannerSheet.storageKey(camera))
-                        let format = CameraQRCode.parse(found)?.format ?? "unrecognised format"
-                        log("Camera QR code (\(format)): \(found)")
-                        log("Camera QR code hex: \(CameraQRCode.hex(found))")
+                        // The code holds the camera's Wi-Fi password: Keychain, and never in the log.
+                        MigratingSecret(key: CameraQRScannerSheet.storageKey(camera)).set(found)
+                        log(CameraQRCode.logSummary(found))
                     }
                     .ignoresSafeArea()
                 }
@@ -224,7 +223,7 @@ struct CameraQRDiagnosticsSection: View {
                 Text(payload).font(.caption.monospaced()).textSelection(.enabled)
                 Text(CameraQRCode.hex(payload)).font(.caption2.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
                 HStack {
-                    Button("Copy") { UIPasteboard.general.string = payload + "\n" + CameraQRCode.hex(payload) }
+                    Button("Copy") { SecretPasteboard.copy(payload + "\n" + CameraQRCode.hex(payload)) }
                     Spacer()
                     ShareLink(item: payload + "\nhex: " + CameraQRCode.hex(payload)) {
                         Label("Share", systemImage: "square.and.arrow.up")
@@ -239,7 +238,7 @@ struct CameraQRDiagnosticsSection: View {
         } footer: {
             Text("The code may contain a password or pairing secret for your own camera. Share it only with people you trust.")
         }
-        .onAppear { payload = UserDefaults.standard.string(forKey: CameraQRScannerSheet.storageKey(camera)) }
+        .onAppear { payload = MigratingSecret(key: CameraQRScannerSheet.storageKey(camera)).value() }
     }
 }
 

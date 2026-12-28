@@ -194,7 +194,7 @@ enum BestVideo {
     /// Resamples values at `times` to one value per second (second i covers [i, i+1)), linearly
     /// interpolated, for a clip of `duration` seconds.
     static func perSecond(times: [Double], values: [Double], duration: Double) -> [Double] {
-        let count = secondCount(duration)
+        let count = Int.clamped(duration.rounded(.up), to: 1...VideoSeconds.maximum)
         guard !times.isEmpty, times.count == values.count else { return [Double](repeating: 0, count: count) }
         return (0..<count).map { second in
             let t = Double(second) + 0.5
@@ -209,19 +209,12 @@ enum BestVideo {
     }
 
     /// Per-second averages of windowed values (`window` seconds each).
-    /// Whole seconds of a clip for the per-second curves: at least 1, at most a day. A duration that is not a number,
-    /// or one from a damaged file's header (years), stopped the app converting it, or allocating that many seconds.
-    static func secondCount(_ duration: Double) -> Int {
-        guard duration.isFinite, duration > 0 else { return 1 }
-        return max(1, Int(min(duration, 86_400).rounded(.up)))
-    }
-
     static func perSecond(windows: [Double], window: Double, duration: Double) -> [Double] {
-        let count = secondCount(duration)
+        let count = Int.clamped(duration.rounded(.up), to: 1...VideoSeconds.maximum)
         guard !windows.isEmpty, window > 0 else { return [Double](repeating: 0, count: count) }
         return (0..<count).map { second in
-            let first = Int((Double(second) / window).rounded(.down))
-            let last = Int((Double(second + 1) / window).rounded(.down))
+            let first = Int.clamped((Double(second) / window).rounded(.down), to: 0...windows.count)
+            let last = Int.clamped((Double(second + 1) / window).rounded(.down), to: 0...windows.count)
             let slice = windows[min(first, windows.count - 1)..<min(max(first + 1, last), windows.count)]
             return slice.isEmpty ? 0 : slice.reduce(0, +) / Double(slice.count)
         }
@@ -290,8 +283,8 @@ enum BestVideo {
         guard duration >= multiFrom, count > 1 else { return found }
         var blocked = [Bool](repeating: false, count: curve.count)
         func block(_ range: VideoTimeRange) {
-            let lo = max(0, Int(range.start.rounded(.down)) - gap)
-            let hi = min(curve.count, Int(range.end.rounded(.up)) + gap)
+            let lo = max(0, Int.clamped(range.start.rounded(.down), to: 0...curve.count) - gap)
+            let hi = min(curve.count, Int.clamped(range.end.rounded(.up), to: 0...curve.count) + gap)
             if lo < hi { for index in lo..<hi { blocked[index] = true } }
         }
         block(first.range)
@@ -351,7 +344,7 @@ enum BestVideo {
         let loudness = perSecond(windows: loudWindows, window: analysis.audioWindow, duration: duration)
         let hasSound = !analysis.audioLevels.isEmpty
         let interest = sampleInterest(samples, shake: shakeBySample) { time in
-            hasSound ? loudness[min(loudness.count - 1, max(0, Int(time)))] : nil
+            hasSound ? loudness[Int.clamped(time, to: 0...(loudness.count - 1))] : nil
         }
         let times = samples.map(\.time)
         let curve = smooth(perSecond(times: times, values: interest, duration: duration), radius: 1)
@@ -398,7 +391,9 @@ enum BestVideo {
                 if !qualities.isEmpty { signals[.faceQuality] = qualities.reduce(0, +) / Double(qualities.count) }
             }
             if hasSound {
-                let lo = max(0, Int(stretch.start)), hi = min(loudness.count, max(lo + 1, Int(stretch.end.rounded(.up))))
+                // The stretch ends at the clip's duration, which a damaged file can report as NaN or infinity.
+                let lo = Int.clamped(stretch.start, to: 0...loudness.count)
+                let hi = min(loudness.count, max(lo + 1, Int.clamped(stretch.end.rounded(.up), to: 0...loudness.count)))
                 let slice = loudness[lo..<hi]
                 let level = slice.isEmpty ? 0 : slice.reduce(0, +) / Double(slice.count)
                 signals[.liveliness] = level
@@ -425,8 +420,8 @@ enum BestVideo {
     }
 
     static func mean(_ curve: [Double], _ range: VideoTimeRange) -> Double {
-        let lo = max(0, Int(range.start.rounded(.down)))
-        let hi = min(curve.count, max(lo + 1, Int(range.end.rounded(.up))))
+        let lo = Int.clamped(range.start.rounded(.down), to: 0...curve.count)
+        let hi = min(curve.count, max(lo + 1, Int.clamped(range.end.rounded(.up), to: 0...curve.count)))
         guard lo < hi else { return 0 }
         return curve[lo..<hi].reduce(0, +) / Double(hi - lo)
     }
@@ -512,7 +507,7 @@ enum BestVideo {
             pieces.append(TrimPiece(range: VideoTimeRange(start: start, end: end), widenedBy: max(0, range.start - start), title: title))
         }
         let copied = pieces.reduce(0) { $0 + $1.range.duration }
-        let bytes = duration > 0 ? Int64((Double(fileSize) * copied / duration).rounded(.up)) : 0
+        let bytes = duration > 0 ? Int64(saturating: (Double(fileSize) * copied / duration).rounded(.up)) : 0
         return TrimPlan(pieces: pieces, estimatedBytes: bytes)
     }
 }

@@ -322,6 +322,13 @@ final class LibraryAnalysisModel {
         endBackgroundTime()
         reloadResults()
         LibraryAnalysisBackground.scheduleNext()
+        // Stopped by iOS just before the app was suspended, and the run only finished stopping once the app was
+        // back: the return (didBecomeActive) found it still running and did not resume it, so the screen said
+        // "It goes on when the app is open" while nothing ran. It goes on now.
+        if case .paused(let reason) = outcome, reason == .background || reason == .expired,
+           UIApplication.shared.applicationState == .active {
+            resumeIfPausedByIOS()
+        }
     }
 
     func reloadResults() {
@@ -417,15 +424,17 @@ enum LibraryAnalysisWording {
         if isRunning { return "Analyzing. The numbers below update as it goes." }
         switch state.phase {
         case .idle: return "Tap Start to analyze the photos on this device, newest year first."
-        case .running: return "Paused. It goes on when the app is open again."
-        case .finished: return "Up to date."
+        // Read in the open app: "It goes on when the app is open again" told someone with the app open to
+        // wait for nothing. Each pause says what to do.
+        case .running: return "Paused. Tap Resume to go on."
+        case .finished: return "Up to date: every photo on this device is analyzed."
         case .paused:
             switch state.pauseReason {
-            case .user?: return "Paused."
+            case .user?: return "Paused. Tap Resume to go on."
             case .hot?: return "Paused while the device cools down."
             case .lowPower?: return "Paused for Low Power Mode."
             case .noAccess?: return "Paused: this app cannot see your photos."
-            case .expired?, .background?, nil: return "Paused. It goes on when the app is open, or in the background."
+            case .expired?, .background?, nil: return "Paused. Tap Resume to go on now."
             }
         }
     }
@@ -441,13 +450,13 @@ enum LibraryAnalysisWording {
         "Added \(count == 1 ? "1 photo" : "\(count) photos") to \u{201C}\(LASuggestionWording.albumTitle)\u{201D}."
     }
 
-    static func notOnDevice(_ count: Int) -> String {
-        "\(grouped(count)) only in iCloud"
-    }
+    /// The value beside "Only in iCloud" / "Could not read": the count with its noun, once ("Could not read —
+    /// 2 could not be read" said it twice).
+    static func notOnDevice(_ count: Int) -> String { photos(count) }
 
-    static func failed(_ count: Int) -> String {
-        "\(grouped(count)) could not be read"
-    }
+    static func failed(_ count: Int) -> String { photos(count) }
+
+    static func photos(_ count: Int) -> String { count == 1 ? "1 photo" : "\(grouped(count)) photos" }
 }
 
 /// When the analysis goes on by itself as the app comes back. Pure.

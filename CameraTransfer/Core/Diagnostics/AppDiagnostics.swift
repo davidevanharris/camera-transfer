@@ -28,6 +28,8 @@ enum AppDiagnostics {
             store.record(exit)
             log(exit.line)
         }
+        // Where a photo analysis that never finished had got to (before any analysis of this run starts).
+        AnalysisTrail.reportAtLaunch(log: log)
         store.begin(LastRunMarker(launchedAt: now, updatedAt: now, appVersion: facts.appVersion, osVersion: facts.osVersion,
                                   bootTime: facts.bootTime, scene: .launching,
                                   availableMemoryMB: AnalysisLoad.availableMemoryMB().map { Int($0.rounded()) },

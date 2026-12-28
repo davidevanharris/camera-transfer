@@ -3,6 +3,7 @@ xcuserdata/
 DerivedData/
 build.log
 test.log
+*.log
 build/
 fastlane/report.xml
 fastlane/README.md

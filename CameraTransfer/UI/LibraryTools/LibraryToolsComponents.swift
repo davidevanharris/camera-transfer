@@ -24,7 +24,7 @@ enum LTAccessWording {
         case .limited:
             return "iOS gave \(appName) Limited Access, which shows only the photos you picked, so these tools cannot see your whole library. To use them, choose Full Access for \(appName) in iOS Settings \u{203A} Privacy & Security \u{203A} Photos."
         default:
-            return "Photos access is off for \(appName) in iOS Settings. To use these tools, choose Full Access in iOS Settings \u{203A} Privacy & Security \u{203A} Photos."
+            return "Photos access is off for \(appName). To use these tools, choose Full Access in iOS Settings \u{203A} Privacy & Security \u{203A} Photos."
         }
     }
 

@@ -119,14 +119,14 @@ enum PhotoEditSpotSource {
                     let dy = (Double(j) / Double(steps - 1) * 2 - 1) * radius
                     let d = (dx * dx + dy * dy).squareRoot()
                     if ring ? (d < radius * 1.1 || d > radius * 1.6) : d > radius { continue }
-                    values.append(luma(Int(px + dx), Int(py + dy)))
+                    values.append(luma(Int(saturating: px + dx), Int(saturating: py + dy)))
                 }
             }
             if ring {
                 // The ring just outside the spot.
                 for k in 0..<24 {
                     let a = Double(k) / 24 * 2 * .pi
-                    values.append(luma(Int(px + cos(a) * radius * 1.4), Int(py + sin(a) * radius * 1.4)))
+                    values.append(luma(Int(saturating: px + cos(a) * radius * 1.4), Int(saturating: py + sin(a) * radius * 1.4)))
                 }
             }
             let mean = values.reduce(0, +) / Double(max(values.count, 1))

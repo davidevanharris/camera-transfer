@@ -838,7 +838,26 @@ enum BackgroundCompute {
     }
 
     static func set(background value: Bool) {
-        lock.lock(); background = value; lock.unlock()
+        lock.lock()
+        if value && !background { departures += 1 }
+        background = value
+        lock.unlock()
+    }
+
+    /// Counts the times the app went to the background. A step that starts, then fails once the app is back,
+    /// compares the count it saw at its start (`departuresSoFar`) with `leftTheApp(since:)`: the app left (and
+    /// iOS may have suspended it, taking the camera's Wi-Fi) while the step ran, although it is in front now.
+    nonisolated(unsafe) private static var departures = 0
+
+    static var departuresSoFar: Int {
+        lock.lock(); defer { lock.unlock() }
+        return departures
+    }
+
+    /// The app is in the background now, or went there after `mark` (from `departuresSoFar`).
+    static func leftTheApp(since mark: Int) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        return background || departures != mark
     }
 
     /// Whether the lifecycle notifications are watched (from launch on).

@@ -278,8 +278,10 @@ final class LABackgroundController: @unchecked Sendable {
         // when an expired task is not completed in time); the state is saved and the next run asked for after.
         task.expirationHandler = { [weak self] in
             expired.expire()
-            expire()
+            // Completed first: `expire` saves the run's state (a lock and a file write that the run's own save
+            // may hold), and iOS ends the app when an expired task is not completed in time.
             completion.complete(success: false)
+            expire()
             // Saved here too, so the state is right even if the run's own save never comes.
             runStore.update { state in
                 if state.phase == .running {
@@ -307,15 +309,20 @@ enum LibraryAnalysisBackground {
         (Bundle.main.bundleIdentifier ?? "app") + LABackgroundController.identifierSuffix
     }
 
-    static let controller: LABackgroundController = {
-        let runner = LibraryAnalysisRunner.shared
-        let controller = LABackgroundController(identifier: identifier, scheduler: LASystemTaskScheduler(),
-                                                runStore: runner.runStore,
-                                                work: { await runner.start().value },
-                                                expire: { runner.expire() })
+    static let controller = makeController(runStore: .shared, runner: { LibraryAnalysisRunner.shared })
+
+    /// The runner opens and checks the analysis database (a read of the whole file), so it is made only when a
+    /// run starts, on the task's own thread: never at launch, where it held the first screen on the main thread
+    /// (on a launch in the background with the phone locked, long enough for iOS to end the app).
+    static func makeController(runStore: LibraryAnalysisRunStore, scheduler: LATaskScheduling = LASystemTaskScheduler(),
+                               runner: @escaping @Sendable () -> LibraryAnalysisRunner) -> LABackgroundController {
+        let controller = LABackgroundController(identifier: identifier, scheduler: scheduler,
+                                                runStore: runStore,
+                                                work: { await runner().start().value },
+                                                expire: { runner().expire() })
         controller.log = { ImportLog.shared.append($0) }
         return controller
-    }()
+    }
 
     private static let registration = NSLock()
     nonisolated(unsafe) private static var registered = false

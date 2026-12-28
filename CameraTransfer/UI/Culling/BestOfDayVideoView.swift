@@ -162,7 +162,7 @@ struct BestInterestScrubber: View {
     private var accessibilityValue: String {
         let parts = adjustable ? [range] : highlights
         guard !parts.isEmpty else { return "No part suggested" }
-        return parts.map { "from \(Int($0.start)) to \(Int($0.end)) seconds" }.joined(separator: ", ")
+        return parts.map { "from \(Int(saturating: $0.start)) to \(Int(saturating: $0.end)) seconds" }.joined(separator: ", ")
     }
 
     private func x(_ time: Double, _ width: CGFloat) -> CGFloat {

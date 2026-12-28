@@ -90,8 +90,8 @@ struct EditorWaveform: Sendable, Equatable {
     /// Peaks for a source range, reduced to `count` bars (max of each bucket).
     func bars(for range: EditorTimeRange, count: Int) -> [Float] {
         guard count > 0, !peaks.isEmpty else { return [] }
-        let first = max(0, Int(range.start.seconds * Double(Self.perSecond)))
-        let last = min(peaks.count, Int((range.end.seconds * Double(Self.perSecond)).rounded(.up)))
+        let first = Int.clamped(range.start.seconds * Double(Self.perSecond), to: 0...peaks.count)
+        let last = Int.clamped((range.end.seconds * Double(Self.perSecond)).rounded(.up), to: 0...peaks.count)
         guard last > first else { return Array(repeating: 0, count: count) }
         let slice = peaks[first..<last]
         let step = Double(slice.count) / Double(count)

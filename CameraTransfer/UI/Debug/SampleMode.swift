@@ -38,6 +38,8 @@ enum SampleScreen: String, CaseIterable {
     /// Done with a long album name, RAW + JPEG pairs and one video, while wildlife is identified in Cull
     /// (the activity pill must not cover Done).
     case importDoneBusy = "import-done-busy"
+    /// Import done after Delete from Card, with 3 files left on the card (pass 4).
+    case importDeleted = "import-deleted"
     case library
     case rawPairing = "raw-pairing"
     case cull
@@ -124,6 +126,8 @@ enum SampleScreen: String, CaseIterable {
     case storyRefine = "story-refine"
     case storyVersions = "story-versions"
     case storySave = "story-save"
+    /// The Save sheet after the video is saved (pass 4).
+    case storySaved = "story-saved"
     case storySearch = "story-search"
     // Library Tools (UI/LibraryTools/LibraryToolsSamples.swift).
     case libraryTools = "library-tools"
@@ -358,7 +362,8 @@ enum SampleData {
         defaults.set(djiBluetoothName, forKey: "djiBLEPeripheralName")
         defaults.set(screen == .autoTransfer ? AutoTransferMode.standard.rawValue : AutoTransferMode.manual.rawValue,
                      forKey: AutoTransferSettings.modeKey)
-        defaults.set("sample-pass", forKey: SettingsKey.ftpPassword)
+        // Secrets live in an in-memory store here: screenshot mode never reads or replaces the Keychain's.
+        SecretStore.shared = .inMemory([SettingsKey.ftpPassword: "sample-pass"])
         // Screens show what a new user gets: Wi-Fi downloads go to Photos.
         defaults.set(true, forKey: SettingsKey.exportAfterDownload)
         defaults.set(true, forKey: WirelessDestination.chosenKey)
@@ -465,7 +470,7 @@ enum SampleData {
             app.importer.useExtraSource(SampleScanSource(mode: .complete))
             app.importRoute = nil
         case .importRunning, .importNothingAdded, .importUnfinished, .importUnreadable, .importStep2, .importPaused,
-             .importStopped, .importDone, .importDoneBusy, .importNeedsReconnect, .importStorage, .importPhotosAccess, .importPartlyDone,
+             .importStopped, .importDone, .importDoneBusy, .importDeleted, .importNeedsReconnect, .importStorage, .importPhotosAccess, .importPartlyDone,
              .importDifferentCard, .importNothingNew:
             app.selectedTab = .importer
             app.importer.extraProviders = [SampleImportedProvider()]
@@ -517,7 +522,7 @@ enum SampleData {
                 app.sampleCullSession = session
             }
         case .bestPhotos, .printPicks, .wildlifeLog, .shareFlow, .shareReview, .captionDrafts,
-             .storyHome, .storyIntro, .storyTranscribing, .storyEditor, .storyRefine, .storyVersions, .storySave, .storySearch:
+             .storyHome, .storyIntro, .storyTranscribing, .storyEditor, .storyRefine, .storyVersions, .storySave, .storySaved, .storySearch:
             app.selectedTab = .cull
         case .libraryTools, .librarySimilar, .libraryCheck, .librarySubjects, .libraryFavoritesAlbum, .travelTimes, .travelTimesPreview,
              .travelTimesExamples, .cameraClock, .libraryAnalysis, .libraryAnalysisRunning, .libraryAnalysisEmpty,
@@ -582,7 +587,22 @@ enum SampleData {
         case .diagnosticsReport:
             break
         }
+        prepareBottomStack()
         return app
+    }
+
+    /// `-SampleUndo YES` and `-SampleActivity YES`: an Undo message and a running job over any scene, to check
+    /// that neither is ever drawn over the screen's own bottom buttons.
+    private static func prepareBottomStack() {
+        if UserDefaults.standard.bool(forKey: "SampleActivity") {
+            ActivityCenter.shared.update(.cullAnalysis, source: .backgroundWork, instance: "sample-bottom",
+                                         title: StatusWording.progress(verb: "Identifying wildlife", done: 105, total: 267),
+                                         detail: "Latest 2,000 photos", progress: 105.0 / 267.0, place: .cull)
+        }
+        if UserDefaults.standard.bool(forKey: "SampleUndo") {
+            UndoCenter.shared.duration = { 3600 }
+            UndoCenter.shared.post("3 photos marked Reject.") {}
+        }
     }
 
     /// An unfinished session of the sample card: `remaining` items still to do, `done` imported.
@@ -670,6 +690,17 @@ enum SampleData {
             summary.importedPairs = 96
             summary.albumTitle = "Marsh Birds"
             importer.showSampleResult(session: sampleSession(remaining: 0, done: 732), summary: summary)
+        case .importDeleted:
+            var summary = ImportRunSummary()
+            summary.imported = 732
+            summary.importedFiles = 828
+            summary.importedPairs = 96
+            summary.albumTitle = "Marsh Birds"
+            importer.showSampleResult(session: sampleSession(remaining: 0, done: 732), summary: summary)
+            importer.deleteReport = ImportDeleteReport(deleted: (0..<825).map { "IMG_\($0).ORF" },
+                                                       failed: [("IMG_7001.ORF", "changed since it was copied"),
+                                                                ("IMG_7002.ORF", "changed since it was copied"),
+                                                                ("IMG_7003.ORF", "changed since it was copied")])
         case .importDoneBusy:
             var summary = ImportRunSummary()
             summary.imported = 545
@@ -939,7 +970,7 @@ struct SampleScreenHost: View {
             CullSamples.view(screen, app: app)
         case .bestPhotos, .printPicks, .wildlifeLog, .shareFlow, .shareReview, .captionDrafts:
             CollectionsSamples.view(screen)
-        case .storyHome, .storyIntro, .storyTranscribing, .storyEditor, .storyRefine, .storyVersions, .storySave, .storySearch:
+        case .storyHome, .storyIntro, .storyTranscribing, .storyEditor, .storyRefine, .storyVersions, .storySave, .storySaved, .storySearch:
             StorySamples.view(screen)
         case .libraryTools, .librarySimilar, .libraryCheck, .librarySubjects, .libraryFavoritesAlbum:
             LibraryToolsSamples.view(screen)

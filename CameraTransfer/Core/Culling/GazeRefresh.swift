@@ -118,7 +118,12 @@ struct GazeRefresher: Sendable {
                 let found = try await AnalysisGate.shared.run {
                     let loaded = try await source.image(for: entry.item, maxPixelSize: size, purpose: .analysis)
                     try Task.checkCancellation()
-                    return try await CullBlockingWork.run(.analysis) { try autoreleasepool { try GazeFaces.observe(loaded.image) } }
+                    return try await CullBlockingWork.run(.analysis) {
+                        try AnalysisTrail.shared.run {
+                            AnalysisTrail.shared.note(.gaze, width: loaded.image.width, height: loaded.image.height)
+                            return try autoreleasepool { try GazeFaces.observe(loaded.image) }
+                        }
+                    }
                 }
                 let updated = GazeRefresh.merge(entry.analysis, gaze: found)
                 cache.store(updated, forKey: entry.item.analysisKey)

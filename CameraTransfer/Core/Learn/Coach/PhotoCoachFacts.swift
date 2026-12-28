@@ -363,13 +363,13 @@ enum CoachSuggest {
         let rounded = (value * 10).rounded() / 10
         if rounded == 0 { return "0 EV" }
         let magnitude = abs(rounded)
-        let text = magnitude == magnitude.rounded() ? "\(Int(magnitude))" : "\(magnitude)"
+        let text = magnitude == magnitude.rounded() ? "\(Int(saturating: magnitude))" : "\(magnitude)"
         return (rounded < 0 ? "\u{2212}" : "+") + text + " EV"
     }
 
     /// "2.1°".
     static func degrees(_ value: Double) -> String {
         let rounded = (abs(value) * 10).rounded() / 10
-        return rounded == rounded.rounded() ? "\(Int(rounded))°" : "\(rounded)°"
+        return rounded == rounded.rounded() ? "\(Int(saturating: rounded))°" : "\(rounded)°"
     }
 }

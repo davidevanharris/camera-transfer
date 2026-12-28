@@ -4,7 +4,7 @@ import SwiftUI
 enum LearnQuizWording {
     static let aboutYouTitle = "About You"
     static let practiceTitle = "Daily Practice"
-    static let practiceCardTitle = "Daily practice"
+    static let practiceCardTitle = "Daily Practice"
     static let practiceCardDetail = "Five quick questions, picked for the skills you most need. About two minutes."
     static let practiceDone = "Done for today. New questions tomorrow."
     static let startPractice = "Start Practice"
@@ -385,7 +385,7 @@ struct LearnPracticeView: View {
     @ViewBuilder
     private var result: some View {
         let right = results.filter(\.correct).count
-        Text(LearnQuizWording.score(right, results.count))
+        Text(headline: LearnQuizWording.score(right, results.count))
             .font(.largeTitle.weight(.bold))
             .accessibilityAddTraits(.isHeader)
         if let step = LearnPractice.nextStep(answered: results, profile: answers.skills, bank: bank) {

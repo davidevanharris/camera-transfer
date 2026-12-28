@@ -135,6 +135,10 @@ enum EditorReversed {
         guard let track = try await asset.loadTracks(withMediaType: .video).first else { throw EditorMediaError.noVideo }
         let (size, transform, fps) = try await track.load(.naturalSize, .preferredTransform, .nominalFrameRate)
         let frameRate = VideoFrameRate.usable(fps)
+        // A damaged file can report no picture size; the writer input raises an exception (not a Swift error) for it.
+        guard size.width.isFinite, size.height.isFinite, size.width >= 2, size.height >= 2 else {
+            throw EditorDerivedError.failed("The backwards copy could not be started.")
+        }
         let temporary = folder.appendingPathComponent("making-\(UUID().uuidString).mov")
         let writer = try AVAssetWriter(outputURL: temporary, fileType: .mov)
         let largest = max(size.width, size.height)

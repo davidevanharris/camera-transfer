@@ -305,21 +305,60 @@ final class PhotoEditOriginal: @unchecked Sendable {
         return opened
     }
 
-    /// The current image data of a Photos item (for image layers), offline unless iCloud originals
-    /// are allowed. Returns the data and a file extension.
-    static func imageData(forAsset id: String) async -> (Data, String)? {
-        guard let asset = try? fetchAsset(id) else { return nil }
+    /// Why a picked photo could not be used as an image layer.
+    enum LayerImageError: Error, Equatable {
+        case notOnDevice
+        case lowMemory
+        case unreadable
+
+        var message: String {
+            switch self {
+            case .notOnDevice:
+                return "The picked photo is not on this device (only in iCloud), and downloading from iCloud is off in this app's settings."
+            case .lowMemory:
+                return "The picked photo is too large to add while memory is short. Close other apps and try again."
+            case .unreadable:
+                return "The picked image could not be loaded."
+            }
+        }
+    }
+
+    /// The largest file read for an image layer (no photo file comes near it).
+    static let layerSourceCap = 512 * 1024 * 1024
+    /// Below this much memory left (MB), a photo that must come through Photos as one block of data is not read.
+    static let layerMinMemoryMB = 600.0
+
+    /// The current image data of a Photos item (for image layers), offline unless iCloud originals are allowed,
+    /// and a file extension. A file on this device is streamed to a temporary file and mapped, so a large original
+    /// (a ProRAW file's JPEG, a big panorama) is never held as one block of memory. Only a photo that is not on
+    /// this device (or a RAW-only photo) comes through Photos as one block, and then only with memory to spare.
+    static func imageData(forAsset id: String, availableMB: Double? = AnalysisLoad.availableMemoryMB()) async -> Result<(Data, String), LayerImageError> {
+        guard let asset = try? fetchAsset(id) else { return .failure(.unreadable) }
+        if let resource = PhotosPreviewResource.resource(of: asset),
+           let data = await PhotosResourceBytes.wholeData(of: resource, cap: layerSourceCap) {
+            let ext = (resource.originalFilename as NSString).pathExtension
+            return .success((data, ext.isEmpty ? (UTType(resource.uniformTypeIdentifier)?.preferredFilenameExtension ?? "heic") : ext))
+        }
+        // A RAW-only photo, or one only in iCloud: through Photos, as one block.
+        if !layerMayLoadWhole(availableMB: availableMB) { return .failure(.lowMemory) }
         let options = PHImageRequestOptions()
         options.isNetworkAccessAllowed = PhotoAccess.allowsICloudDownloads()
         options.deliveryMode = .highQualityFormat
         options.version = .current
         return await withCheckedContinuation { continuation in
             PHImageManager.default().requestImageDataAndOrientation(for: asset, options: options) { data, uti, _, _ in
-                guard let data else { return continuation.resume(returning: nil) }
+                guard let data else { return continuation.resume(returning: .failure(.notOnDevice)) }
                 let ext = uti.flatMap { UTType($0)?.preferredFilenameExtension } ?? "heic"
-                continuation.resume(returning: (data, ext))
+                continuation.resume(returning: .success((data, ext)))
             }
         }
+    }
+
+    /// Whether a photo may be read as one block of data now. Unknown memory (Simulator) counts as enough; a value
+    /// that is not a number does not.
+    static func layerMayLoadWhole(availableMB: Double?) -> Bool {
+        guard let availableMB else { return true }
+        return availableMB >= layerMinMemoryMB
     }
 
     // MARK: Images

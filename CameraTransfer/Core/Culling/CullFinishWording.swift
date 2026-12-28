@@ -48,9 +48,15 @@ enum CullFinishWording {
 
     /// "12 kept · 40 rejected · 1,948 not reviewed". A zero "not reviewed" is left out.
     static func countsLine(kept: Int, rejected: Int, notReviewed: Int) -> String {
+        countsParts(kept: kept, rejected: rejected, notReviewed: notReviewed).joined(separator: " \u{00B7} ")
+    }
+
+    /// The same counts as parts, so a narrow screen breaks the line between them ("3 / not reviewed" was
+    /// split on the iPhone 17e).
+    static func countsParts(kept: Int, rejected: Int, notReviewed: Int) -> [String] {
         var parts = ["\(kept.formatted()) kept", "\(rejected.formatted()) rejected"]
         if notReviewed > 0 { parts.append("\(notReviewed.formatted()) not reviewed") }
-        return parts.joined(separator: " \u{00B7} ")
+        return parts
     }
 
     static let untouched = "Photos you didn't mark are never touched."

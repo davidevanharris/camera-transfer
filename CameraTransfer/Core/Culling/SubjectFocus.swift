@@ -367,10 +367,13 @@ enum EdgeAcuity {
 
     /// Minimum coarse-scale pixels in a region to judge it.
     static let minPixels = 64
+    /// The most grid cells a side.
+    static let maxCells = 32
 
     /// Acuity of the subject (`inside` true for its pixels, in normalised frame coordinates) and of each
     /// cell of a `cells` × `cells` grid, on `image` (a whole frame).
     static func measure(_ image: LumaImage, inside: (Double, Double) -> Bool, cells: Int) -> (subject: Result?, cells: [Result?]) {
+        let cells = min(max(0, cells), maxCells)
         let fine = histograms(image, inside: inside, cells: cells)
         let half = FocusMeasure.downsample2(image)
         let coarse = histograms(half, inside: inside, cells: cells)
@@ -402,7 +405,7 @@ enum EdgeAcuity {
     /// sky does not, so the minimum is the better guess of the real noise.
     static func flattestNoise(_ image: LumaImage, cells: Int) -> Double {
         let w = image.width, h = image.height
-        guard w >= 3, h >= 3, cells > 0 else { return 0 }
+        guard w >= 3, h >= 3, cells > 0, cells <= maxCells else { return 0 }
         var sums = [Double](repeating: 0, count: cells * cells)
         var counts = [Int](repeating: 0, count: cells * cells)
         image.pixels.withUnsafeBufferPointer { p in
@@ -427,9 +430,11 @@ enum EdgeAcuity {
     /// Sobel magnitude (÷ 8, so a step of height h reads h / 2) histograms for the subject and each cell.
     static func histograms(_ image: LumaImage, inside: (Double, Double) -> Bool, cells: Int) -> (subject: Histogram, cells: [Histogram]) {
         var subject = Histogram()
-        var grid = [Histogram](repeating: Histogram(), count: max(1, cells * cells))
+        // At most `maxCells` a side (the grid is 3 × 3): checked before `cells * cells` is multiplied or allocated.
+        let cells = min(max(1, cells), maxCells)
+        var grid = [Histogram](repeating: Histogram(), count: cells * cells)
         let w = image.width, h = image.height
-        guard w >= 3, h >= 3, cells > 0 else { return (subject, grid) }
+        guard w >= 3, h >= 3 else { return (subject, grid) }
         image.pixels.withUnsafeBufferPointer { p in
             for y in 1..<(h - 1) {
                 let row = y * w

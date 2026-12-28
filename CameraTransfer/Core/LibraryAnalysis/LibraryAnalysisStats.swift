@@ -486,7 +486,7 @@ struct LAStatsBuilder {
             if let focal, let bucket = LAFocalBucket.of(focal) {
                 modeStats.focalBuckets[bucket.rawValue] += 1
                 modeStats.withFocal += 1
-                focalCounts[mode, default: [:]][Int(focal.rounded()), default: 0] += 1
+                focalCounts[mode, default: [:]][Int(saturating: focal.rounded()), default: 0] += 1
             }
             stats.modes[mode] = modeStats
             cameraCounters[mode, default: LARankCounter()].add(key: camera.key, name: camera.name)

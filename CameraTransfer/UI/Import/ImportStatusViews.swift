@@ -56,7 +56,8 @@ struct ImportStatusBlockView: View {
                             withAnimation(.easeInOut(duration: 0.2)) { details.wrappedValue.toggle() }
                         } label: {
                             HStack(spacing: Spacing.xxs) {
-                                Text("Details")
+                                // Never broken inside the word ("De-tails" at the largest text size).
+                                Text("Details").fixedSize()
                                 Image(systemName: details.wrappedValue ? "chevron.up" : "chevron.down")
                                     .font(.footnote.weight(.semibold))
                             }
@@ -82,14 +83,26 @@ struct ImportStatusBlockView: View {
     }
 
     /// Done: the green check and what was added, as one headline (the status word is said by the check).
+    @ViewBuilder
     private var doneHeadline: some View {
-        Label {
-            Text(block.title)
-                .font(.title3.weight(.semibold))
-                .fixedSize(horizontal: false, vertical: true)
-        } icon: {
-            Image(systemName: StatusKind.done.symbol)
-                .foregroundStyle(StatusStyle.color(.done))
+        Group {
+            if typeSize.isAccessibilitySize {
+                // The check flows with the words, so the headline has the whole width: beside an icon column
+                // "544 photos" no longer fit one line at the largest sizes and was broken.
+                (Text(Image(systemName: StatusKind.done.symbol)).foregroundStyle(StatusStyle.color(.done))
+                    + Text(verbatim: " ") + Text(headline: block.title))
+                    .font(.title3.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Label {
+                    Text(headline: block.title)
+                        .font(.title3.weight(.semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: StatusKind.done.symbol)
+                        .foregroundStyle(StatusStyle.color(.done))
+                }
+            }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(block.accessibilityLabel)
@@ -132,7 +145,7 @@ struct ImportStatusBlockView: View {
     }
 
     private var title: some View {
-        Text(block.title)
+        Text(headline: block.title)
             .font(.title3.weight(.semibold))
             .accessibilityHidden(true)
     }
@@ -503,11 +516,8 @@ struct ImportStateBody: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, Spacing.screen)
             }
-            if let report = model.deleteReport {
-                Text("Deleted \(ImportCountWording.files(report.deleted.count)) from the card." + (report.failed.isEmpty ? "" : " \(report.failed.count) could not be deleted."))
-                    .font(.footnote)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, Spacing.screen)
+            if let report = model.deleteReport, block.status != .done {
+                deleteResult(report)
             }
             if let message = model.message {
                 messageLine(message)
@@ -519,6 +529,18 @@ struct ImportStateBody: View {
         }
         .padding(.bottom, Spacing.s)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func deleteResult(_ report: ImportDeleteReport) -> some View {
+        Label {
+            Text(DeleteFromCardWording.result(deleted: report.deleted.count, failed: report.failed.count))
+                .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: report.failed.isEmpty ? "trash" : "exclamationmark.triangle.fill")
+                .foregroundStyle(report.failed.isEmpty ? Color.secondary : Color.orange)
+        }
+        .font(.body)
+        .padding(.horizontal, Spacing.screen)
     }
 
     /// Done, in the order the person needs it: where the photos are, a strip, one summary line, the card
@@ -543,6 +565,10 @@ struct ImportStateBody: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, Spacing.screen)
+        }
+        // What Delete from Card just did, right under the summary (it was at the very end, under Next Steps).
+        if let report = model.deleteReport {
+            deleteResult(report)
         }
         cardSafety
         TripAlbumRow(model: model)
