@@ -531,6 +531,12 @@ struct ImportHomeView: View {
 
     // MARK: Detail
 
+    /// Phone on its side: the pushed page keeps the whole height (`CompactHeightLayout.hidesTabBarOnPushedPage`).
+    private var pushedTabBar: Visibility {
+        CompactHeightLayout.hidesTabBarOnPushedPage(compactHeight: verticalSizeClass == .compact,
+                                                    compactWidth: sizeClass == .compact) ? .hidden : .automatic
+    }
+
     @ViewBuilder
     private var detail: some View {
         switch app.importRoute {
@@ -539,6 +545,7 @@ struct ImportHomeView: View {
                 if importer.sources.contains(where: { $0.id == id }) || importer.currentSourceID == id {
                     ImportTabView(model: importer, openCull: { app.selectedTab = .cull }, leave: { app.importRoute = nil },
                                   openLearn: { app.selectedTab = .learn })
+                    .toolbar(pushedTabBar, for: .tabBar)
                 } else {
                     EmptyStateView(symbol: "sdcard",
                                    title: "Not connected any more",
@@ -548,15 +555,18 @@ struct ImportHomeView: View {
         case .camera(let camera)?:
             NavigationStack {
                 CameraDestination(app: app, camera: camera)
+                    .toolbar(pushedTabBar, for: .tabBar)
             }
             .id(camera)
         case .trips?:
             NavigationStack {
                 TripsView(app: app)
+                    .toolbar(pushedTabBar, for: .tabBar)
             }
         case .libraryAnalysis?:
             NavigationStack {
                 LibraryAnalysisView()
+                    .toolbar(pushedTabBar, for: .tabBar)
             }
         case nil:
             EmptyStateView(symbol: "square.and.arrow.down",

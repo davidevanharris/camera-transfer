@@ -55,3 +55,57 @@ enum CompactHeightLayout {
     /// buttons and their padding take about a third of the screen's height.
     static func bottomActionsInOneRow(compactHeight: Bool) -> Bool { compactHeight }
 }
+
+extension CompactHeightLayout {
+    /// A card, camera or other page pushed over the Import list on a phone on its side: the floating tab bar
+    /// took about 60 of the screen's 400 points and covered the page's own bottom bar and fields. The page has a
+    /// back button, so the tab bar steps aside there. Not on a Pro Max on its side (regular width), where the list
+    /// stays beside the page and the tab bar is the only way to the other tabs.
+    static func hidesTabBarOnPushedPage(compactHeight: Bool, compactWidth: Bool) -> Bool {
+        compactHeight && compactWidth
+    }
+}
+
+extension CompactHeightLayout {
+    /// A sheet that shows a photo above its settings (Burst to Video, Make Live Photo): on a phone on its side
+    /// the photo goes beside the settings instead, so it keeps the full height and the settings are not pushed
+    /// below a 220–300 point picture on a 350 point screen. The photo's share of the width:
+    static let sheetPreviewShare = 0.45
+    static let sheetPreviewMinimum = 240.0
+
+    static func sheetPreviewWidth(containerWidth: Double) -> Double {
+        guard containerWidth > 0 else { return 0 }
+        // The settings keep at least half the sheet.
+        return min(containerWidth / 2, max(sheetPreviewMinimum, containerWidth * sheetPreviewShare)).rounded()
+    }
+}
+
+extension CompactHeightLayout {
+    /// Compare 2 side by side: each photo's chip ("A  Frame 3  ✓ Kept ⌄") says the decision in words only when its
+    /// pane has room for it; B's chip also carries Previous and Next. In a phone's landscape panes (about 290
+    /// points) the words pushed B's Next button against the screen's edge; the photo's coloured border still
+    /// shows the decision, as in the stacked layout.
+    static func compareChipShowsDecisionWord(paneWidth: Double, hasSteps: Bool) -> Bool {
+        paneWidth >= (hasSteps ? 330 : 240)
+    }
+}
+
+extension CompactHeightLayout {
+    /// Photos Near This One, one photo full screen, on a phone on its side: Favorite, Crop and Edit stand in a
+    /// column in the empty band beside the photo; in a row under the filmstrip they covered the bottom third of
+    /// a 400 point tall photo.
+    static func nearbyToolsInColumn(compactHeight: Bool) -> Bool { compactHeight }
+}
+
+extension CompactHeightLayout {
+    /// The photo editor's tool column: the histogram's height. In the phone-landscape rail a 110 point histogram,
+    /// its picker and its sentence filled the top half of the rail and pushed the tool grid's last row and every
+    /// slider below the screen.
+    static func inspectorHistogramHeight(compactHeight: Bool) -> Double { compactHeight ? 60 : 110 }
+}
+
+extension CompactHeightLayout {
+    /// A cull's list of bursts on a phone on its side: Review and Finish go in the top bar instead of a bottom bar
+    /// that sat on the tab bar, so the list keeps the height.
+    static func cullListActionsInTopBar(compactHeight: Bool) -> Bool { compactHeight }
+}

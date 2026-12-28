@@ -518,6 +518,10 @@ struct CullBurstListView: View {
     /// Files waiting in the card's set-aside folder (Finish can move them back).
     @State private var setAsideCount = 0
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.isCompactHeight) private var compactHeight
+
+    /// Phone on its side: Review and Finish in the top bar (`CompactHeightLayout.cullListActionsInTopBar`).
+    private var actionsInTopBar: Bool { CompactHeightLayout.cullListActionsInTopBar(compactHeight: compactHeight) }
 
     private struct MoreKey: Equatable {
         let canReview: Bool
@@ -634,6 +638,7 @@ struct CullBurstListView: View {
                 Button("Close") { confirmClose = true }
             }
             ToolbarItemGroup(placement: .topBarTrailing) {
+                if actionsInTopBar { topBarActions }
                 // Rebuilt only when what it offers changes, not for every analysis update.
                 StableMenu(key: MoreKey(canReview: !model.visibleBursts.isEmpty,
                                         canStop: model.isRunning || model.pausedByYou,
@@ -692,8 +697,10 @@ struct CullBurstListView: View {
         // column's title bar has no room for Finish beside Close, the title and More).
         .safeAreaInset(edge: .bottom, spacing: 0) {
             // Part of the dark Cull workspace, like the list above it (a light bar under the dark list was a slab).
-            BottomActionBar { actionPair }
-                .environment(\.colorScheme, .dark)
+            if !actionsInTopBar {
+                BottomActionBar { actionPair }
+                    .environment(\.colorScheme, .dark)
+            }
         }
         .cullKeepOnePerBurstConfirmation(model: model, plan: $keepOnePlan)
         .sheet(isPresented: $showWeeklyPicks) {
@@ -782,18 +789,48 @@ struct CullBurstListView: View {
     /// out until there is something to finish. Sizes and stacking: `BottomActionPairLayout`, placed by
     /// `CullBottomActionPair` in the width the bar offers.
     private var actionPair: some View {
+        CullBottomActionPair(primary: reviewAction, secondary: finishAction)
+    }
+
+    private var reviewAction: BottomPairAction {
+        BottomPairAction(title: "Review", symbol: "play.fill", isEnabled: !model.visibleBursts.isEmpty,
+                         accessibilityHint: "Opens the next burst that needs review.") {
+            if let next = model.nextBurstNeedingReview(after: nil) ?? model.visibleBursts.first?.id {
+                model.selectedBurstID = next
+            }
+        }
+    }
+
+    private var finishAction: BottomPairAction {
         let state = finishState
-        return CullBottomActionPair(
-            primary: BottomPairAction(title: "Review", symbol: "play.fill", isEnabled: !model.visibleBursts.isEmpty,
-                                      accessibilityHint: "Opens the next burst that needs review.") {
-                if let next = model.nextBurstNeedingReview(after: nil) ?? model.visibleBursts.first?.id {
-                    model.selectedBurstID = next
-                }
-            },
-            secondary: BottomPairAction(title: CullFinishWording.buttonTitle, isEnabled: state != .disabled,
-                                        accessibilityHint: CullFinishWording.accessibilityHint(state)) {
-                showActions = true
-            })
+        return BottomPairAction(title: CullFinishWording.buttonTitle, isEnabled: state != .disabled,
+                                accessibilityHint: CullFinishWording.accessibilityHint(state)) {
+            showActions = true
+        }
+    }
+
+    /// The same two actions in the top bar on a phone on its side, where the bottom bar and the tab bar together
+    /// left the list of bursts about a third of the short screen.
+    @ViewBuilder
+    private var topBarActions: some View {
+        let review = reviewAction
+        let finish = finishAction
+        Button(action: review.action) {
+            // Words and symbol (a toolbar shows a Label as its symbol only), in the bar's own style: a filled
+            // style drew an empty white capsule there.
+            HStack(spacing: Spacing.xs) {
+                Image(systemName: "play.fill").accessibilityHidden(true)
+                Text(review.title)
+            }
+            .font(.headline)
+        }
+        .disabled(!review.isEnabled)
+        .accessibilityHint(review.accessibilityHint ?? "")
+        if finishInBar {
+            Button(finish.title, action: finish.action)
+                .disabled(!finish.isEnabled)
+                .accessibilityHint(finish.accessibilityHint ?? "")
+        }
     }
 
     /// Finish's state: greyed out until something is marked, prominent once there are marks to apply.

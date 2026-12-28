@@ -526,6 +526,7 @@ struct PhotoEditorInspector: View {
     var openSheet: (PhotoEditorSheet) -> Void
     @State private var showWaveform = false
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.isCompactHeight) private var compactHeight
 
     var body: some View {
         ScrollView {
@@ -538,7 +539,7 @@ struct PhotoEditorInspector: View {
                             PhotoEditHistogramView(histogram: model.histogram)
                         }
                     }
-                    .frame(height: 110)
+                    .frame(height: CGFloat(CompactHeightLayout.inspectorHistogramHeight(compactHeight: compactHeight)))
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     Picker("Display", selection: $showWaveform) {
                         Text("Histogram").tag(false)
