@@ -148,3 +148,11 @@ extension CompactHeightLayout {
         return upright ? 280 : 340
     }
 }
+
+extension CompactHeightLayout {
+    /// Story Edit side by side (player left, timeline and moments right): a phone on its side, and an iPad on its
+    /// side, where the stacked layout left the player about 180 by 100 points in a 1180 point wide screen.
+    static func storyEditorSideBySide(compactHeight: Bool, width: Double, height: Double) -> Bool {
+        compactHeight || (width > height && width >= 900)
+    }
+}

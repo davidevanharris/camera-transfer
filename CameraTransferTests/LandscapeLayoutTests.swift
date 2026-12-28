@@ -122,4 +122,11 @@ final class LandscapeLayoutTests: XCTestCase {
         XCTAssertEqual(CompactHeightLayout.photoEditorInspectorWidth(workspaceWidth: 820, workspaceHeight: 1100, accessibilitySize: true), 360)
         XCTAssertEqual(CompactHeightLayout.photoEditorInspectorWidth(workspaceWidth: 1180, workspaceHeight: 760, accessibilitySize: true), 420)
     }
+
+    func testStoryEditorSideBySideOnPhonesAndIPadsOnTheirSide() {
+        XCTAssertTrue(CompactHeightLayout.storyEditorSideBySide(compactHeight: true, width: 874, height: 360))
+        XCTAssertTrue(CompactHeightLayout.storyEditorSideBySide(compactHeight: false, width: 1180, height: 760))
+        XCTAssertFalse(CompactHeightLayout.storyEditorSideBySide(compactHeight: false, width: 820, height: 1100))
+        XCTAssertFalse(CompactHeightLayout.storyEditorSideBySide(compactHeight: false, width: 402, height: 780))
+    }
 }

@@ -65,12 +65,14 @@ struct StoryEditorWorkspace: View {
     @State private var showClips = false
     @State private var showSave = false
     @State private var editorProject: StoryEditorProject?
+    @State private var editorSize: CGSize = .zero
 
     var body: some View {
         NavigationStack {
             Group {
-                if verticalSize == .compact {
-                    // Phone on its side: the player and its play row alone on the left, as large as the height
+                if CompactHeightLayout.storyEditorSideBySide(compactHeight: verticalSize == .compact,
+                                                             width: Double(editorSize.width), height: Double(editorSize.height)) {
+                    // Phone or iPad on its side: the player and its play row alone on the left, as large as the height
                     // allows; the timeline, its tools and the moments on the right. With the timeline and tools
                     // under it the player was left about a third of the short screen.
                     GeometryReader { geometry in
@@ -106,6 +108,7 @@ struct StoryEditorWorkspace: View {
                 }
             }
             .padding(.bottom, Spacing.s)
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { editorSize = $0 }
             .shortcutScreen([.storyEditor])
             .toolbar { toolbar }
             .navigationBarTitleDisplayMode(.inline)
