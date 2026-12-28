@@ -10,8 +10,10 @@ final class WordingNightTests: XCTestCase {
     private func assertClean(_ text: String, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertFalse(text.contains("  "), "double space: \(text)", file: file, line: line)
         XCTAssertFalse(text.contains(".."), "double full stop: \(text)", file: file, line: line)
-        for bad in ["1 photos", "1 files", "1 items", "1 videos", "1 pairs", "1 frames", "1 Copies", "1 shots",
-                    "1 rejects", "1 keepers", " 1 are ", " 1 stay ", "1000 ", "12345"] {
+        // A lone 1 (not the end of "1,001") before a plural noun or verb.
+        let singularBad = try! NSRegularExpression(pattern: "(^|[^0-9,])1 (photos|files|items|videos|pairs|frames|Copies|shots|rejects|keepers|are|stay)\\b")
+        XCTAssertNil(singularBad.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)), "singular count with a plural word: \(text)", file: file, line: line)
+        for bad in ["1000 ", "12345"] {
             XCTAssertFalse(text.contains(bad), "\"\(bad)\" in: \(text)", file: file, line: line)
         }
     }

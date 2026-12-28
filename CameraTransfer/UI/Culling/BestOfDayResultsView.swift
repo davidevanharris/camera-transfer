@@ -341,7 +341,7 @@ struct BestCategoryChips: View {
             .padding(.vertical, Spacing.xxs)
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Show")
+        .accessibilityLabel("Show these picks")
     }
 
     private func chip(_ filter: BestCategoryFilter, count: Int) -> some View {
@@ -704,7 +704,7 @@ struct BestOfDayGridCell: View {
                 }
             }
             .accessibilityElement(children: .combine)
-            .accessibilityLabel("Number \(suggestion.position), \(suggestion.kind == .video ? "video" : (suggestion.isPeople ? "people" : "photo"))"
+            .accessibilityLabel("Number \(suggestion.position), \(suggestion.kind == .video ? "video" : (suggestion.isPeople ? "photo with people" : "photo"))"
                                 + (model.isFavorite(suggestion.id) ? ", Favorite" : ""))
             .accessibilityHint(suggestion.reason)
             .accessibilityAddTraits(.isButton)

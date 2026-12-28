@@ -840,7 +840,7 @@ final class ImporterModel {
     func folderPicked(_ result: Result<URL, Error>) {
         switch result {
         case .failure(let error):
-            message = error.localizedDescription
+            message = PlainError.line("The folder could not be opened. Nothing was changed; choose it again.", detail: error.localizedDescription)
         case .success(let url):
             rememberBookmark(url)
             useFolder(url)

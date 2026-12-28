@@ -80,7 +80,7 @@ final class GroupCompositeModel {
                 offsets[id] = (alignment.dx, alignment.dy)
                 faces[id] = session.analyses[id]?.faces ?? []
             case .failure(let error):
-                notes.append("\(name) left out: \(error.localizedDescription)")
+                notes.append(PlainError.line("\(name) left out: it could not be read.", detail: error.localizedDescription))
             }
         }
         offsets[base] = (0, 0)
@@ -146,7 +146,7 @@ final class GroupCompositeModel {
                 state = .failed(result.failures.first ?? "Photos did not accept the composite.")
             }
         } catch {
-            state = .failed(error.localizedDescription)
+            state = .failed(PlainError.line("The composite was not saved. Your photos are unchanged; try again.", detail: error.localizedDescription))
         }
     }
 }

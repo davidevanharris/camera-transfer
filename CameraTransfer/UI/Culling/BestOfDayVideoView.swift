@@ -59,7 +59,7 @@ struct BestOfDayVideoDetail: View {
                     _ = await player?.seek(to: CMTime(seconds: best.start, preferredTimescale: 600))
                 }
             } catch {
-                loadError = error.localizedDescription
+                loadError = PlainError.line("This video could not be opened. It is unchanged in Photos.", detail: error.localizedDescription)
             }
         }
         .onDisappear {

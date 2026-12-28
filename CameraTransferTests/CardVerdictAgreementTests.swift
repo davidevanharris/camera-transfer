@@ -105,7 +105,7 @@ final class CardVerdictAgreementTests: XCTestCase {
         XCTAssertEqual(r.verdict, .safe)
         XCTAssertFalse(r.onlyNeedsPhotosAccess)
         XCTAssertFalse(SafeToFormatWording.offersFullAccess(r))
-        XCTAssertEqual(SafeToFormatWording.headline(r, coversWholeCard: true), "All 1 originals have a verified copy")
+        XCTAssertEqual(SafeToFormatWording.headline(r, coversWholeCard: true), "The 1 original has a verified copy")
         XCTAssertFalse(allText(r).contains("id-a"))
     }
 

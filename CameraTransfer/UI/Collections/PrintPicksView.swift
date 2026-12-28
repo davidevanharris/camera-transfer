@@ -211,7 +211,7 @@ struct PrintPicksView: View {
                 } else {
                     if model.isAnalyzing {
                         Section {
-                            StatusLabel(kind: .running, text: "Measuring \(model.session.progressDone) of \(model.session.progressTotal) photos",
+                            StatusLabel(kind: .running, text: "Measuring \(model.session.progressDone.formatted()) of \(model.session.progressTotal.formatted()) photos",
                                         progress: model.session.progressTotal > 0 ? Double(model.session.progressDone) / Double(model.session.progressTotal) : nil)
                         }
                     }

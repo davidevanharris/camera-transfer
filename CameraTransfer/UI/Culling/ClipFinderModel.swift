@@ -124,7 +124,7 @@ final class ClipFinderModel {
                 if error is CancellationError || Task.isCancelled {
                     self.phase = .stopped
                 } else {
-                    self.phase = .failed(error.localizedDescription)
+                    self.phase = .failed(PlainError.line("Nothing was changed. Try again.", detail: error.localizedDescription))
                 }
             }
         }

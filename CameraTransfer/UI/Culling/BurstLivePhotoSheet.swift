@@ -366,7 +366,7 @@ struct BurstLivePhotoSheet: View {
             } catch is CancellationError {
                 failure = failed("Stopped. Nothing was added to Photos.")
             } catch {
-                failure = failed(error.localizedDescription)
+                failure = failed(PlainError.line("Try again.", detail: error.localizedDescription))
                 CullHaptics.play(.error)
             }
             // Only the app's own temporary files are removed; the photos were only read.

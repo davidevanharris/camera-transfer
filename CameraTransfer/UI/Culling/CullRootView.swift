@@ -889,7 +889,7 @@ struct CullProgressHeader: View {
                 }
                 .font(.subheadline)
             case .choosingCameras:
-                Text("\(model.items.count) photos found. Choose the cameras to cull.").font(.subheadline)
+                Text("\(CountText.of(model.items.count, "photo").capitalizedFirst) found. Choose the cameras to cull.").font(.subheadline)
             case .analysing:
                 if model.speciesTotal > 0 {
                     ProgressView(value: Double(model.speciesDone), total: Double(max(1, model.speciesTotal)))

@@ -21,7 +21,7 @@ enum CullPhotosScope: Hashable, Sendable, Codable {
 
     var title: String {
         switch self {
-        case .recent(let count): return "Latest \(count) photos"
+        case .recent(let count): return count == 1 ? "Latest photo" : "Latest \(count.formatted()) photos"
         case .day(let date): return date.formatted(date: .abbreviated, time: .omitted)
         case .dateRange(let start, let end):
             let last = end.addingTimeInterval(-1)

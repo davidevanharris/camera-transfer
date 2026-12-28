@@ -92,7 +92,7 @@ struct PhotoAlbumPicker: View {
                     message = "The album could not be created (needs Full library access)."
                 }
             } catch {
-                message = error.localizedDescription
+                message = PlainError.line("The album could not be created. Nothing else was changed; try again.", detail: error.localizedDescription)
             }
         }
     }

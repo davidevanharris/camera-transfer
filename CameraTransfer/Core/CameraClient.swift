@@ -79,9 +79,9 @@ enum CameraError: LocalizedError, Equatable {
             return "The camera address \"\(value)\" is not a valid URL. Check it in Settings."
         // What to do first; the camera's own answer on a second line (for the log and support).
         case .httpStatus(let code, let path):
-            return "The camera refused the request. Turn the camera\u{2019}s Wi-Fi off and on, then try again.\nDetail: HTTP \(code) for \(path)"
+            return "The camera refused the request. Turn the camera\u{2019}s Wi-Fi off and on, then try again.\nDetails: HTTP \(code) for \(path)"
         case .badResponse(let detail):
-            return "The camera sent something this app can\u{2019}t read. Try again; if it repeats, use the card instead.\nDetail: \(detail)"
+            return "The camera sent something this app can\u{2019}t read. Try again; if it repeats, use the card instead.\nDetails: \(detail)"
         case .wrongCamera(let message):
             return message
         }
@@ -117,7 +117,7 @@ enum CameraError: LocalizedError, Equatable {
             case .cancelled:
                 return "Cancelled."
             default:
-                return "The connection to the camera failed. Photos already copied are safe. Move closer to the camera and try again.\nDetail: \(urlError.localizedDescription)"
+                return "The connection to the camera failed. Photos already copied are safe. Move closer to the camera and try again.\nDetails: \(urlError.localizedDescription)"
             }
         }
         if let localized = error as? LocalizedError, let description = localized.errorDescription {
