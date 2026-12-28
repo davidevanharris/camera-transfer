@@ -79,8 +79,9 @@ final class BestPhotosModel {
         autoHandled = Set(run.albumHandled)
         currentRun = run
         pinned = run.isFinished ? run.picks : nil
-        countRange()
-        if run.isFinished || photoCount <= BestPhotosPlan.askAbove { self.run() } else { askCount = photoCount }
+        countRange { model in
+            if run.isFinished || model.photoCount <= BestPhotosPlan.askAbove { model.run() } else { model.askCount = model.photoCount }
+        }
     }
 
     /// What is saved for the run on screen, from what the screen knows now.
@@ -355,13 +356,26 @@ final class BestPhotosModel {
                                earlierFavorites: earlierFavoriteCount)
     }
 
-    /// Counts the photos and videos of the range.
-    private func countRange() {
-        let options = PHFetchOptions()
-        options.predicate = NSPredicate(format: "creationDate >= %@ AND creationDate < %@", range.start as NSDate, range.end as NSDate)
-        let assets = PHAsset.fetchAssets(with: options)
-        photoCount = assets.countOfAssets(with: .image)
-        videoCount = assets.countOfAssets(with: .video)
+    @ObservationIgnored private var countTask: Task<Void, Never>?
+
+    /// Counts the photos and videos of the range off the main thread (a long range of a large library held the
+    /// screen on the tap), then goes on with `next`, unless the range changed or another count began meanwhile.
+    private func countRange(then next: @escaping @MainActor (BestPhotosModel) -> Void) {
+        countTask?.cancel()
+        let range = self.range
+        countTask = Task { [weak self] in
+            let counts = await Task.detached(priority: .userInitiated) { () -> (photos: Int, videos: Int) in
+                let options = PHFetchOptions()
+                options.predicate = NSPredicate(format: "creationDate >= %@ AND creationDate < %@",
+                                                range.start as NSDate, range.end as NSDate)
+                let assets = PHAsset.fetchAssets(with: options)
+                return (assets.countOfAssets(with: .image), assets.countOfAssets(with: .video))
+            }.value
+            guard let self, !Task.isCancelled, self.range == range, !self.started else { return }
+            self.photoCount = counts.photos
+            self.videoCount = counts.videos
+            next(self)
+        }
     }
 
     /// Counts the range, asks first when it is large, then starts a new run.
@@ -369,11 +383,12 @@ final class BestPhotosModel {
         resetFavoriteLog()
         currentRun = nil
         pinned = nil
-        countRange()
-        if photoCount > BestPhotosPlan.askAbove {
-            askCount = photoCount
-        } else {
-            run()
+        countRange { model in
+            if model.photoCount > BestPhotosPlan.askAbove {
+                model.askCount = model.photoCount
+            } else {
+                model.run()
+            }
         }
     }
 
@@ -408,6 +423,9 @@ final class BestPhotosModel {
 
     /// Closes the screen. The run stays in Recent Runs with what was done so far; nothing is deleted.
     func close() {
+        // A count still running must not start a run on a closed screen.
+        countTask?.cancel()
+        countTask = nil
         if started { saveNow() }
         saveTask?.cancel()
         saveTask = nil
