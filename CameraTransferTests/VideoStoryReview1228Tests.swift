@@ -76,3 +76,24 @@ final class EditorExportStoppedBySystemTests: XCTestCase {
         XCTAssertEqual(VideoEditorModel.stateAfterStop(bySystem: false), .failed("Stopped. Nothing was saved."))
     }
 }
+
+/// video-story-02: Square and back keeps the resolution.
+final class EditorProjectShapeRoundTripTests: XCTestCase {
+    private func settings(_ size: CGSize) -> EditorProjectSettings {
+        var settings = EditorProjectSettings()
+        settings.renderWidth = Int(size.width)
+        settings.renderHeight = Int(size.height)
+        return settings
+    }
+
+    func testSquareAndBackKeepsTheResolution() {
+        let square = EditorProjectShape.square.size(from: settings(CGSize(width: 1920, height: 1080)))
+        XCTAssertEqual(square, CGSize(width: 1080, height: 1080))
+        XCTAssertEqual(EditorProjectShape.landscape.size(from: settings(square)), CGSize(width: 1920, height: 1080))
+        XCTAssertEqual(EditorProjectShape.portrait.size(from: settings(square)), CGSize(width: 1080, height: 1920))
+        XCTAssertEqual(EditorProjectShape.square.size(from: settings(square)), square, "square to square changes nothing")
+        let uhd = EditorProjectShape.square.size(from: settings(CGSize(width: 3840, height: 2160)))
+        XCTAssertEqual(EditorProjectShape.landscape.size(from: settings(uhd)), CGSize(width: 3840, height: 2160))
+        XCTAssertEqual(EditorProjectShape.landscape.size(from: settings(CGSize(width: 1080, height: 1920))), CGSize(width: 1920, height: 1080))
+    }
+}

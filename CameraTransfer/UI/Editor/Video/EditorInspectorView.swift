@@ -896,7 +896,7 @@ struct EditorProjectInspector: View {
                 TextField("Project Name", text: Binding(get: { model.project.title }, set: { model.rename($0) }))
                 Picker("Shape", selection: Binding(get: { EditorProjectShape.from(settings) }, set: { shape in
                     model.edit("Project Shape") { project in
-                        let size = shape.size(longSide: max(project.settings.renderWidth, project.settings.renderHeight))
+                        let size = shape.size(from: project.settings)
                         project.settings.renderWidth = Int(size.width)
                         project.settings.renderHeight = Int(size.height)
                     }
@@ -1054,6 +1054,14 @@ enum EditorProjectShape: String, CaseIterable, Identifiable {
         if abs(ratio - 1) < 0.02 { return .square }
         if abs(ratio - 0.8) < 0.02 { return .fourFive }
         return ratio > 1 ? .landscape : .portrait
+    }
+
+    /// The size in this shape made from the project's current size. A square's side is its short side, so
+    /// Square and back gives the size it had (1920×1080 → 1080×1080 → 1920×1080, not 1080×608).
+    func size(from settings: EditorProjectSettings) -> CGSize {
+        let long = max(settings.renderWidth, settings.renderHeight)
+        guard Self.from(settings) == .square else { return size(longSide: long) }
+        return size(longSide: Int((Double(long) * 16 / 9 / 2).rounded()) * 2)
     }
 
     func size(longSide: Int) -> CGSize {
