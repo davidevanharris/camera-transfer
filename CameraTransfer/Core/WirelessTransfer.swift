@@ -465,8 +465,18 @@ final class WirelessTransfer: @unchecked Sendable {
         guard pending.files.count == urls.count else {
             return result(unit, files: urls, outcome: .waitingForPhotos("The file was saved outside this app's folder."))
         }
-        // Recorded before the Photos add: if the app ends now, the next launch finishes it.
-        deliveries.addPending(pending)
+        // Recorded before the Photos add: if the app ends now, the next launch finishes it. When the
+        // record cannot be written (the device is full), Photos is not asked at all: an add the app
+        // could not write down would be added again after a relaunch. The copies go; the files stay
+        // new on the camera.
+        if let error = deliveries.addPending(pending) {
+            for url in urls { try? FileManager.default.removeItem(at: url) }
+            deliveries.removePending(id: pending.id)
+            deliveries.removePartial(paths: pending.files)
+            step("transfer: pending not recorded \(unit.primary.filename)")
+            return result(unit, files: [], outcome: .downloadFailed(
+                WirelessTransfer.downloadFailedPrefix + CameraError.userMessage(for: error, baseURL: nil)))
+        }
         step("transfer: pending recorded \(unit.primary.filename)")
         if Task.isCancelled {
             return result(unit, files: urls, outcome: .cancelled)
@@ -492,6 +502,17 @@ final class WirelessTransfer: @unchecked Sendable {
     /// downloaded and the pending record goes; otherwise the file stays in this app, still pending.
     /// An item an earlier attempt already handed to Photos is read back first and never added twice.
     func deliver(_ pending: AppFileDeliveries.Pending) async -> WirelessUnitResult {
+        // A record write that failed meanwhile (a full device) is said, never silent: the item is in
+        // Photos, but a later launch might not know it.
+        let failedWritesBefore = deliveries.writeFailures
+        var delivered = await deliverToPhotos(pending)
+        if case .inPhotos = delivered.outcome, deliveries.writeFailures > failedWritesBefore {
+            delivered.note = WirelessTransfer.unrecordedNote(delivered.name)
+        }
+        return delivered
+    }
+
+    private func deliverToPhotos(_ pending: AppFileDeliveries.Pending) async -> WirelessUnitResult {
         let urls = pending.files.map(deliveries.url(forRelativePath:))
         let name = urls.first?.lastPathComponent ?? pending.id
         var base = WirelessUnitResult(name: name, isVideo: pending.kind == .video, isPair: urls.count > 1,
@@ -576,6 +597,11 @@ final class WirelessTransfer: @unchecked Sendable {
     }
 
     static let rawCheckWaiting = "In Photos; RAW check pending (checked when the download ends, or later)."
+
+    /// Added to Photos, but this device was too full to write that down.
+    static func unrecordedNote(_ name: String) -> String {
+        "\(name) is in Photos, but this \(DeviceWords.word) is full and the app could not note it. Free up space before the next download, or it may be added to Photos again."
+    }
 
     /// The deferred RAW checks of pairs already found in Photos (this camera's, or every camera's):
     /// one read for all; a pair whose RAW is there is delivered (camera files marked downloaded, its

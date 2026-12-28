@@ -327,9 +327,18 @@ final class WiFiWorld {
         LibraryStore(documentsURL: root.appendingPathComponent("Documents"), indexDirectory: root.appendingPathComponent("idx"))
     }
 
-    private static func makeDeliveries(_ root: URL) -> AppFileDeliveries {
-        AppFileDeliveries(fileURL: root.appendingPathComponent("idx/app-file-deliveries.json"),
-                          documentsURL: root.appendingPathComponent("Documents"))
+    private static func makeDeliveries(_ root: URL,
+                                       writer: ((Data, URL) throws -> Void)? = nil) -> AppFileDeliveries {
+        let fileURL = root.appendingPathComponent("idx/app-file-deliveries.json")
+        let documents = root.appendingPathComponent("Documents")
+        guard let writer else { return AppFileDeliveries(fileURL: fileURL, documentsURL: documents) }
+        return AppFileDeliveries(fileURL: fileURL, documentsURL: documents, writer: writer)
+    }
+
+    /// The delivery record now written by `writer` (nil: the normal one), read again from disk as the
+    /// next launch would.
+    func useDeliveriesWriter(_ writer: ((Data, URL) throws -> Void)?) {
+        deliveries = WiFiWorld.makeDeliveries(root, writer: writer)
     }
 
     /// The next launch: fresh objects reading the files at `newRoot`.
@@ -746,6 +755,44 @@ final class WirelessLockSurvivalTests: XCTestCase {
         XCTAssertFalse(world.visibleFiles.contains { ["P3.MP4", "P4.JPG"].contains($0.name) }, "no partial copy")
         let later = await run(world)
         assertAllDelivered(world, sessions: [cut.session, launch, full.session, later.session], exact: true, "full storage")
+    }
+
+    /// The delivery record cannot be written (a full device): Photos is never asked, so nothing reaches
+    /// Photos unrecorded (a later launch would add it again). The files stay new on the camera.
+    func testAnUnwritableDeliveryRecordNeverSendsToPhotos() async {
+        let world = makeWorld()
+        world.useDeliveriesWriter { _, _ in throw NSError(domain: NSCocoaErrorDomain, code: NSFileWriteOutOfSpaceError) }
+        let full = await run(world)
+        XCTAssertEqual(world.photos.sendCount, 0, "Photos was not asked")
+        XCTAssertEqual(world.photos.total, 0)
+        let reasons = full.session.results.compactMap { result -> String? in
+            if case .downloadFailed(let reason) = result.outcome { return reason } else { return nil }
+        }
+        XCTAssertEqual(reasons.count, 4, "\(full.session.results.map(\.outcome))")
+        XCTAssertTrue(reasons.allSatisfy { $0.contains("is full") }, "\(reasons)")
+        XCTAssertTrue(world.visibleFiles.isEmpty, "no unrecorded copies left in this app")
+        XCTAssertTrue(world.store.downloadedIDs(for: world.model).isEmpty)
+        // Space again (the next launch reads the record from disk).
+        world.useDeliveriesWriter(nil)
+        let stillNew = await newItems(world)
+        XCTAssertEqual(stillNew.count, 5, "all five files still new on the camera")
+        let later = await run(world)
+        assertAllDelivered(world, sessions: [full.session, later.session], exact: true, "unwritable record")
+    }
+
+    /// The record fills up only after Photos has the item: said in the result, never silent.
+    func testARecordThatFailsAfterThePhotosAddIsSaid() async {
+        let world = makeWorld([file("P1.JPG", WiFiFixtures.jpeg(11), seconds: 0)])
+        world.useDeliveriesWriter { data, url in
+            if String(decoding: data, as: UTF8.self).contains("photosConfirmed") {
+                throw NSError(domain: NSCocoaErrorDomain, code: NSFileWriteOutOfSpaceError)
+            }
+            try data.write(to: url, options: .atomic)
+        }
+        let outcome = await run(world)
+        let result = outcome.session.results.first
+        XCTAssertEqual(result?.outcome, .inPhotos(.confirmed))
+        XCTAssertEqual(result?.note, WirelessTransfer.unrecordedNote("P1.JPG"))
     }
 
     // MARK: The camera and its Wi-Fi
