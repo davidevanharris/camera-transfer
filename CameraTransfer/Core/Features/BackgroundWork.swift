@@ -428,6 +428,10 @@ final class BackgroundWork {
     var log: (String) -> Void = { ImportLog.shared.append("Background work: " + $0) }
     /// The activity pill (nil: not reported, as in tests). Set before `begin`.
     var activityCenter: ActivityCenter? = ActivityCenter.shared
+    /// The pill source this job reports with. A job that has no screen model reporting it (Library Tools,
+    /// Best Photos' videos) reports as `.model`, so another screen's model report of the same kind (a Cull
+    /// analysis, even one paused) no longer hides it.
+    var pillSource: ActivitySource = .backgroundWork
     /// The pill's kind for this job, decided at `begin`.
     private var activityKind: ActivityKind?
     /// The job's own Live Activity (Lock Screen, Dynamic Island), shown only while no continued task
@@ -513,9 +517,11 @@ final class BackgroundWork {
         if let activityCenter {
             let activity = ActivityKind.from(kind, awake: KeepAwake.active)
             activityKind = activity
-            activityCenter.update(activity, source: .backgroundWork, instance: instance, title: title, detail: subtitle, progress: nil)
+            activityCenter.update(activity, source: pillSource, instance: instance, title: title, detail: subtitle, progress: nil)
         }
         words = customWords ?? JobWords.forKind(kind) ?? .generic(running: title)
+        // The Live Activity's own words (its stale title, a pause it reports itself) are the job's.
+        liveActivity?.words = words
         job = JobSnapshot(state: .running, detail: subtitle)
         secondsRemaining = nil
         lastSurface = nil
@@ -593,9 +599,9 @@ final class BackgroundWork {
             // A result stays on the pill for a few seconds; a failure or a pause is told by the screen
             // that owns it.
             switch outcome {
-            case .success: activityCenter?.finish(activityKind, source: .backgroundWork, instance: instance, status: .done)
-            case .cancelled: activityCenter?.finish(activityKind, source: .backgroundWork, instance: instance, status: .stopped)
-            case .failure, .paused: activityCenter?.end(activityKind, source: .backgroundWork, instance: instance)
+            case .success: activityCenter?.finish(activityKind, source: pillSource, instance: instance, status: .done)
+            case .cancelled: activityCenter?.finish(activityKind, source: pillSource, instance: instance, status: .stopped)
+            case .failure, .paused: activityCenter?.end(activityKind, source: pillSource, instance: instance)
             }
             self.activityKind = nil
         }
@@ -632,7 +638,7 @@ final class BackgroundWork {
 
     private func reportToPill(fraction: Double, title: String?, subtitle: String?) {
         if let activityKind, let activityCenter {
-            activityCenter.update(activityKind, source: .backgroundWork, instance: instance, title: title, detail: subtitle,
+            activityCenter.update(activityKind, source: pillSource, instance: instance, title: title, detail: subtitle,
                                   progress: fraction)
         }
     }

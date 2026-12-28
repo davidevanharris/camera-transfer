@@ -163,7 +163,26 @@ final class AnalysisTrail: @unchecked Sendable {
     private let length = AnalysisTrail.slotCount * AnalysisTrailRecord.size
     /// Memory left in MB (tests replace it).
     var availableMB: @Sendable () -> Double? = { AnalysisLoad.availableMemoryMB() }
-    var isBackground: @Sendable () -> Bool = { BackgroundCompute.isBackground }
+    /// Whether the overnight run is analysing now (the record's flag). It was the app's background state,
+    /// so a Cull, Library Tools or Best Photos analysis that died in the background was reported as
+    /// "Overnight analysis ended unexpectedly" and marked the overnight setting's last run.
+    var isBackground: @Sendable () -> Bool = { AnalysisTrail.overnightRunning }
+
+    private static let overnightLock = NSLock()
+    nonisolated(unsafe) private static var overnightCount = 0
+
+    /// The overnight run is analysing (NightAnalysisWorker.run brackets itself with this).
+    static var overnightRunning: Bool {
+        overnightLock.lock()
+        defer { overnightLock.unlock() }
+        return overnightCount > 0
+    }
+
+    static func setOvernightRunning(_ running: Bool) {
+        overnightLock.lock()
+        overnightCount = max(0, overnightCount + (running ? 1 : -1))
+        overnightLock.unlock()
+    }
 
     /// Maps the file (made once, at its fixed size). Without it nothing is noted and nothing breaks.
     init(url: URL) {

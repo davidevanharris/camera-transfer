@@ -217,9 +217,11 @@ struct ImportHistoryEntry: Codable, Identifiable, Equatable, Sendable {
     var headline: String {
         if let summaryLine, outcome != .interrupted { return summaryLine }
         switch outcome {
-        case .finished: return "Imported \(imported.formatted())"
-        case .finishedWithProblems: return "Imported \(imported.formatted()), \(notImported.formatted()) didn't import"
-        case .stopped: return stopReason == .systemPaused ? "Paused after \(imported.formatted())" : "Stopped after \(imported.formatted())"
+        // With its noun ("Imported 86 items"): the count is said here once, and the row's other lines
+        // do not repeat it (HistoryTimeline.extraCounts).
+        case .finished: return "Imported \(PhotosWording.items(imported))"
+        case .finishedWithProblems: return "Imported \(PhotosWording.items(imported)), \(notImported.formatted()) didn't import"
+        case .stopped: return stopReason == .systemPaused ? "Paused after \(PhotosWording.items(imported))" : "Stopped after \(PhotosWording.items(imported))"
         case .interrupted: return "Interrupted"
         }
     }
@@ -230,10 +232,10 @@ struct ImportHistoryEntry: Codable, Identifiable, Equatable, Sendable {
         if let summaryLine, outcome != .interrupted { return summaryLine }
         switch outcome {
         case .finished, .finishedWithProblems: return headline
-        case .stopped: return "Imported \(imported.formatted())"
+        case .stopped: return "Imported \(PhotosWording.items(imported))"
         case .interrupted:
             return imported == 0 ? "The app closed before any photo was imported"
-                                 : "Imported \(imported.formatted()) before the app closed"
+                                 : "Imported \(PhotosWording.items(imported)) before the app closed"
         }
     }
 

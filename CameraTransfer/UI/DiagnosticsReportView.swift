@@ -9,20 +9,25 @@ struct DiagnosticsSnapshot: Equatable {
     var unexpectedCount: Int { endings.filter(\.isUnexpected).count }
 
     /// Shown on screen redacted, exactly as the shared file has it.
+    /// The log, the endings and the names to hide are read and redacted off the main thread.
     @MainActor
-    static func load() -> DiagnosticsSnapshot {
-        let context = AppDiagnostics.redactionContext()
-        let timeline = DiagnosticsExport.timeline(ImportLog.shared.lines(limit: 300), limit: 300).map { entry in
-            var entry = entry
-            entry.text = DiagnosticsRedactor.redact(entry.text, context: context)
-            return entry
-        }
-        let endings = LastRunMarkerStore.shared.endings().map { ending in
-            var ending = ending
-            ending.line = DiagnosticsRedactor.redact(ending.line, context: context)
-            return ending
-        }
-        return DiagnosticsSnapshot(facts: AppDiagnostics.deviceFacts(), endings: endings, timeline: timeline)
+    static func load() async -> DiagnosticsSnapshot {
+        let facts = AppDiagnostics.deviceFacts()
+        let context = await AppDiagnostics.redactionContext()
+        let read = await Task.detached(priority: .userInitiated) { () -> ([DiagnosticsTimelineEntry], [PreviousExit]) in
+            let timeline = DiagnosticsExport.timeline(ImportLog.shared.lines(limit: 300), limit: 300).map { entry in
+                var entry = entry
+                entry.text = DiagnosticsRedactor.redact(entry.text, context: context)
+                return entry
+            }
+            let endings = LastRunMarkerStore.shared.endings().map { ending in
+                var ending = ending
+                ending.line = DiagnosticsRedactor.redact(ending.line, context: context)
+                return ending
+            }
+            return (timeline, endings)
+        }.value
+        return DiagnosticsSnapshot(facts: facts, endings: read.1, timeline: read.0)
     }
 }
 
@@ -70,9 +75,11 @@ struct DiagnosticsReportView: View {
             snapshot = sample
             return
         }
-        snapshot = DiagnosticsSnapshot.load()
         exportURL = nil
-        prepareExport()
+        Task {
+            snapshot = await DiagnosticsSnapshot.load()
+            prepareExport()
+        }
     }
 
     // MARK: Sections

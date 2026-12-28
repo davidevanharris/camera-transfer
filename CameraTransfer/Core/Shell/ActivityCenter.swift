@@ -242,14 +242,19 @@ final class ActivityCenter {
     // MARK: Pure rules (tested)
 
     /// Per kind, only the most specific source counts; within it every instance shows. Oldest first.
+    /// The import's step 2 is reported by the importer as `.addingToPhotos`: it stands for the import's
+    /// own `.cardImport` reports from the lower sources (BackgroundWork, KeepAwake), which otherwise showed
+    /// beside it as a second job ("2 running") and took Pause and End Import away.
     nonisolated static func merge(_ items: [ActivityItem]) -> [ActivityItem] {
         var best: [ActivityKind: ActivitySource] = [:]
         for item in items {
             if let current = best[item.kind], current >= item.source { continue }
             best[item.kind] = item.source
         }
+        let stepTwo = items.contains { $0.kind == .addingToPhotos && $0.source == .model }
         return items
             .filter { best[$0.kind] == $0.source }
+            .filter { !(stepTwo && ($0.kind == .cardImport || $0.kind == .cullImport) && $0.source < .model) }
             .sorted { ($0.startedAt, $0.id) < ($1.startedAt, $1.id) }
     }
 

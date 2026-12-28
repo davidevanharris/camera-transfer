@@ -41,6 +41,9 @@ extension AppModel {
             pendingCullAction = action
         case .history:
             showHistory = true
+        case .libraryAnalysis:
+            selectedTab = .importer
+            importRoute = .libraryAnalysis
         }
     }
 }

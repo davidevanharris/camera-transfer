@@ -83,10 +83,15 @@ struct ImportActivityAttributes: ActivityAttributes {
         /// When the work should end, if an estimate exists (drawn as a countdown).
         var estimatedEnd: Date?
         var state: RunState
+        /// The title once the activity has gone stale ("Import paused"): the app stopped updating running
+        /// work (iOS suspended or ended it), so the running title would claim work that is not happening.
+        /// nil (content from an older build) = "Paused".
+        var staleTitle: String?
 
         init(title: String, phase: String = "", done: Int = 0, total: Int = 0, fraction: Double? = nil,
-             estimatedEnd: Date? = nil, state: RunState = .running) {
+             estimatedEnd: Date? = nil, state: RunState = .running, staleTitle: String? = nil) {
             self.title = title
+            self.staleTitle = staleTitle
             self.phase = phase
             self.done = done
             self.total = total
@@ -136,6 +141,42 @@ struct ImportActivityAttributes: ActivityAttributes {
             guard let progress else { return nil }
             return "\(Int((progress * 100).rounded(.down)))%"
         }
+
+        // MARK: What the widget draws (pure, so the app's tests cover the widget's choices)
+
+        /// The system marked the activity stale while its work was not finished: the app stopped updating
+        /// it (suspended, ended by iOS, or closed), so it must not look like running work.
+        func looksPaused(isStale: Bool) -> Bool {
+            isStale && !state.isFinal
+        }
+
+        /// The title the widget shows: the paused title once stale, never the running one.
+        func shownTitle(isStale: Bool) -> String {
+            looksPaused(isStale: isStale) ? (staleTitle ?? RunState.paused.label) : title
+        }
+
+        /// The line under the bar: "Open the app to go on" once stale.
+        func shownDetail(isStale: Bool) -> String {
+            if looksPaused(isStale: isStale) { return Self.openToGoOn }
+            if !phase.isEmpty { return phase }
+            if let countLine { return countLine }
+            return state.label
+        }
+
+        /// The percent beside the title: only for running work that is still updated. The title says
+        /// every other state ("Import paused"), so nothing else repeats it there.
+        func shownPercent(isStale: Bool) -> String? {
+            state == .running && !isStale ? percentText : nil
+        }
+
+        /// The minimal Dynamic Island shows a progress ring only for running work that is still updated;
+        /// otherwise the state's symbol (one indicator, never a ring beside a pause symbol).
+        func showsProgressRing(isStale: Bool) -> Bool {
+            state == .running && !isStale && progress != nil
+        }
+
+        /// The same words as the app's job table (JobStatusRules.openToContinue).
+        static let openToGoOn = "Open the app to go on"
 
         /// A countdown is shown only while running and only for an end in the future.
         func showsCountdown(now: Date) -> Bool {

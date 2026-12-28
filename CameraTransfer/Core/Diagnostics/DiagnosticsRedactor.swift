@@ -151,15 +151,43 @@ enum DiagnosticsRedactor {
 
     private static func replaceNames(_ names: [String], in text: String, with replacement: String) -> String {
         // Longest first, so "SD card 2" goes before "SD card".
+        guard !names.isEmpty, let regex = nameRegex(names) else { return text }
+        return regex.stringByReplacingMatches(in: text, range: NSRange(location: 0, length: (text as NSString).length),
+                                              withTemplate: NSRegularExpression.escapedTemplate(for: replacement))
+    }
+
+    /// One case-insensitive alternation for a list of names (longest first, so "SD card 2" goes before "SD
+    /// card"), made once per list and reused for every line: one regex per name per line froze the App
+    /// Endings screen with hundreds of albums.
+    static func nameRegex(_ names: [String]) -> NSRegularExpression? {
         let usable = Set(names.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { $0.count >= 2 })
-            .sorted { $0.count > $1.count }
-        var result = text
-        for name in usable {
-            let pattern = #"(?<![\p{L}\p{N}])"# + NSRegularExpression.escapedPattern(for: name) + #"(?![\p{L}\p{N}])"#
-            guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else { continue }
-            result = regex.stringByReplacingMatches(in: result, range: NSRange(location: 0, length: (result as NSString).length),
-                                                    withTemplate: NSRegularExpression.escapedTemplate(for: replacement))
+            .sorted { $0.count != $1.count ? $0.count > $1.count : $0 < $1 }
+        guard !usable.isEmpty else { return nil }
+        let key = usable.joined(separator: "\u{1F}")
+        return NameRegexCache.shared.regex(for: key) {
+            let alternation = usable.map { NSRegularExpression.escapedPattern(for: $0) }.joined(separator: "|")
+            let pattern = #"(?<![\p{L}\p{N}])(?:"# + alternation + #")(?![\p{L}\p{N}])"#
+            return try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive])
         }
-        return result
+    }
+}
+
+/// The compiled name lists, a few at a time (one per kind of name and redaction context).
+final class NameRegexCache: @unchecked Sendable {
+    static let shared = NameRegexCache()
+    private let lock = NSLock()
+    private var cache: [String: NSRegularExpression] = [:]
+    /// How many lists were compiled (tests).
+    private(set) var compiled = 0
+
+    func regex(for key: String, make: () -> NSRegularExpression?) -> NSRegularExpression? {
+        lock.lock()
+        defer { lock.unlock() }
+        if let found = cache[key] { return found }
+        guard let made = make() else { return nil }
+        compiled += 1
+        if cache.count >= 16 { cache.removeAll() }
+        cache[key] = made
+        return made
     }
 }

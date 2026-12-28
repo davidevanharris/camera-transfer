@@ -56,7 +56,8 @@ enum HomeDashboardRule {
     static func runningKinds(_ state: HomeDashboardState) -> [ActivityKind] {
         let ownCard = libraryAnalysisShows(state)
         return state.activityKinds.filter { kind in
-            if kind == .cardImport { return false }
+            // Step 2 of a card import (adding to Photos) is the same import, on its own card too.
+            if kind == .cardImport || kind == .addingToPhotos { return false }
             if kind == .libraryAnalysis && ownCard { return false }
             if kind == .sonyReceiver && state.receiverCameraReady { return false }
             return true

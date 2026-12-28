@@ -84,6 +84,10 @@ final class BestOfDayModel {
     @ObservationIgnored private var rankedAt = 0
     @ObservationIgnored private var videoNotOnDevice = 0
     @ObservationIgnored private var videoBackgroundWork: BackgroundWork?
+    /// The video job iOS paused in the background: kept (its Live Activity stays as paused) until the app is
+    /// back and the videos go on.
+    @ObservationIgnored private var pausedVideoWork: BackgroundWork?
+    @ObservationIgnored private var videoReturnWatcher: Task<Void, Never>?
     @ObservationIgnored var videoAnalyzer: VideoAnalyzing = BestVideoAnalyzer()
     @ObservationIgnored let videoCache = BestVideoCache.shared
     @ObservationIgnored let trimmer = BestTrimmer(backend: AVBestTrimBackend())
@@ -493,9 +497,13 @@ final class BestOfDayModel {
             videoTask = nil
         }
         guard !list.isEmpty else { return }
-        let work = BackgroundWork(kind: .cullingAnalysis)
-        work.onPause = { [weak self] in self?.stopVideos() }
+        let work = pausedVideoWork ?? BackgroundWork(kind: .cullingAnalysis)
+        pausedVideoWork = nil
+        // iOS ending the background time pauses the videos; it is not the person's Stop.
+        work.onPause = { [weak self] in self?.pauseVideosForBackground() }
         work.customWords = .videoAnalysis
+        // Its own pill line: the photo analysis' model report of the same kind must not hide it.
+        work.pillSource = .model
         work.begin(title: list.count == 1 ? "Analyzing a video" : "Analyzing videos", subtitle: CountText.of(list.count, "video"))
         videoBackgroundWork = work
         let analyzer = videoAnalyzer
@@ -530,8 +538,11 @@ final class BestOfDayModel {
             videoDone = index + 1
             work.report(done: index + 1, of: list.count, verb: "Analyzed", subtitle: "Videos")
         }
-        work.finish(Task.isCancelled ? .cancelled : .success)
-        videoBackgroundWork = nil
+        // Only while this run still owns the job: a pause or Stop already ended it.
+        if videoBackgroundWork === work {
+            work.finish(Task.isCancelled ? .cancelled : .success)
+            videoBackgroundWork = nil
+        }
         await rank()
     }
 
@@ -546,7 +557,34 @@ final class BestOfDayModel {
         isAnalysingVideos = false
         videoBackgroundWork?.finish(.cancelled)
         videoBackgroundWork = nil
+        pausedVideoWork?.finish(.cancelled)
+        pausedVideoWork = nil
+        videoReturnWatcher?.cancel()
+        videoReturnWatcher = nil
     }
+
+    /// iOS ended the background time: the videos pause (Paused, never Stopped) and go on, from the cache
+    /// for the ones already measured, when the app is active again.
+    func pauseVideosForBackground() {
+        videoTask?.cancel()
+        videoTask = nil
+        isAnalysingVideos = false
+        if let work = videoBackgroundWork {
+            work.finish(.paused, pauseCause: .systemEnded)
+            pausedVideoWork = work
+        }
+        videoBackgroundWork = nil
+        guard videoReturnWatcher == nil else { return }
+        videoReturnWatcher = BackgroundWork.whenAppBecomesActive { [weak self] in
+            guard let self else { return false }
+            self.videoReturnWatcher = nil
+            self.startVideos()
+            return false
+        }
+    }
+
+    /// The video job iOS paused, waiting for the app to come back (tests).
+    var videosPausedForBackground: Bool { pausedVideoWork != nil || videoReturnWatcher != nil }
 
     func video(_ id: CullContentID) -> BestVideoItem? {
         // Reading `videos` first lets a screen that calls this refresh when the videos arrive.

@@ -80,8 +80,10 @@ enum ImportRoute: Hashable {
     }
 }
 
-/// Owns every camera's view model for the lifetime of the app, so leaving a camera's screen never
-/// tears down an armed auto-transfer, a running FTP server, or an import in progress.
+/// One window's model. The camera models, importer and FTP server live for the whole app in
+/// `AppServices` (shared by every window), so leaving a camera's screen never tears down an armed
+/// auto-transfer, a running FTP server, or an import in progress; the tab, sheets, navigation and
+/// selection here are this window's own (iPad windows side by side each have theirs).
 @MainActor
 @Observable
 final class AppModel {
@@ -113,27 +115,21 @@ final class AppModel {
     /// DJI's official Bluetooth remote (R SDK); shared so a future Apple Watch target can use it too.
     let djiRemote: DJIRemoteController
 
-    init() {
-        ftpController = FTPServerController()
+    /// What every window shares (cameras, importer, FTP server, RAW pairing).
+    let services: AppServices
+
+    /// One per window: the shared models come from `services`; this window's tab, sheets, navigation
+    /// and selection are its own.
+    init(services: AppServices = .shared) {
+        self.services = services
+        ftpController = services.ftpController
+        rawPairingModel = services.rawPairingModel
+        djiRemote = services.djiRemote
+        browsers = services.browsers
+        importer = services.importer
+        // The In This App list's camera, filter and selection belong to the window that shows them.
         libraryModel = LibraryViewModel()
-        rawPairingModel = RawPairingViewModel()
-        djiRemote = DJIRemoteController.shared
-        var browsers: [CameraModel: CameraBrowserViewModel] = [:]
-        for camera in CameraModel.wifiCameras {
-            browsers[camera] = CameraBrowserViewModel(camera: camera)
-        }
-        self.browsers = browsers
-        importer = ImporterModel()
-        // Auto-Transfer never tries the camera's Wi-Fi while another tab or screen is on show.
-        for model in browsers.values {
-            model.isOnScreen = { [weak self] in
-                guard let self else { return false }
-                return self.selectedTab == .importer && !self.showSettings
-            }
-        }
-        // A camera network left joined by an earlier run (closed mid-transfer) is forgotten now.
-        CameraNetworkKeeper.shared.forgetLeftovers()
-        Task { await CameraNetworkKeeper.shared.forgetEveryLeftover() }
+        services.register(self)
     }
 
     /// "Import from the card or USB" on a camera page: none found (help sheet with Browse Files).
@@ -215,13 +211,12 @@ final class AppModel {
     }
 
     var notice: Notice?
-    @ObservationIgnored private var startedUp = false
 
     /// Once per launch: finishes downloads that never reached Photos (the app was suspended or
     /// ended in between), then, once after updating, checks for files that were meant for Photos.
     func startUp() async {
-        guard !startedUp, !SampleMode.isActive else { return }
-        startedUp = true
+        guard !services.startedUp, !SampleMode.isActive else { return }
+        services.startedUp = true
         var lines: [String] = []
         let waiting = AppFileDeliveries.shared.pending().filter { $0.attempts < 3 }
         for camera in CameraModel.displayOrder {

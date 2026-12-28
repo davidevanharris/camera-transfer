@@ -920,8 +920,16 @@ final class ImportLog: @unchecked Sendable {
         if let size = (try? FileManager.default.attributesOfItem(atPath: fileURL.path))?[.size] as? NSNumber,
            size.int64Value > 2_000_000,
            let data = try? Data(contentsOf: fileURL) {
-            try? Data(data.suffix(1_000_000)).write(to: fileURL, options: .atomic)
+            try? ImportLog.trimmed(data, keeping: 1_000_000).write(to: fileURL, options: .atomic)
         }
+    }
+
+    /// The last `keeping` bytes, from the first whole line on: a cut at an arbitrary byte could start inside
+    /// a multi-byte character (·, …, curly quotes), and the strict decoder then read the whole log as empty.
+    static func trimmed(_ data: Data, keeping: Int) -> Data {
+        let tail = data.suffix(keeping)
+        guard tail.count < data.count, let newline = tail.firstIndex(of: 0x0A) else { return Data(tail) }
+        return Data(tail[tail.index(after: newline)...])
     }
 
     func lines(limit: Int = 2000) -> [String] {

@@ -109,10 +109,20 @@ final class ImportBackgroundActivity {
         finish(outcome: success ? .success : .failure)
     }
 
-    func finish(outcome: BackgroundWorkOutcome) {
+    func finish(outcome: BackgroundWorkOutcome, pauseCause: JobPauseCause? = nil) {
         finished = true
         endItem()
-        work.finish(outcome)
+        work.finish(outcome, pauseCause: pauseCause)
+    }
+
+    /// The outcome, told apart for the person's Pause: Pause stops the run the same way Stop does (the
+    /// user stop flag), so without this it read "Import stopped" on the Lock Screen, lost its Live Activity
+    /// at once and logged "stopped by you", while the app showed Paused with Resume.
+    static func ending(summary: ImportRunSummary, state: ImportSessionState,
+                       pausedByPerson: Bool) -> (outcome: BackgroundWorkOutcome, cause: JobPauseCause?) {
+        let outcome = outcome(summary: summary, state: state)
+        if pausedByPerson, outcome == .cancelled { return (.paused, .you) }
+        return (outcome, nil)
     }
 
     /// How a run ended, in the system's words: only an import that really failed items, or one that

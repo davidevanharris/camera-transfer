@@ -1771,7 +1771,10 @@ final class ImporterModel {
             } else {
                 self.pausedLocked.remove(finalState.header.sessionID)
             }
-            background.finish(outcome: ImportBackgroundActivity.outcome(summary: summary, state: finalState))
+            let ending = ImportBackgroundActivity.ending(
+                summary: summary, state: finalState,
+                pausedByPerson: self.marks.mark(for: finalState.header.sessionID) == .paused)
+            background.finish(outcome: ending.outcome, pauseCause: ending.cause)
             self.liveCounts = nil
             self.photosIsSlow = false
             self.slowWatcher?.cancel()

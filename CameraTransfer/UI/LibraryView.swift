@@ -180,7 +180,7 @@ final class LibraryViewModel {
                                    _ = Task {
                                        let result = await Task.detached(priority: .userInitiated) { held.restore() }.value
                                        // Says "Undone" only when every file is back where it was.
-                                       UndoCenter.shared.reportUndoOutcome(result.message)
+                                       UndoCenter.shared.reportUndoOutcome(result.message, shows: false)
                                        self?.message = result.message
                                        ImportLog.shared.append("\(AppTab.onDevice.title): Undo delete: \(result.restoredInPlace) back in place, \(result.restoredElsewhere.count) back under a new name, \(result.stillHeld) kept aside.")
                                        await self?.reload()

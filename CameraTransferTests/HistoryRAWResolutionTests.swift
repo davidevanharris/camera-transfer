@@ -50,7 +50,7 @@ final class HistoryRAWResolutionTests: XCTestCase {
         XCTAssertEqual(merged.imported, 10)
         XCTAssertFalse(merged.hasPendingRAWChecks)
         XCTAssertEqual(merged.outcome, .finished)
-        XCTAssertEqual(merged.headline, "Imported 10")
+        XCTAssertEqual(merged.headline, "Imported 10 items")
         XCTAssertEqual(merged.countsLine, ImportCounts.line(items: 10, files: 13, pairs: 4, videos: 1))
         XCTAssertEqual(merged.alreadyImported, 2)
         XCTAssertEqual(merged.endedAt, Date(timeIntervalSince1970: 1_765_000_900))
@@ -65,7 +65,7 @@ final class HistoryRAWResolutionTests: XCTestCase {
         XCTAssertEqual(merged.imported, 9)
         XCTAssertEqual(merged.notImported, 1)
         XCTAssertEqual(merged.outcome, .finishedWithProblems)
-        XCTAssertEqual(merged.headline, "Imported 9, 1 didn't import")
+        XCTAssertEqual(merged.headline, "Imported 9 items, 1 didn't import")
         XCTAssertEqual(merged.problems.map(\.name), ["SAMPLE0003"])
         XCTAssertEqual(merged.countsLine, ImportCounts.line(items: 9, files: 11, pairs: 3, videos: 1))
     }
