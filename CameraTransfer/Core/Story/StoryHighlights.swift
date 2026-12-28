@@ -43,10 +43,10 @@ struct StoryBestOfDayScorer: StoryHighlightScoring {
     static func scores(from analysis: VideoAnalysis) -> StoryVideoScores {
         let summary = BestVideo.summarize(analysis)
         let duration = analysis.duration
-        let count = max(1, min(6, Int(duration / 25)))
+        let count = Int.clamped(duration / 25, to: 1...6)
         var windows = BestVideo.highlights(summary.curve, duration: duration, count: count, multiFrom: 40,
                                            minLength: 3, maxLength: 10, gap: 3, keep: 0.7)
-        if windows.isEmpty, duration >= 2 { windows = [summary.facts.stretch] }
+        if windows.isEmpty, duration.isFinite, duration >= 2 { windows = [summary.facts.stretch] }
         var tags: [String] = []
         let facts = summary.facts
         if facts.faces > 0 { tags.append("faces") }

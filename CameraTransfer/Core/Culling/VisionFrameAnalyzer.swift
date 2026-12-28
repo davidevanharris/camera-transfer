@@ -41,15 +41,21 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         AssessmentModels.shared.warmUp()
     }
 
+    // Each stage that allocates large buffers is noted in the analysis trail first (Core/Diagnostics/AnalysisTrail),
+    // so a run that ends in the middle of a photo says where at the next launch.
     func analyze(_ loaded: CullLoadedImage, config: CullConfig) throws -> FrameAnalysis {
-        try autoreleasepool {
-            try analyzeImage(loaded, config: config, hint: nil)
+        try AnalysisTrail.shared.run {
+            try autoreleasepool {
+                try analyzeImage(loaded, config: config, hint: nil)
+            }
         }
     }
 
     func analyze(_ loaded: CullLoadedImage, config: CullConfig, hint: SmallSubjectSearch.Hint?) throws -> FrameAnalysis {
-        try autoreleasepool {
-            try analyzeImage(loaded, config: config, hint: hint)
+        try AnalysisTrail.shared.run {
+            try autoreleasepool {
+                try analyzeImage(loaded, config: config, hint: hint)
+            }
         }
     }
 
@@ -59,6 +65,8 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
             throw CullImageError.unreadable("image")
         }
         let started = DispatchTime.now().uptimeNanoseconds
+        let trail = AnalysisTrail.shared
+        let (w, h) = (image.width, image.height)
         var analysis = FrameAnalysis()
         analysis.workingLongEdge = max(image.width, image.height)
         analysis.lowConfidence = loaded.lowConfidence
@@ -66,6 +74,7 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         let handler = VNImageRequestHandler(cgImage: image, orientation: .up, options: [:])
 
         // Feature print (grouping, near-duplicates).
+        trail.note(.featurePrint, width: w, height: h)
         let printRequest = VNGenerateImageFeaturePrintRequest()
         if (try? handler.performBackgroundSafe([printRequest])) != nil, let observation = printRequest.results?.first {
             analysis.featurePrint = VisionFrameAnalyzer.quantizedPrint(observation)
@@ -73,10 +82,12 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
 
         // Cats and dogs: Vision's animal body pose (iOS 17). Used for the eye, and as the subject when
         // there is no foreground mask.
+        trail.note(.animalPose, width: w, height: h)
         let pose = VisionFrameAnalyzer.animalPose(handler)
 
         // Whole-frame classification, run once: it decides the kind below and whether candidate regions are
         // worth classifying (see SubjectFocus.swift).
+        trail.note(.classify, width: w, height: h)
         let frameLabels = VisionFrameAnalyzer.classify(handler, region: nil)
         let frameCreature = frameLabels.flatMap { SubjectCreature.from($0)?.confidence } ?? 0
 
@@ -84,6 +95,7 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         // boxes (when there is no instance or pose, as before, or when the frame mentions a creature).
         var candidates: [SubjectCandidate] = []
         var instanceLabels: PixelBufferReader.Labels?
+        trail.note(.foregroundMask, width: w, height: h)
         var maskRequest = VNGenerateForegroundInstanceMaskRequest()
         if (try? handler.performBackgroundSafe([maskRequest])) == nil {
             // Tried once more: under load the request has failed for one frame and worked for the next, and a
@@ -100,6 +112,7 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
             candidates.append(SubjectCandidate(box: box, area: box.area, source: .animalPose))
         }
         if candidates.isEmpty || frameCreature >= SubjectFocusConfig.standard.frameCreatureEvidence {
+            trail.note(.saliency, width: w, height: h)
             let saliency = VNGenerateObjectnessBasedSaliencyImageRequest()
             if (try? handler.performBackgroundSafe([saliency])) != nil, let objects = saliency.results?.first?.salientObjects {
                 for object in objects.prefix(4) {
@@ -111,6 +124,7 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         }
         // Cull Settings › Subject detector: a model's surest animal or person is the subject. nil (Built-in, or the
         // model could not be used for this frame) leaves the choice below exactly as it was.
+        trail.note(.subjectModel, width: w, height: h)
         let model = subjectDetection?.modelDetections(in: image)
         // The burst's second look (a small moving subject the frame alone did not show) stands in for the model's
         // subject when the model found none in this frame.
@@ -186,6 +200,7 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         // copy of the frame (released straight after). Measured before the subject crop below is made, so the
         // two working-size copies (about 14 MB and 25 MB at 2048 px) are never held at the same time.
         if analysis.subjectMethod != .centre {
+            trail.note(.subjectFocus, width: w, height: h)
             analysis.subjectFocus = autoreleasepool {
                 VisionFrameAnalyzer.subjectFocus(image, mask: subjectMask, box: analysis.subjectBox,
                                                  creature: chosenCreature, frameCreature: frameCreature, config: config)
@@ -237,6 +252,7 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         // Faces (people shots): capture quality of the best face.
         var faceObservations: [VNFaceObservation] = []
         if detectFaces {
+            trail.note(.faces, width: w, height: h)
             let faces = VNDetectFaceRectanglesRequest()
             if (try? handler.performBackgroundSafe([faces])) != nil, let found = faces.results, !found.isEmpty {
                 faceObservations = found
@@ -254,6 +270,7 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
                 analysis.faces = VisionFrameAnalyzer.people(found, qualities: qualities, handler: handler, image: image)
             }
             // People seen from behind or too small for a face (Best of the day's people / not-people split).
+            trail.note(.people, width: w, height: h)
             let humans = VNDetectHumanRectanglesRequest()
             humans.upperBodyOnly = false
             if (try? handler.performBackgroundSafe([humans])) != nil, let found = humans.results {
@@ -266,6 +283,7 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         }
 
         // What the photo shows, decided before any head / eye logic (see SubjectKind.swift).
+        trail.note(.subjectKind, width: w, height: h)
         analysis.kind = VisionFrameAnalyzer.subjectKind(handler: handler, faces: faceObservations,
                                                          bodies: analysis.humanBodies ?? [], pose: pose, config: config,
                                                          frameLabels: .some(frameLabels), regionCreature: chosenCreature)
@@ -274,6 +292,7 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         // Eye: face landmarks for people, pose eye joints for cats and dogs, else the dark-blob heuristic.
         // All are measured and cached; `FrameAnalysis.gated(for:)` keeps only what the kind supports, so a
         // blob on a flower or a berry is never used as an eye.
+        trail.note(.eye, width: w, height: h)
         if let face = faceObservations.max(by: { $0.boundingBox.width * $0.boundingBox.height < $1.boundingBox.width * $1.boundingBox.height }) {
             analysis.eye = VisionFrameAnalyzer.faceEye(face, handler: handler, image: image)
         } else if let pose, let eye = VisionFrameAnalyzer.poseEye(pose, image: image, subjectBox: analysis.subjectBox) {
@@ -285,6 +304,7 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         // Head / eye region vs the rest of the subject vs the background (deliberate blur). The background
         // anisotropy is the one measured on the whole frame above (no second render of the frame).
         if analysis.subjectMethod != .centre || analysis.faceCount > 0 {
+            trail.note(.regions, width: w, height: h)
             let hasSubject = analysis.subjectMethod != .centre
             func measureRegions(_ head: (box: NormRect, source: CullHeadSource)) -> CullRegionSharpness? {
                 // A face box is the face itself and is measured whole; any other head box only on the
@@ -321,6 +341,7 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         // Whole-frame scene measures (landscape, architecture): Vision's horizon when it finds one, else
         // the edge-based estimate; verticals, clipped sky, contrast and corner sharpness from the edges.
         if let frame = frameLuma {
+            trail.note(.scene, width: frame.width, height: frame.height)
             var scene = SceneGeometry.measure(frame, grid: analysis.focusGrid)
             // The horizon on a frame-measure-size copy: Vision's horizon detector transforms its whole input
             // (an FFT), and at the working size that was a large allocation (crash report of 2026-12-20).
@@ -331,6 +352,7 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
                                                   secondsSinceWarning: AnalysisMemoryPressure.shared.secondsSinceWarning(),
                                                   background: BackgroundCompute.isBackground),
                let small = VisionFrameAnalyzer.horizonInput(image, maxLongEdge: config.frameMeasureSize) {
+                trail.note(.horizon, width: small.width, height: small.height)
                 let horizon = VNDetectHorizonRequest()
                 let horizonHandler = small === image ? handler : VNImageRequestHandler(cgImage: small, orientation: .up, options: [:])
                 if (try? horizonHandler.performBackgroundSafe([horizon])) != nil, let found = horizon.results?.first {
@@ -343,6 +365,7 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
 
         // Overall aesthetics (iOS 18+).
         if #available(iOS 18.0, *) {
+            trail.note(.aesthetics, width: w, height: h)
             let aesthetics = VNCalculateImageAestheticsScoresRequest()
             if (try? handler.performBackgroundSafe([aesthetics])) != nil, let observation = aesthetics.results?.first {
                 analysis.aesthetics = Double(observation.overallScore)
@@ -353,6 +376,7 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
 
         // Learned models on the same downsized image (scaled to their input inside Core ML).
         if runModels {
+            trail.note(.learnedModels, width: w, height: h)
             let learned = AssessmentModels.shared.assess(image)
             if !learned.scores.isEmpty { analysis.modelScores = learned.scores }
             millis.merge(learned.millis) { first, _ in first }
@@ -715,9 +739,10 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         guard radius.isFinite, clamped.width * width >= 1, clamped.height * height >= 1,
               let crop = LumaRenderer.render(image, region: clamped, maxLongEdge: 256) else { return eye }
         let scale = Double(crop.width) / (clamped.width * width)
-        let r = max(1, Int((radius * scale).rounded()))
-        let cx = Int(((eyeJoint.point.x - clamped.x) / clamped.width * Double(crop.width)).rounded())
-        let cy = Int(((eyeJoint.point.y - clamped.y) / clamped.height * Double(crop.height)).rounded())
+        // Clamped as Doubles: a joint Vision reports at NaN must not reach `Int(_:)`.
+        let r = Int.clamped((radius * scale).rounded(), to: 1...crop.width + crop.height)
+        let cx = Int.clamped(((eyeJoint.point.x - clamped.x) / clamped.width * Double(crop.width)).rounded(), to: -1...crop.width)
+        let cy = Int.clamped(((eyeJoint.point.y - clamped.y) / clamped.height * Double(crop.height)).rounded(), to: -1...crop.height)
         if let blob = EyeBlobDetector.probeNear(crop, x: cx, y: cy, r: r, within: r) {
             eye.blobs = [EyeBlobDetector.normalised(blob, cropWidth: crop.width, cropHeight: crop.height, region: clamped, subjectBox: subjectBox)]
         }
@@ -748,6 +773,7 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
     static func quantizedPrint(_ observation: VNFeaturePrintObservation) -> Data? {
         let count = observation.elementCount
         guard count > 0, count <= AnalysisBudget.maxPrintValues else { return nil }
+        AnalysisTrail.shared.note(.featurePrint, bytes: count * MemoryLayout<Float>.size)
         var values = [Float](repeating: 0, count: count)
         let data = observation.data
         switch observation.elementType {
@@ -822,6 +848,7 @@ enum PixelBufferReader {
         let rowBytes = CVPixelBufferGetBytesPerRow(buffer)
         guard let count = AnalysisBudget.pixelCount(width: width, height: height),
               let base = CVPixelBufferGetBaseAddress(buffer) else { return nil }
+        AnalysisTrail.shared.note(.maskLabels, width: width, height: height, bytes: count)
         let format = CVPixelBufferGetPixelFormatType(buffer)
         var values = [UInt8](repeating: 0, count: count)
         switch format {
@@ -862,6 +889,8 @@ enum LumaRenderer {
         let height = max(8, Int((Double(cropped.height) * scale).rounded()))
         // Checked before anything is allocated: a refused size renders nothing (the measurement is skipped).
         guard let count = AnalysisBudget.pixelCount(width: width, height: height) else { return nil }
+        // A byte per pixel, then a Float per pixel.
+        AnalysisTrail.shared.note(.greyCopy, width: width, height: height, bytes: count * 5)
         var bytes = [UInt8](repeating: 0, count: count)
         let drawn: Bool = bytes.withUnsafeMutableBytes { raw in
             guard let context = CGContext(data: raw.baseAddress,

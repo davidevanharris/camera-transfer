@@ -17,18 +17,20 @@ struct StoryClipFinderScorer: StoryHighlightScoring {
             analysis = try await ClipAnalyzer().analyze(asset, progress: { _, _ in })
             cache.store(analysis, forKey: video.item.cacheKey)
         }
-        let count = max(1, min(8, Int(analysis.duration / 20) + 1))
+        let count = Int.clamped(analysis.duration / 20, to: 0...7) + 1
         return Self.scores(analysis: analysis, suggestions: provider.highlights(for: analysis, maxCount: count))
     }
 
     /// Pure: per-second curve from the clip finder's timeline, windows from its suggestions.
     static func scores(analysis: ClipAnalysis, suggestions: [ClipSuggestion]) -> StoryVideoScores {
         let timeline = ClipScoring.timeline(analysis)
-        let seconds = max(1, Int(analysis.duration.rounded(.up)))
+        let seconds = Int.clamped(analysis.duration.rounded(.up), to: 1...VideoSeconds.maximum)
+        let steps = timeline.score.count
         var curve: [Double] = []
         for second in 0..<seconds {
-            let lo = Int(Double(second) / timeline.step)
-            let hi = min(timeline.score.count, max(lo + 1, Int(Double(second + 1) / timeline.step)))
+            // A zero or non-finite step gives NaN or infinity here; clamping keeps the slice inside the score.
+            let lo = Int.clamped(Double(second) / timeline.step, to: 0...steps)
+            let hi = min(steps, max(lo + 1, Int.clamped(Double(second + 1) / timeline.step, to: 0...steps)))
             let slice = lo < hi ? Array(timeline.score[lo..<hi]) : []
             let value = slice.isEmpty ? 0.5 : slice.reduce(0, +) / Double(slice.count)
             curve.append(value.isFinite ? max(0, min(1, value)) : 0)

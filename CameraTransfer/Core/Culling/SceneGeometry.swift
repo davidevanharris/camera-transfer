@@ -99,7 +99,8 @@ enum SceneGeometry {
     }
 
     private static func bin(_ angle: Double) -> Int {
-        max(0, min(Int(window * 2 / 0.5), Int(((angle + window) / 0.5).rounded())))
+        // Clamped as a Double first: a NaN or huge angle must not reach `Int(_:)`.
+        Int.clamped(((angle + window) / 0.5).rounded(), to: 0...Int(window * 2 / 0.5))
     }
 
     /// The smoothed histogram's peak, refined by the weighted mean within ±1.5°; nil without support.
@@ -133,7 +134,7 @@ enum SceneGeometry {
     /// 99th minus 1st percentile of luminance.
     static func contrastRange(_ image: LumaImage) -> Double {
         var histogram = [Int](repeating: 0, count: 256)
-        for value in image.pixels { histogram[max(0, min(255, Int(value * 255)))] += 1 }
+        for value in image.pixels { histogram[Int.clamped(Double(value) * 255, to: 0...255)] += 1 }
         let count = image.pixels.count
         var seen = 0
         var low: Int?

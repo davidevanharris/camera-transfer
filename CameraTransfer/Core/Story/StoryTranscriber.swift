@@ -154,7 +154,9 @@ enum StoryAudio {
     /// Pure: chunks of at most `maxChunk` seconds for the classic recogniser, cut in the quietest
     /// `window` within the last `search` seconds of each chunk (so a cut rarely lands in a word).
     static func chunks(duration: Double, levels: [Double], window: Double = 0.25, maxChunk: Double = 50, search: Double = 8) -> [VideoTimeRange] {
-        guard duration > 0 else { return [] }
+        // An infinite or absurd duration (a damaged file) would make chunks forever; no real clip runs past a day.
+        guard duration > 0, duration.isFinite else { return [] }
+        let duration = min(duration, Double(VideoSeconds.maximum))
         var result: [VideoTimeRange] = []
         var start = 0.0
         while duration - start > maxChunk {

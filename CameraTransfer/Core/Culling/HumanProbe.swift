@@ -93,7 +93,12 @@ struct HumanRefresher: Sendable {
                 let found = try await AnalysisGate.shared.run {
                     let loaded = try await source.image(for: entry.item, maxPixelSize: size, purpose: .analysis)
                     try Task.checkCancellation()
-                    return try await CullBlockingWork.run(.analysis) { autoreleasepool { HumanProbe.observe(loaded.image) } }
+                    return try await CullBlockingWork.run(.analysis) {
+                        AnalysisTrail.shared.run {
+                            AnalysisTrail.shared.note(.humanProbe, width: loaded.image.width, height: loaded.image.height)
+                            return autoreleasepool { HumanProbe.observe(loaded.image) }
+                        }
+                    }
                 }
                 let updated = HumanRefresh.merge(entry.analysis, human: found)
                 cache.store(updated, forKey: entry.item.analysisKey)

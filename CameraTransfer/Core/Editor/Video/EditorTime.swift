@@ -129,9 +129,21 @@ struct EditorFrameRate: Hashable, Sendable, Codable, CustomStringConvertible {
     var numerator: Int64
     var denominator: Int64
 
+    /// The largest numerator or denominator kept (120000/1001 is the largest real rate's).
+    static let maxTerm: Int64 = 1_000_000
+
     init(_ numerator: Int64, _ denominator: Int64 = 1) {
-        self.numerator = Swift.max(1, numerator)
-        self.denominator = Swift.max(1, denominator)
+        self.numerator = Swift.min(Self.maxTerm, Swift.max(1, numerator))
+        self.denominator = Swift.min(Self.maxTerm, Swift.max(1, denominator))
+    }
+
+    private enum CodingKeys: String, CodingKey { case numerator, denominator }
+
+    /// Read through `init(_:_:)`: a damaged project file with a 0 (division by zero) or a huge value
+    /// (`CMTimeScale` overflow) gets a usable rate instead of stopping the app.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(try container.decode(Int64.self, forKey: .numerator), try container.decode(Int64.self, forKey: .denominator))
     }
 
     static let fps24 = EditorFrameRate(24)

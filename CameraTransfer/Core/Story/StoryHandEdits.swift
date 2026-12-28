@@ -90,10 +90,10 @@ enum StorySaveEstimate {
 
     /// The source's own size first, then the smaller standard sizes.
     static func options(renderSize: CGSize, duration: Double) -> [StorySaveOption] {
-        let own = Int(min(renderSize.width, renderSize.height))
+        let own = Int.clamped(Double(min(renderSize.width, renderSize.height)), to: 0...2160)
         var edges = [min(own, 2160)]
         for edge in [1080, 720] where edge < edges[0] { edges.append(edge) }
-        return edges.map { StorySaveOption(shortEdge: $0, bytes: Int64(bitsPerSecond(shortEdge: $0) * max(0, duration) / 8)) }
+        return edges.map { StorySaveOption(shortEdge: $0, bytes: Int64(saturating: bitsPerSecond(shortEdge: $0) * max(0, duration) / 8)) }
     }
 
     /// "About 96 MB"

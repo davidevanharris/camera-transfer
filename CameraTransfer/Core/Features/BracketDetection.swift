@@ -54,17 +54,18 @@ struct BracketFrame: Identifiable, Hashable, Sendable {
         }
         let model = (tiff["Model"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "\0")))
         var iso: Int?
+        // `Int(exactly:)`: a damaged field can read as NaN, infinity or 1e300, which `Int(_:)` traps on.
         if let list = exif["ISOSpeedRatings"] as? [Any], let first = list.first {
-            iso = number(first).map { Int($0) }
+            iso = number(first).flatMap { Int(exactly: $0.rounded(.towardZero)) }
         } else {
-            iso = number(exif["ISOSpeedRatings"]).map { Int($0) }
+            iso = number(exif["ISOSpeedRatings"]).flatMap { Int(exactly: $0.rounded(.towardZero)) }
         }
         return BracketFrame(id: id, captureDate: date, cameraKey: cameraKey ?? model ?? "unknown",
                             exposureBias: number(exif["ExposureBiasValue"]),
                             exposureTime: number(exif["ExposureTime"]),
                             fNumber: number(exif["FNumber"]),
                             iso: iso,
-                            exposureProgram: number(exif["ExposureProgram"]).map { Int($0) },
+                            exposureProgram: number(exif["ExposureProgram"]).flatMap { Int(exactly: $0.rounded(.towardZero)) },
                             focusDistance: number(exif["SubjectDistance"]))
     }
 

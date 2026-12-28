@@ -13,8 +13,13 @@ struct LumaImage: Sendable {
         self.pixels = pixels
     }
 
+    /// A size that is not positive, overflows or is over `AnalysisBudget` gives an empty 0 × 0 image (nothing allocated).
     init(width: Int, height: Int, fill: Float = 0) {
-        self.init(width: width, height: height, pixels: [Float](repeating: fill, count: width * height))
+        guard let count = AnalysisBudget.pixelCount(width: width, height: height) else {
+            self.init(width: 0, height: 0, pixels: [])
+            return
+        }
+        self.init(width: width, height: height, pixels: [Float](repeating: fill, count: count))
     }
 
     subscript(x: Int, y: Int) -> Float {
@@ -58,6 +63,9 @@ enum FocusMeasure {
 
     static func measure(_ image: LumaImage, weights: [Float]? = nil) -> FocusMeasures {
         guard image.width >= 8, image.height >= 8 else { return FocusMeasures() }
+        // Copies at half size and below: a third of the image again as Floats (weights as many again).
+        AnalysisTrail.shared.note(.sharpness, width: image.width, height: image.height,
+                                  bytes: image.pixels.count * MemoryLayout<Float>.size / 3 * (weights == nil ? 1 : 2))
         if let weights { precondition(weights.count == image.pixels.count, "weights must match the image") }
         var result = FocusMeasures()
 
@@ -112,6 +120,8 @@ enum FocusMeasure {
 
     /// Sharpness of each cell of a 3×3 grid, row-major (where in the frame the focus is).
     static func grid(_ image: LumaImage, cells: Int = 3) -> [Double] {
+        // 1 to 32 cells a side: 0 would divide by zero, a huge count would be multiplied and allocated.
+        let cells = min(max(1, cells), 32)
         var result: [Double] = []
         let cw = image.width / cells
         let ch = image.height / cells
@@ -356,6 +366,7 @@ struct SubjectMask: Sendable {
     /// callers check the count and skip that measurement.
     func weights(width: Int, height: Int, region: NormRect = NormRect(x: 0, y: 0, width: 1, height: 1), inverted: Bool = false) -> [Float] {
         guard let count = AnalysisBudget.pixelCount(width: width, height: height) else { return [] }
+        AnalysisTrail.shared.note(.weights, width: width, height: height, bytes: count * MemoryLayout<Float>.size)
         var result = [Float](repeating: 0, count: count)
         for y in 0..<height {
             let ny = region.y + (Double(y) + 0.5) / Double(height) * region.height

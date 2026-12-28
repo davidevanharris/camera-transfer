@@ -318,7 +318,7 @@ enum CaptureGroupWording {
     /// "1 EV", "0.3 EV", "0.7 EV".
     static func ev(_ step: Double) -> String {
         let rounded = (step * 10).rounded() / 10
-        if rounded == rounded.rounded() { return "\(Int(rounded)) EV" }
+        if rounded == rounded.rounded() { return "\(Int(saturating: rounded)) EV" }
         return String(format: "%.1f EV", rounded)
     }
 

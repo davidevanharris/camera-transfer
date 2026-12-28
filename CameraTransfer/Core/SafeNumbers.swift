@@ -34,3 +34,20 @@ enum VideoFrameRate {
         return value
     }
 }
+
+extension Int {
+    /// A Double as an Int inside `range`, never stopping the app: NaN gives the lower end, anything outside the
+    /// range (infinity included) is held at the nearest end, the rest is truncated toward zero as `Int(_:)` does.
+    /// For counts and indices worked out from durations, scales and other measured values.
+    static func clamped(_ value: Double, to range: ClosedRange<Int>) -> Int {
+        guard !value.isNaN else { return range.lowerBound }
+        if value <= Double(range.lowerBound) { return range.lowerBound }
+        if value >= Double(range.upperBound) { return range.upperBound }
+        return Swift.min(range.upperBound, Swift.max(range.lowerBound, Int(saturating: value)))
+    }
+}
+
+/// Bounds for arrays with one value per second (or per sample) of a video: no real clip is longer than a day.
+enum VideoSeconds {
+    static let maximum = 24 * 3600
+}
