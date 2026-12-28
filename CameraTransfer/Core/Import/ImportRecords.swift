@@ -909,7 +909,10 @@ final class ImportLog: @unchecked Sendable {
     func lines(limit: Int = 2000) -> [String] {
         lock.lock()
         defer { lock.unlock() }
-        guard let text = try? String(contentsOf: fileURL, encoding: .utf8) else { return [] }
+        // Read leniently: trimming keeps the last megabyte by bytes, which can start inside a character (a name
+        // with an accent); a strict UTF-8 read then failed and the whole log showed as empty.
+        guard let data = try? Data(contentsOf: fileURL) else { return [] }
+        let text = String(decoding: data, as: UTF8.self)
         return Array(text.split(separator: "\n").suffix(limit).map(String.init))
     }
 
