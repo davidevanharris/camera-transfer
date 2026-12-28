@@ -335,13 +335,16 @@ struct HistoryEntryDetail: View {
         }
         .navigationTitle(entry.sourceName)
         .navigationBarTitleDisplayMode(.inline)
-        .task { ordered = HistoryEntryDetail.photosOrder(identifiers) }
+        // Off the main thread: a fetch and sort of a few thousand photos held the screen.
+        .task {
+            let identifiers = identifiers
+            ordered = await Task.detached(priority: .userInitiated) { HistoryEntryDetail.photosOrder(identifiers) }.value
+        }
     }
 
     /// Identifiers sorted as Photos shows them (capture date); sample ones keep their order. Items not
     /// in Photos (or not readable) are left out.
-    @MainActor
-    static func photosOrder(_ identifiers: [String]) -> [String] {
+    nonisolated static func photosOrder(_ identifiers: [String]) -> [String] {
         let samples = identifiers.filter { $0.hasPrefix("sample:") }
         if !samples.isEmpty { return samples }
         guard PhotosReadable.canRead, !identifiers.isEmpty else { return [] }
