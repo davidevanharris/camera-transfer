@@ -2160,7 +2160,7 @@ final class ImporterModel {
 
     func loadLibraryIndex() {
         guard PhotoAccess.hasFullLibrary() else {
-            libraryIndexStatus = "Needs Full library access."
+            libraryIndexStatus = "Needs full access to Photos."
             libraryProvider = LibraryIndexProvider(records: [])
             return
         }

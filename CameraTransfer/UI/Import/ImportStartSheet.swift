@@ -184,7 +184,9 @@ struct ImportStartSheet: View {
                         .font(.subheadline)
                     }
                     // The delete sentence only where Delete is offered (a camera or card that allows it).
-                    let deleteNote = model.options.allowsDelete
+                    let deleteOffered = model.options.allowsDelete
+                        && !(model.options.destination == .photos && !PhotoAccess.canReadOwnAssets)
+                    let deleteNote = deleteOffered
                         ? "Deleting originals from the card is never remembered. It is off until you turn it on for one import." : nil
                     let lastUsed = remembered == nil ? nil : "These are the options last used with \(cardName)."
                     let footer = [lastUsed, deleteNote].compactMap({ $0 }).joined(separator: " ")

@@ -188,11 +188,21 @@ struct CullQuickReviewView: View {
                 if let frame { Text("Frame \(frame)").foregroundStyle(.secondary) }
                 analysingIndicator
             }
+            // "Frame" stays on the frame count and a dot separates the kept total, so "Burst 1 / 6 6 kept 1 / 5"
+            // no longer reads as 6 kept in a burst of 5.
             HStack(spacing: 8) {
                 Text("Burst \(position)").fontWeight(.semibold)
+                Text("\u{00B7}")
                 Text("\(totals.keep) kept").foregroundStyle(.secondary)
                 Spacer(minLength: 4)
-                if let frame { Text(frame).foregroundStyle(.secondary) }
+                if let frame { Text("Frame \(frame)").foregroundStyle(.secondary) }
+                analysingIndicator
+            }
+            HStack(spacing: 8) {
+                Text("Burst \(position)").fontWeight(.semibold)
+                Text("\u{00B7}")
+                Text("\(totals.keep) kept").foregroundStyle(.secondary)
+                Spacer(minLength: 4)
                 analysingIndicator
             }
             HStack(spacing: 8) {

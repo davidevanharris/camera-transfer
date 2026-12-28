@@ -196,7 +196,7 @@ struct CullRejectsLastLookView: View {
         }
     }
 
-    /// Phone landscape: the note, the move button and Keep Them for Now on one row, so the photos keep the screen.
+    /// Phone landscape: the note, the move button and Not Now on one row, so the photos keep the screen.
     private var footer: some View {
         let oneRow = CompactHeightLayout.bottomActionsInOneRow(compactHeight: compactHeight)
         let layout = oneRow ? AnyLayout(HStackLayout(spacing: Spacing.m)) : AnyLayout(VStackLayout(spacing: 8))
@@ -217,7 +217,8 @@ struct CullRejectsLastLookView: View {
             .buttonStyle(DSButtonStyle(kind: action.deletes ? .destructive : .secondary))
             .frame(maxWidth: CGFloat(oneRow ? 300 : BottomActionPairLayout.maxWidth))
             .disabled(stillRejected == 0)
-            Button("Keep Them for Now") { onCancel() }
+            // Not "Keep": that word is the Keep mark, and this button marks nothing (it only closes Last Look).
+            Button("Not Now") { onCancel() }
                 .font(.body)
                 .frame(minHeight: 44)
                 .fixedSize()

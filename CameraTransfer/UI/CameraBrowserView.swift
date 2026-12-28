@@ -684,7 +684,8 @@ struct CameraBrowserView: View {
                             Text(line)
                                 .font(.caption.monospaced())
                                 .foregroundStyle(.secondary)
-                                .lineLimit(short ? 1 : 2)
+                                // Three lines in portrait: at large text sizes the time estimate was cut off ("abou…").
+                                .lineLimit(short ? 1 : 3)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }

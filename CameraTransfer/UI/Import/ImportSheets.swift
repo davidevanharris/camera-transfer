@@ -89,7 +89,7 @@ struct PhotoAlbumPicker: View {
                 if let created = try await PhotoAlbums.create(title: title) {
                     finish(created.title)
                 } else {
-                    message = "The album could not be created (needs Full library access)."
+                    message = "The album could not be created: it needs full access to Photos."
                 }
             } catch {
                 message = PlainError.line("The album could not be created. Nothing else was changed; try again.", detail: error.localizedDescription)

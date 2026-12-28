@@ -48,7 +48,7 @@ struct CameraGuideSetupFlowView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }.fontWeight(.semibold)
+                    Button("Close") { dismiss() }.fontWeight(.semibold)
                 }
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Start Over") {

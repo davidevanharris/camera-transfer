@@ -655,7 +655,10 @@ struct ImportStateBody: View {
             VStack(spacing: 0) {
                 ForEach(Array(shown.enumerated()), id: \.element.id) { index, failure in
                     if index > 0 { Divider().padding(.leading, Spacing.screen) }
+                    // The reason under the file name: side by side, a long reason squeezed the name until it
+                    // broke inside it ("IMG_5700.OR" / "F").
                     ImportFigureRow(label: failure.name, value: failure.reason)
+                        .environment(\.importFiguresStacked, true)
                 }
                 if failures.count > shown.count {
                     Divider().padding(.leading, Spacing.screen)
