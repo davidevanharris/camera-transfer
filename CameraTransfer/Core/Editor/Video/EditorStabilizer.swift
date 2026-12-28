@@ -67,23 +67,58 @@ enum EditorStabilizer {
         return "Shake reduced by about \(Int((reduction * 100).rounded())) % (sideways and up-down only; rotation and rolling-shutter wobble are not corrected). The picture is enlarged by \(crop) % to hide the edges."
     }
 
+    /// The long edge frames are registered at. Registration only needs the coarse picture; full-size 4K frames
+    /// (12 MB each, two held at once, plus Vision's own buffers) were read and compared before.
+    static let registrationLongEdge = 640
+
+    /// The size the reader scales frames to (stored orientation): at most `longEdge` on the long side, even sides
+    /// of at least 2 px, never larger than the video itself. nil for a size that is not finite or not positive.
+    static func registrationSize(for natural: CGSize, longEdge: Int = registrationLongEdge) -> CGSize? {
+        let width = Double(natural.width), height = Double(natural.height)
+        guard width.isFinite, height.isFinite, width >= 1, height >= 1, longEdge >= 2 else { return nil }
+        let scale = min(1, Double(longEdge) / max(width, height))
+        func even(_ value: Double) -> Int { max(2, Int.clamped((value * scale / 2).rounded(), to: 1...(1 << 15)) * 2) }
+        return CGSize(width: even(width), height: even(height))
+    }
+
     /// Analyses the clip's source range. `progress` gets 0...1.
     static func analyze(_ asset: AVAsset, range: EditorTimeRange, smoothing: Double = 1.0,
                         progress: @escaping @Sendable (Double) -> Void = { _ in }) async throws -> EditorStabilization {
+        let (_, moves) = try await frameMoves(asset, range: range, progress: progress)
+        let radius = max(1, Int.clamped((smoothing * 10).rounded(), to: 1...1000))
+        let result = corrections(moves: moves.moves, radius: radius)
+        let shake = moves.moves.map { abs($0.x) + abs($0.y) }.reduce(0, +) / Double(max(1, moves.moves.count))
+        return EditorStabilization(sourceTimes: moves.times, correctionX: result.x, correctionY: result.y, strength: 1,
+                                   zoom: result.zoom, summary: summary(reduction: result.reduction, zoom: result.zoom, shake: shake),
+                                   enabled: true)
+    }
+
+    /// Frame-to-frame camera moves (fractions of the displayed frame, y up) of about ten frames a second, registered
+    /// at `longEdge` (nil: the video's own size, for tests). Also returns the size the frames were registered at.
+    static func frameMoves(_ asset: AVAsset, range: EditorTimeRange, longEdge: Int? = registrationLongEdge,
+                           progress: @escaping @Sendable (Double) -> Void = { _ in })
+        async throws -> (registeredAt: CGSize, moves: (times: [Double], moves: [(x: Double, y: Double)])) {
         guard let track = try await asset.loadTracks(withMediaType: .video).first else { throw EditorMediaError.noVideo }
         let (size, transform, fps) = try await track.load(.naturalSize, .preferredTransform, .nominalFrameRate)
         let frameRate = VideoFrameRate.usable(fps)
         let step = max(1, Int((frameRate / 10).rounded()))
+        guard let registered = registrationSize(for: size, longEdge: longEdge ?? Int.clamped(Double(max(size.width, size.height)), to: 2...(1 << 15))) else {
+            throw EditorMediaError.unreadable("video")
+        }
         let reader = try AVAssetReader(asset: asset)
         let output = AVAssetReaderTrackOutput(track: track, outputSettings: [
-            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange,
+            kCVPixelBufferWidthKey as String: Int(registered.width),
+            kCVPixelBufferHeightKey as String: Int(registered.height)
         ])
-        output.alwaysCopiesSampleData = false
+        // Copies: the previous frame is kept while the next is read, and must not pin the reader's buffer pool.
+        output.alwaysCopiesSampleData = true
         reader.add(output)
         reader.timeRange = range.cmTimeRange
         guard reader.startReading() else { throw reader.error ?? EditorMediaError.unreadable("video") }
         let handler = VNSequenceRequestHandler()
-        let display = CGRect(origin: .zero, size: size).applying(transform)
+        // Moves are fractions of the frame, so the frame's registered size is the one to divide by.
+        let display = CGRect(origin: .zero, size: registered).applying(transform)
         let displayWidth = max(1, abs(display.width)), displayHeight = max(1, abs(display.height))
         var previous: CVPixelBuffer?
         var times: [Double] = []
@@ -114,11 +149,6 @@ enum EditorStabilizer {
             progress(min(1, (time - range.start.seconds) / total))
         }
         if reader.status == .failed { throw reader.error ?? EditorMediaError.unreadable("video") }
-        let radius = max(1, Int((smoothing * 10).rounded()))
-        let result = corrections(moves: moves, radius: radius)
-        let shake = moves.map { abs($0.x) + abs($0.y) }.reduce(0, +) / Double(max(1, moves.count))
-        return EditorStabilization(sourceTimes: times, correctionX: result.x, correctionY: result.y, strength: 1,
-                                   zoom: result.zoom, summary: summary(reduction: result.reduction, zoom: result.zoom, shake: shake),
-                                   enabled: true)
+        return (registered, (times, moves))
     }
 }
