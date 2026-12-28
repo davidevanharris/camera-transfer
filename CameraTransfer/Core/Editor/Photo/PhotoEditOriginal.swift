@@ -87,6 +87,13 @@ enum PhotoEditPhotosFormat {
         let json = try (data as NSData).decompressed(using: .zlib) as Data
         return try PhotoEditDocument.decode(json)
     }
+
+    /// This app's format with a recipe this version can read. Only then may Photos hand over the plain
+    /// original (to apply the recipe again): an edit saved by a newer version, or damaged, is treated as
+    /// an edit made elsewhere, so it is shown as Photos renders it and never replaced without asking.
+    static func canOpen(_ data: PHAdjustmentData) -> Bool {
+        canHandle(data) && (try? decode(data.data)) != nil
+    }
 }
 
 /// The opened original. Reads are thread-safe.
@@ -227,7 +234,7 @@ final class PhotoEditOriginal: @unchecked Sendable {
         let options = PHContentEditingInputRequestOptions()
         // Offline unless the user allowed iCloud originals in the app's settings.
         options.isNetworkAccessAllowed = PhotoAccess.allowsICloudDownloads()
-        options.canHandleAdjustmentData = { PhotoEditPhotosFormat.canHandle($0) }
+        options.canHandleAdjustmentData = { PhotoEditPhotosFormat.canOpen($0) }
         return try await withCheckedThrowingContinuation { continuation in
             asset.requestContentEditingInput(with: options) { input, info in
                 if let input {
@@ -280,7 +287,7 @@ final class PhotoEditOriginal: @unchecked Sendable {
         let input = try await contentEditingInput(for: asset)
         guard let url = input.fullSizeImageURL else { throw PhotoEditOpenError.inICloudOnly }
         var recipe: PhotoEditDocument?
-        if let data = input.adjustmentData, PhotoEditPhotosFormat.canHandle(data) {
+        if let data = input.adjustmentData, PhotoEditPhotosFormat.canOpen(data) {
             recipe = try? PhotoEditPhotosFormat.decode(data.data)
         }
         let otherApp = asset.hasAdjustments && recipe == nil

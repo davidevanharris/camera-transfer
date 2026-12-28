@@ -1,5 +1,6 @@
 import XCTest
 import ImageIO
+import Photos
 import UniformTypeIdentifiers
 @testable import CameraTransfer
 
@@ -517,5 +518,21 @@ final class PhotoEditorFixesTests: XCTestCase {
         XCTAssertTrue(sheet.contains("No file was exported: no folder was chosen."))
         XCTAssertTrue(sheet.contains("removeItem(at: exportedFile.deletingLastPathComponent())"), "only the folder this export made")
         XCTAssertTrue(try appSource("UI/Editor/Photo/PhotoEditBatchView.swift").contains("onCancellation:"))
+    }
+
+    // MARK: Night review: a second file in the same editor, kept edits, presets
+
+    func testAnEditFromANewerVersionInPhotosIsNotOpenedAsThisAppsOwn() throws {
+        let ours = PHAdjustmentData(formatIdentifier: PhotoEditPhotosFormat.identifier, formatVersion: PhotoEditPhotosFormat.version,
+                                    data: try PhotoEditPhotosFormat.encode(brightened()))
+        XCTAssertTrue(PhotoEditPhotosFormat.canOpen(ours))
+        // Same format name, but a recipe this version cannot read (a newer schema, or damaged).
+        let unreadable = PHAdjustmentData(formatIdentifier: PhotoEditPhotosFormat.identifier, formatVersion: PhotoEditPhotosFormat.version,
+                                          data: Data("not a recipe".utf8))
+        XCTAssertTrue(PhotoEditPhotosFormat.canHandle(unreadable))
+        XCTAssertFalse(PhotoEditPhotosFormat.canOpen(unreadable),
+                       "Photos would hand over the plain original and Save to Original would replace the newer edit without asking")
+        XCTAssertEqual(PhotoEditExistingEdit.classify(hasAdjustments: true, ownAdjustmentData: PhotoEditPhotosFormat.canOpen(unreadable)),
+                       .otherApp)
     }
 }

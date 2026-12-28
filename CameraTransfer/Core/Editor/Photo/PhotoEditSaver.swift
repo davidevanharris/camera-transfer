@@ -180,7 +180,7 @@ enum PhotoEditSaver {
         let adjustment = try PhotoEditPhotosFormat.encode(document)
         let input = try await PhotoEditOriginal.contentEditingInput(for: asset)
         let existing = PhotoEditExistingEdit.classify(hasAdjustments: asset.hasAdjustments,
-                                                      ownAdjustmentData: input.adjustmentData.map { PhotoEditPhotosFormat.canHandle($0) } ?? false)
+                                                      ownAdjustmentData: input.adjustmentData.map { PhotoEditPhotosFormat.canOpen($0) } ?? false)
         if existing == .otherApp && !replacingOtherEdit {
             throw PhotoEditSaveError.otherEditWouldBeReplaced
         }

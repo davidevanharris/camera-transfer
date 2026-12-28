@@ -65,6 +65,7 @@ struct PhotoEditOpening {
     /// user edits this photo.
     var storedEditIsForAnotherFile = false
 
+    static let earlierEditVersionName = "Earlier edit in this app"
     static let anotherFileNote = "An edit stored for an earlier file with this name was not applied: this file is a different size, so it is a different photo."
     static let editedElsewhereNote = "This photo was edited in Photos or another app. Editing starts from that edited version, so that edit stays in the result."
     static let editedElsewhereSinceNote = "This photo was edited in Photos or another app since this app\u{2019}s last edit. Editing starts from that edited version; this app\u{2019}s earlier settings are not applied again, so nothing is done twice."
@@ -78,9 +79,16 @@ struct PhotoEditOpening {
                                         versions: [], saves: [], note: anotherFileNote, storedEditIsForAnotherFile: true)
             }
             if otherAppEdit {
+                // This app's earlier settings are not applied again, but they are kept as a version: merely
+                // opening the photo must never delete them.
+                var versions = record.versions
+                if !record.document.isIdentity, !versions.contains(where: { $0.document.sameEdit(as: record.document) }) {
+                    versions.append(PhotoEditNamedVersion(name: earlierEditVersionName, document: record.document,
+                                                          created: record.history?.entries.last?.date ?? Date()))
+                }
                 return PhotoEditOpening(document: PhotoEditDocument(),
                                         history: PhotoEditHistory(initial: PhotoEditDocument(), label: "Opened (edited elsewhere)"),
-                                        versions: record.versions, saves: record.saves, note: editedElsewhereSinceNote)
+                                        versions: versions, saves: record.saves, note: editedElsewhereSinceNote)
             }
             var history = record.history ?? PhotoEditHistory(initial: record.document)
             if !history.current.sameEdit(as: record.document) {
