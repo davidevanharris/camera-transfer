@@ -53,7 +53,7 @@ jobs:
           npx cap init "$APP_NAME" "$APP_ID" --web-dir www
           npx cap add android
           # "Use my location" needs location permission in the Android app (the web page asks the user first).
-          sed -i 's|</manifest>|    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n</manifest>|' android/app/src/main/AndroidManifest.xml
+          sed -i 's|</manifest>|    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n</manifest>|' android/app/src/main/AndroidManifest.xml
           grep -q ACCESS_COARSE_LOCATION android/app/src/main/AndroidManifest.xml
           npx cap sync android
 
@@ -86,4 +86,4 @@ jobs:
           name: weather-frog-debug-apk
           path: weather-frog-debug.apk
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 5
