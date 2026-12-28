@@ -233,12 +233,11 @@ enum LAExifReader {
         default:
             return (.noDetails, LAExif())
         }
-        let url = PhotosResourceBytes.temporaryFile(extension: (resource.originalFilename as NSString).pathExtension)
-        switch await PhotosResourceBytes.read(stream, into: .file(url, cap: deeperBytes, keepPrefix: true), timeout: 30) {
-        case .file(let file, _, _):
-            defer { try? FileManager.default.removeItem(at: file) }
-            guard let data = try? Data(contentsOf: file, options: .alwaysMapped),
-                  let exif = parse(data), !exif.isEmpty else { return (.noDetails, LAExif()) }
+        // In memory (at most 4 MB, one photo at a time): through a temporary file, every such photo was written to
+        // storage once more.
+        switch await PhotosResourceBytes.read(stream, into: .prefix(limit: deeperBytes), timeout: 30) {
+        case .bytes(let data, _):
+            guard let exif = parse(data), !exif.isEmpty else { return (.noDetails, LAExif()) }
             return (.read, exif)
         case .notLocal:
             return (.notOnDevice, LAExif())
