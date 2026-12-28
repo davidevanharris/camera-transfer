@@ -1285,6 +1285,8 @@ struct CullFullScreenViewer: View {
     /// Double-tap: zoomed in -> fit; at fit -> 100% on the tapped point of that photo. In Focus Check the
     /// box moves to the tapped point instead.
     private func doubleTap(at point: CGPoint, pane index: Int) {
+        // A double-tap on a pane that went (compare ended in the same moment) is ignored, as Keep and Reject are.
+        guard panes.ids.indices.contains(index) else { return }
         panes.activate(index)
         let id = panes.ids[index]
         if focusCheckOn && !panes.isComparing {

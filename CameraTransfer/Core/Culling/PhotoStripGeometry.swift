@@ -34,7 +34,8 @@ struct PhotoStripGeometry: Equatable {
     /// Position in the frames at this offset: 2.5 is halfway from the third frame to the fourth. Clamped to
     /// the frames, so a bounce past either end stays on the end frame.
     func position(atOffset offset: Double) -> Double {
-        guard count > 1 else { return 0 }
+        // A NaN or infinite offset (a scroll view mid-layout) is the first frame, never a crash in `Int(_:)`.
+        guard count > 1, offset.isFinite else { return 0 }
         return min(max(offset / pitch, 0), Double(count - 1))
     }
 
@@ -74,12 +75,12 @@ struct PhotoStripGeometry: Equatable {
     /// The thumbnails visible in a strip `visibleWidth` points wide at this scroll offset, left to right.
     /// Only those (and one beyond each edge) are returned, so a 300-frame burst draws a dozen or so.
     func cells(atOffset offset: Double, visibleWidth: Double) -> [Cell] {
-        guard count > 0 else { return [] }
+        guard count > 0, offset.isFinite, visibleWidth.isFinite, visibleWidth >= 0 else { return [] }
         let p = position(atOffset: offset)
         // A bounce past either end moves the whole strip with the finger.
         let overshoot = offset - p * pitch
         let anchor = anchorX(position: p)
-        let reach = Int((visibleWidth / 2 / pitch).rounded(.up)) + 2
+        let reach = Int(min(Double(count), (visibleWidth / 2 / pitch).rounded(.up))) + 2
         let centre = Int(p.rounded())
         let first = max(0, centre - reach)
         let last = min(count - 1, centre + reach)
