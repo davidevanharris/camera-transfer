@@ -379,7 +379,10 @@ final class ImportGridController: UIViewController, UICollectionViewDelegate, UI
     }
 
     private func applyDrag(to index: Int, ids: [String]) {
-        guard let anchor = dragAnchor, let model else { return }
+        // The list can shrink while the finger is down (a filter or an import finishing): the anchor is held
+        // inside the current list, as an index past its end stops the app.
+        guard let saved = dragAnchor, let model, ids.indices.contains(index) else { return }
+        let anchor = min(saved, ids.count - 1)
         let range = ids[min(anchor, index)...max(anchor, index)]
         var selection = dragBase
         if dragSelects { selection.formUnion(range) } else { selection.subtract(range) }
