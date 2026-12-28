@@ -27,7 +27,7 @@ struct RunBreadcrumb: Codable, Equatable, Sendable {
         case .started, .running:
             switch scene {
             case .background:
-                return "Last run: \(what) was still running when the app went to the background \(ago), and the app was gone when it was opened again: iOS ended it while it was in the background\(tail). Nothing on the card was changed; the journal continues from the last finished item."
+                return "Last run: \(what) was still running when the app went to the background \(ago), and the app was gone when it was opened again: iOS ended it while it was in the background\(tail). \(RunBreadcrumb.afterEndedSentence(kind))"
             case .foreground:
                 return "Last run: \(what) was still running while the app was on screen \(ago), and the app was gone when it was opened again: a crash, or the app was closed from the app switcher\(tail)."
             }
@@ -35,6 +35,22 @@ struct RunBreadcrumb: Codable, Equatable, Sendable {
             return "Last run: \(what) was paused by iOS in the background \(ago)\(tail); it continues when the app is open."
         case .finished, .stoppedByUser, .pausedByYou, .failed:
             return nil
+        }
+    }
+
+    /// What is left after iOS ended the job, by kind: the card and journal only mean something for the
+    /// jobs that read a card or a camera.
+    static func afterEndedSentence(_ kind: String) -> String {
+        switch kind {
+        case "importing", "wirelessCatchUp", "rawPairing":
+            return "Nothing on the card was changed; the journal continues from the last finished item."
+        case "cullingAnalysis", "libraryAnalysis":
+            return "The results so far are kept; it goes on from there."
+        case "videoExport":
+            // EditorExportFiles.removeLeftoverPartials at launch.
+            return "The unfinished file was removed when the app opened."
+        default:
+            return "What was finished so far is kept."
         }
     }
 
