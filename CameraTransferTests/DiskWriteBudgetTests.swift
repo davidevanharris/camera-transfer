@@ -339,7 +339,9 @@ final class DiskWriteBudgetTests: XCTestCase {
               + "cacheFile=\(DiskWriteMeter.kb(Int(cache.byteSize)))")
         XCTAssertEqual(cache.count, items.count)
         XCTAssertEqual(loadsDuringRun, 0, "models are loaded once per launch, never per frame or per run")
-        XCTAssertLessThan(perFrame, 32 * 1024)
+        // 32 KB a frame, plus 64 KB for the run as a whole (writes are counted in whole 16 KB pages, which weighs
+        // on a run of only a few frames).
+        XCTAssertLessThan(written, items.count * 32 * 1024 + 64 * 1024)
     }
 
     /// What loading each bundled model costs in writes (Core ML may write its compiled form on load), and that
