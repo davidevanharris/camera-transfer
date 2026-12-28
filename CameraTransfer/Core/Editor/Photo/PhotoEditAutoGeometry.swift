@@ -24,7 +24,7 @@ enum PhotoEditAutoGeometry {
         let request = VNDetectHorizonRequest()
         let handler = VNImageRequestHandler(cgImage: image, options: [:])
         do {
-            try handler.perform([request])
+            try handler.performBackgroundSafe([request])
         } catch {
             return nil
         }

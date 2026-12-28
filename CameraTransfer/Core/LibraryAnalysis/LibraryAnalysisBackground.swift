@@ -274,9 +274,12 @@ final class LABackgroundController: @unchecked Sendable {
         let runStore = self.runStore
         let now = self.now
         // First, before any work starts.
+        // On expiry the run is told to stop and the task is completed at once, on this thread (iOS ends the app
+        // when an expired task is not completed in time); the state is saved and the next run asked for after.
         task.expirationHandler = { [weak self] in
             expired.expire()
             expire()
+            completion.complete(success: false)
             // Saved here too, so the state is right even if the run's own save never comes.
             runStore.update { state in
                 if state.phase == .running {
@@ -286,7 +289,6 @@ final class LABackgroundController: @unchecked Sendable {
                 }
             }
             self?.scheduleNext()
-            completion.complete(success: false)
         }
         let work = self.work
         return Task { [weak self] in

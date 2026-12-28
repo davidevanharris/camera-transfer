@@ -480,7 +480,7 @@ final class StoryEditorModel {
 
     nonisolated static func describe(_ image: CGImage) async -> String? {
         let request = VNClassifyImageRequest()
-        try? VNImageRequestHandler(cgImage: image, options: [:]).perform([request])
+        try? VNImageRequestHandler(cgImage: image, options: [:]).performBackgroundSafe([request])
         let labels = (request.results ?? []).filter { $0.confidence > 0.3 }.prefix(2)
             .map { $0.identifier.replacingOccurrences(of: "_", with: " ") }
         guard let first = labels.first else { return nil }

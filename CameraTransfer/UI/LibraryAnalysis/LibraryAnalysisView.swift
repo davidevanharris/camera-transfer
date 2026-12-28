@@ -5,7 +5,6 @@ import SwiftUI
 /// backgrounds and a few other numbers. Opened from Library Tools and from the Today page.
 struct LibraryAnalysisView: View {
     @State private var model: LibraryAnalysisModel
-    @Environment(\.scenePhase) private var scenePhase
     @AppStorage(LibraryAnalysisSettings.backgroundKey) private var runsInBackground = true
     @AppStorage(LibraryAnalysisSettings.chargingKey) private var onlyWhenCharging = false
     @State private var confirmStartOver = false
@@ -51,7 +50,6 @@ struct LibraryAnalysisView: View {
         .navigationTitle(LibraryAnalysisWording.title)
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { model.appeared() }
-        .onChange(of: scenePhase) { _, phase in model.sceneChanged(phase) }
         .confirmationDialog("Start over?", isPresented: $confirmStartOver, titleVisibility: .visible) {
             Button("Start Over", role: .destructive) { model.startOver() }
             Button("Cancel", role: .cancel) {}

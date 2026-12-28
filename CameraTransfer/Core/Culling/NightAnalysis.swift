@@ -377,13 +377,21 @@ protocol NightWorking: Sendable {
 final class NightExpiry: @unchecked Sendable {
     private let lock = NSLock()
     private var value = false
+    private var when: Date?
     var expired: Bool {
         lock.lock()
         defer { lock.unlock() }
         return value
     }
+    /// When iOS ended the task (nil before).
+    var expiredAt: Date? {
+        lock.lock()
+        defer { lock.unlock() }
+        return when
+    }
     func expire() {
         lock.lock()
+        if !value { when = Date() }
         value = true
         lock.unlock()
     }
@@ -438,18 +446,29 @@ final class NightRunController: @unchecked Sendable {
         let completion = NightCompletion(task)
         let box = NightJobBox()
         let enabled = isEnabled
-        // First, before any work starts: an early expiration is never missed.
+        let now = self.now
+        // First, before any work starts: an early expiration is never missed. On expiry the work is told to stop
+        // and cancelled, and the task is completed at once on this thread (iOS ends the app when an expired task
+        // is not completed in time); the next night is asked for after that.
         task.expirationHandler = { [weak self] in
             expiry.expire()
             box.cancel()
-            self?.scheduleNext()
             completion.complete(success: false)
+            self?.log("Overnight analysis: iOS ended the task; the work stops at the next photo.")
+            self?.scheduleNext()
         }
         let job = Task { [work, weak self] in
-            let summary = await work.run(shouldStop: {
+            var summary = await work.run(shouldStop: {
                 if expiry.expired { return .expired }
                 return enabled() ? nil : .turnedOff
             })
+            // Only what is true: a night iOS ended is never reported as one that ended by itself.
+            if expiry.expired {
+                summary.stopReason = .expired
+                if let ended = expiry.expiredAt {
+                    self?.log("Overnight analysis stopped \(Int(max(0, now().timeIntervalSince(ended)).rounded())) s after iOS ended it.")
+                }
+            }
             self?.finished(summary)
             self?.scheduleNext()
             completion.complete(success: !expiry.expired)

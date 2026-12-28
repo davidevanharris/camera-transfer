@@ -372,10 +372,18 @@ extension SystemContinuedTaskScheduler {
                 return
             }
             let handle = SystemContinuedTaskHandle(continued)
-            continued.expirationHandler = {
-                Task { @MainActor in expired(handle) }
-            }
+            continued.expirationHandler = expirationHandler(for: handle, expired: expired)
             Task { @MainActor in launched(handle) }
+        }
+    }
+
+    /// Ends the task on the calling thread, at once, then hops for the bookkeeping. iOS ends the app if
+    /// an expired task is not completed in time, and the main actor may be busy when it expires.
+    nonisolated static func expirationHandler(for handle: ContinuedTaskHandle & Sendable,
+                                              expired: @escaping @MainActor (ContinuedTaskHandle) -> Void) -> @Sendable () -> Void {
+        return {
+            handle.complete(success: true)
+            Task { @MainActor in expired(handle) }
         }
     }
 
@@ -828,6 +836,12 @@ enum BackgroundCompute {
 
     static func set(background value: Bool) {
         lock.lock(); background = value; lock.unlock()
+    }
+
+    /// Whether the lifecycle notifications are watched (from launch on).
+    static var isStarted: Bool {
+        lock.lock(); defer { lock.unlock() }
+        return started
     }
 
     /// Idempotent; call on the main actor.

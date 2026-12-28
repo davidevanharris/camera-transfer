@@ -98,7 +98,7 @@ enum EditorStabilizer {
             var move = (x: 0.0, y: 0.0)
             if let previous {
                 let request = VNTranslationalImageRegistrationRequest(targetedCVPixelBuffer: buffer)
-                try? handler.perform([request], on: previous)
+                try? handler.performBackgroundSafe([request], on: previous)
                 if let observation = request.results?.first as? VNImageTranslationAlignmentObservation {
                     // Pixels in the stored orientation, y up -> displayed orientation, y up.
                     let t = observation.alignmentTransform

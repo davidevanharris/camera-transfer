@@ -113,7 +113,12 @@ enum CullPeopleScoring {
         guard frameCount > 0, Double(framesWithFaces.count) >= Double(frameCount) / 2 else { return [:] }
         // A passer-by crossing a few frames (more people than the burst's stable count) is left out of those
         // frames: they neither make the burst a group nor change a frame's score. Not for animal bursts.
-        let withFaces = allowGroup ? GroupPeople.withoutExtras(framesWithFaces) : framesWithFaces
+        // A passer-by much closer to the camera than the group, in a few frames, is left out too, so the group is
+        // not judged as bystanders there; only when the burst is a group without them (one person: as before).
+        let withoutPassersBy = allowGroup ? GroupPeople.withoutPassersBy(framesWithFaces) : framesWithFaces
+        let groupWithout = allowGroup && GroupPeople.burst(GroupPeople.withoutExtras(withoutPassersBy), config: config) != nil
+        let base = groupWithout ? withoutPassersBy : framesWithFaces
+        let withFaces = allowGroup ? GroupPeople.withoutExtras(base) : framesWithFaces
         // Two or more people (GroupPeople.swift): the group term is the share of people smiling, with eyes
         // open and looking at the camera, out of the burst's stable people count, relative to the burst's
         // best frame. Otherwise as before.
