@@ -484,7 +484,7 @@ struct LibraryView: View {
                 }
             }
         } else {
-            EmptyStateView(symbol: "line.3.horizontal.decrease.circle", title: "Nothing matches the filter") {
+            EmptyStateView(symbol: "line.3.horizontal.decrease.circle", title: "Nothing Matches the Filter") {
                 Button("Show All") { model.filter = .all }
                     .buttonStyle(.ds(.secondary))
             }

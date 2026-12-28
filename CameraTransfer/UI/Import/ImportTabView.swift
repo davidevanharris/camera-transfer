@@ -568,7 +568,7 @@ struct ImportTabView: View {
                     .frame(height: 280)
             }
         } else {
-            EmptyStateView(symbol: "photo", title: "No photo selected", message: "Tap a photo to see it here.")
+            EmptyStateView(symbol: "photo", title: "No Photo Selected", message: "Tap a photo to see it here.")
         }
     }
 

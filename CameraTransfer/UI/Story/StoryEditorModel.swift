@@ -253,7 +253,8 @@ final class StoryEditorModel {
 
     private func run() async {
         KeepAwake.begin(.storyEdit)
-        work.begin(title: "Story Edit", subtitle: "Transcribing 1 of \(videos.count)")
+        work.customWords = .storyTranscribe
+        work.begin(title: JobWords.storyTranscribe.running, subtitle: "Transcribing 1 of \(videos.count.formatted())")
         var outcome = BackgroundWorkOutcome.failure
         defer {
             KeepAwake.end(.storyEdit)
@@ -687,7 +688,8 @@ final class StoryEditorModel {
         let transition = self.transition
         saveTask = Task {
             KeepAwake.begin(.storyEdit)
-            work.begin(title: "Saving Video", subtitle: option.label)
+            work.customWords = .storySave
+            work.begin(title: JobWords.storySave.running, subtitle: option.label)
             defer { KeepAwake.end(.storyEdit) }
             let started = Date()
             var saveFolder: URL?

@@ -148,7 +148,7 @@ struct DSSectionHeader<Trailing: View>: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(title)
+                Text(headline: title)
                     .font(.title3.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
                 if let subtitle {
@@ -399,7 +399,7 @@ struct EmptyStateView<Actions: View>: View {
                 .foregroundStyle(.secondary)
                 .padding(.bottom, Spacing.xs)
                 .accessibilityHidden(true)
-            Text(title)
+            Text(headline: title)
                 .font(.title3.weight(.semibold))
                 .multilineTextAlignment(.center)
             if let message {
@@ -471,9 +471,11 @@ struct Banner: View {
                 if let title {
                     Text(title).font(.subheadline.weight(.semibold))
                 }
+                // Primary, also under a title: a banner's message says what to do ("choose Full Access in iOS
+                // Settings"), and grey made the instruction the faintest line on the screen.
                 Text(message)
                     .font(.subheadline)
-                    .foregroundStyle(title == nil ? Color.primary : Color.secondary)
+                    .foregroundStyle(Color.primary)
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
                 if let actionTitle, let action {

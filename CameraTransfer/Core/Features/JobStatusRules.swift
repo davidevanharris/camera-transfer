@@ -47,6 +47,8 @@ struct JobWords: Equatable, Sendable {
     var failed: String
     /// "analyzed" in "1,939 analyzed"; nil: the finished line gives no count.
     var doneVerb: String?
+    /// The finished line when there is no count ("Saved in Photos"); nil: "Ready in the app".
+    var finishedDetail: String? = nil
 
     static let analysis = JobWords(running: "Analyzing photos", paused: "Analysis paused", stopped: "Analysis stopped",
                                    finished: "Photos ready to review", failed: "Analysis needs you", doneVerb: "analyzed")
@@ -66,6 +68,15 @@ struct JobWords: Equatable, Sendable {
                                  finished: "Backup finished", failed: "Backup needs you", doneVerb: "backed up")
     static let export = JobWords(running: "Exporting video", paused: "Export paused", stopped: "Export stopped",
                                  finished: "Video exported", failed: "Export needs you", doneVerb: nil)
+
+    // The story editor's two jobs: "Story Edit" and "Saving Video" (title case) were followed by a bare
+    // "Finished" that did not say what finished.
+    static let storyTranscribe = JobWords(running: "Transcribing videos", paused: "Transcribing paused",
+                                          stopped: "Transcribing stopped", finished: "Videos transcribed",
+                                          failed: "Transcribing needs you", doneVerb: nil)
+    static let storySave = JobWords(running: "Saving video", paused: "Saving paused", stopped: "Saving stopped",
+                                    finished: "Video saved", failed: "Saving needs you", doneVerb: nil,
+                                    finishedDetail: "It is in Photos")
 
     /// A job without words of its own: its running title, then plain state words.
     static func generic(running: String) -> JobWords {
@@ -143,7 +154,7 @@ enum JobStatusRules {
     static let resumeInApp = "Tap Resume in the app"
     /// The longest a Lock Screen line may be (smallest iPhone, default text size, beside the symbol).
     static let lockScreenLineLimit = 32
-    static let openForDetails = "Open the app to see what went wrong"
+    static let openForDetails = "Open the app to see what to do"
     static let continuesInApp = "Continues while the app is open"
     static let separator = " \u{00B7} "
 
@@ -214,7 +225,7 @@ enum JobStatusRules {
         case .stopped:
             return count.map { "\($0) done" } ?? "What was done is kept"
         case .finished:
-            return finishedLine(words, job) ?? "Ready in the app"
+            return finishedLine(words, job) ?? words.finishedDetail ?? "Ready in the app"
         case .failed:
             return openForDetails
         }

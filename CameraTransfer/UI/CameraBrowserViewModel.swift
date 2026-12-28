@@ -1289,8 +1289,11 @@ final class CameraBrowserViewModel: AutoTransferHost {
             session.endedAt = Date()
             session.record()
             self.lastSession = session
+            // Paused: what was done, then the pause once (it was said twice: "… paused while the app was in the
+            // background: 3 items not done yet. The download paused because the app was in the background. …").
+            let done = session.summaryLine(includingStop: false)
             self.statusMessage = paused
-                ? session.line + ". " + WirelessDownloadWording.pausedLine
+                ? (done.isEmpty ? "" : done + ". ") + WirelessDownloadWording.pausedLine
                 : session.line
             if !paused { self.backgroundNotice = nil }
             let dates = session.results.filter { !$0.localFiles.isEmpty }.compactMap(\.captureDate)

@@ -342,7 +342,7 @@ struct SimilarGroupReview: View {
                 }
             }
         } else {
-            EmptyStateView(symbol: "square.on.square", title: "Group not found", message: "Check again to see the current groups.")
+            EmptyStateView(symbol: "square.on.square", title: "Group Not Found", message: "Check again to see the current groups.")
         }
     }
 

@@ -58,10 +58,13 @@ enum CullSidecarPlanner {
         var failures: [String] = []
 
         var summary: String {
-            var parts = ["\(written) sidecars written"]
-            if skippedExisting > 0 { parts.append("\(skippedExisting) left as they were (a sidecar was already there)") }
-            if !failures.isEmpty { parts.append("\(failures.count) could not be written") }
-            return parts.joined(separator: "; ") + "."
+            // "1 sidecars written; 3 left …" had a forced plural and bare counts.
+            var sentences = [written == 0 ? "No XMP sidecars were written." : "Wrote \(CountText.of(written, "XMP sidecar"))."]
+            if skippedExisting > 0 {
+                sentences.append("\(CountText.of(skippedExisting, "photo")) already had one and \(skippedExisting == 1 ? "was" : "were") left as \(skippedExisting == 1 ? "it was" : "they were").")
+            }
+            if !failures.isEmpty { sentences.append("\(CountText.of(failures.count, "sidecar")) could not be written.") }
+            return sentences.joined(separator: " ")
         }
     }
 
