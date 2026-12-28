@@ -58,6 +58,9 @@ struct NightAnalysisWorker: NightWorking {
 
     func run(shouldStop: @escaping @Sendable () -> NightStopReason?) async -> NightRunSummary {
         var summary = NightRunSummary(finishedAt: Date())
+        // What the analysis trail notes while this runs is the overnight run's (AnalysisTrail.reportAtLaunch).
+        AnalysisTrail.setOvernightRunning(true)
+        defer { AnalysisTrail.setOvernightRunning(false) }
         defer { log(NightAnalysisWording.lastRun(summary, now: Date(), calendar: calendar)) }
         guard CullPhotosAccess.level.canRead else {
             summary.stopReason = .noPhotosAccess
