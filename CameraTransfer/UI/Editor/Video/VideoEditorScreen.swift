@@ -97,9 +97,11 @@ struct VideoEditorScreen: View {
 
     private func switchTo(_ id: UUID) {
         guard id != model?.project.id else { return }
-        model?.close()
         do {
-            let created = VideoEditorModel(project: try EditorProjectStore.shared.load(id))
+            // Loaded first: a project that can't be opened leaves the open one as it was (not half-closed).
+            let project = try EditorProjectStore.shared.load(id)
+            model?.close()
+            let created = VideoEditorModel(project: project)
             model = created
             created.start()
         } catch {
