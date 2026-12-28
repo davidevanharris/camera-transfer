@@ -464,6 +464,8 @@ final class RicohBLE {
     /// Starts pairing (no-op while one is running or during the cooldown).
     func pair() {
         guard pairTask == nil else { return }
+        // Pairing again is the person asking: an earlier failed join no longer holds Auto-Transfer back.
+        CameraWiFiJoinFailures.set(.ricoh, failed: false)
         pairTask = Task {
             do {
                 try await self.performPairing()

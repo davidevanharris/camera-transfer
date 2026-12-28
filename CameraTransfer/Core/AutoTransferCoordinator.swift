@@ -377,6 +377,8 @@ final class AutoTransferCoordinator {
                 if failures >= AutoTransferCoordinator.maxConsecutiveFailures {
                     phase = .failed(.lost(lastError ?? ""))
                     lastError = nil
+                    // The camera was lost: opening the app again does not try by itself either.
+                    host.autoTransferCouldNotReachCamera()
                     break
                 }
                 phase = .retrying

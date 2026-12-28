@@ -133,6 +133,7 @@ final class AppModel {
         }
         // A camera network left joined by an earlier run (closed mid-transfer) is forgotten now.
         CameraNetworkKeeper.shared.forgetLeftovers()
+        Task { await CameraNetworkKeeper.shared.forgetEveryLeftover() }
     }
 
     /// "Import from the card or USB" on a camera page: none found (help sheet with Browse Files).
@@ -286,8 +287,11 @@ final class AppModel {
 
     func appBecameActive() {
         PhoneBatteryMonitor.shared.refresh()
-        for model in orderedBrowsers {
-            model.appBecameActive()
+        // Two cameras that would each join their Wi-Fi by themselves: both ask, the person picks one.
+        let browsers = orderedBrowsers
+        let joiningByThemselves = browsers.filter(\.wouldJoinByItself).count
+        for model in browsers {
+            model.appBecameActive(otherCameraReady: joiningByThemselves > 1)
         }
         ftpController.evaluatePolicy()
     }
@@ -311,8 +315,9 @@ final class AppModel {
             let browsers = orderedBrowsers
             Task {
                 _ = await PhotoExporter.requestAddOnlyAccess()
+                let joiningByThemselves = browsers.filter(\.wouldJoinByItself).count
                 for model in browsers {
-                    model.appBecameActive()
+                    model.appBecameActive(otherCameraReady: joiningByThemselves > 1)
                 }
             }
         }

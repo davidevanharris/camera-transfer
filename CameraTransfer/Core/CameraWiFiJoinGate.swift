@@ -53,11 +53,14 @@ enum CameraWiFiJoinGate {
 
     /// - A call or other sound: always ask, with the warning (even when the person tapped Connect).
     /// - The person asked: join.
-    /// - Automatic: ask, unless the person turned "Ask before joining" off.
-    static func decide(requester: CameraWiFiJoinRequester, usage: CameraWiFiUsage, askBeforeJoining: Bool) -> CameraWiFiJoinDecision {
+    /// - Automatic: ask, unless the person turned "Ask before joining" off (the only way an automatic
+    ///   join happens without a question). With another camera ready too, ask anyway: the person picks
+    ///   one, the app never joins two at once.
+    static func decide(requester: CameraWiFiJoinRequester, usage: CameraWiFiUsage, askBeforeJoining: Bool,
+                       otherCameraReady: Bool = false) -> CameraWiFiJoinDecision {
         if usage.seemsBusy { return .askWithWarning }
         if requester == .person { return .allow }
-        return askBeforeJoining ? .ask : .allow
+        return askBeforeJoining || otherCameraReady ? .ask : .allow
     }
 
     /// After "Not Now" (or "Wait"), Auto-Transfer does not ask again by itself until the person asks or
