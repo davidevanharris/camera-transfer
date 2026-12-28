@@ -92,7 +92,7 @@ final class CullActionsTests: XCTestCase {
         XCTAssertEqual(p1.files.count, 2)
 
         let decisions: [CullContentID: CullDecision] = [p1.id: .reject, items.first { $0.name == "P2" }!.id: .keep]
-        let outcome = await source.delete(CullActionPlanner.rejects(items, decisions: decisions))
+        let outcome = await source.delete(CullActionPlanner.rejects(items, decisions: decisions), allowingCardFiles: true)
         XCTAssertEqual(outcome.deletedItems, 1)
         XCTAssertEqual(outcome.deletedFiles, 2)
         XCTAssertEqual(outcome.freedBytes, 20)
@@ -108,7 +108,7 @@ final class CullActionsTests: XCTestCase {
         let strayRef = CullFileRef(url: stray, relativePath: "X.JPG", role: .jpeg, size: 1, modified: Date(),
                                    id: CullContentID(rawValue: "x"))
         let strayItem = CullItem(id: strayRef.id, name: "X", files: [strayRef], captureDate: nil)
-        let refused = await source.delete([strayItem])
+        let refused = await source.delete([strayItem], allowingCardFiles: true)
         XCTAssertEqual(refused.deletedItems, 0)
         XCTAssertEqual(refused.failures.count, 1)
         XCTAssertTrue(FileManager.default.fileExists(atPath: stray.path))

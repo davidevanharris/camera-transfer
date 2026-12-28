@@ -160,8 +160,18 @@ enum LivePhotoPlan {
         return others == 1 ? "Reject the other frame" : "Reject the other \(others) frames"
     }
 
-    static func originalsMessage(frameCount: Int) -> String {
-        "The Live Photo is in Photos. Your \(photos(frameCount)) are not changed. Rejecting marks them in Cull like any reject: nothing is deleted until you finish and confirm."
+    /// `verified`: Photos was read back and holds the Live Photo. Without that (add-only access) the
+    /// frames are never offered for rejecting: they may be the only copy.
+    static func originalsMessage(frameCount: Int, verified: Bool = true) -> String {
+        guard verified else {
+            return "Added to Photos, but this app can\u{2019}t check it is there without access to read Photos, so your \(photos(frameCount)) are kept as they are."
+        }
+        return "The Live Photo is in Photos. Your \(photos(frameCount)) are not changed. Rejecting marks them in Cull like any reject: nothing is deleted until you finish and confirm."
+    }
+
+    /// Whether "Reject the other frames" is offered: only once the Live Photo was confirmed in Photos.
+    static func offersReject(frameCount: Int, verified: Bool) -> Bool {
+        verified && frameCount >= 2
     }
 
     /// The decisions to record for a choice: none to keep all; a reject for every frame but the key

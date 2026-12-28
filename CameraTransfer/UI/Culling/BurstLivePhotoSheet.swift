@@ -29,6 +29,8 @@ struct BurstLivePhotoSheet: View {
         var frames: [CullContentID]
         var key: CullContentID
         var line: String
+        /// Photos was read back and holds the Live Photo.
+        var verified = true
     }
 
     private var frames: [CullContentID] { model.burst(burstID)?.frameIDs ?? [] }
@@ -60,7 +62,7 @@ struct BurstLivePhotoSheet: View {
             // On the sheet's root (house rule), with the exact count.
             .confirmationDialog(saved.map { LivePhotoPlan.rejectTitle(frameCount: $0.frames.count) + "?" } ?? "",
                                 isPresented: $confirmReject, titleVisibility: .visible) {
-                if let saved {
+                if let saved, LivePhotoPlan.offersReject(frameCount: saved.frames.count, verified: saved.verified) {
                     Button(LivePhotoPlan.rejectTitle(frameCount: saved.frames.count), role: .destructive) {
                         model.setDecisions(LivePhotoPlan.rejections(frames: saved.frames, key: saved.key, choice: .rejectOthers))
                         model.appendLog("Make Live Photo: rejected \(saved.frames.count - 1) other frames")
@@ -222,11 +224,11 @@ struct BurstLivePhotoSheet: View {
                 confirmReject = true
             }
             .frame(maxWidth: .infinity, minHeight: 44)
-            .disabled(saved.frames.count < 2)
+            .disabled(!LivePhotoPlan.offersReject(frameCount: saved.frames.count, verified: saved.verified))
         } header: {
             Text("The originals").sectionLabel()
         } footer: {
-            Text(LivePhotoPlan.originalsMessage(frameCount: saved.frames.count))
+            Text(LivePhotoPlan.originalsMessage(frameCount: saved.frames.count, verified: saved.verified))
         }
     }
 
@@ -362,7 +364,7 @@ struct BurstLivePhotoSheet: View {
                     : "Added to Photos (\(size)). The app can\u{2019}t check it is a Live Photo without access to read Photos."
                 model.appendLog("Make Live Photo: \(items.count) frames at \(fps) fps, key frame \(keyIndex + 1), \(size), \(files.videoCodec == .hevc ? "HEVC" : "H.264")\(result.verified ? ", checked" : ", not checked")")
                 CullHaptics.play(.success)
-                saved = Saved(frames: frames, key: frames[keyIndex], line: line)
+                saved = Saved(frames: frames, key: frames[keyIndex], line: line, verified: result.verified)
             } catch is CancellationError {
                 failure = failed("Stopped. Nothing was added to Photos.")
             } catch {

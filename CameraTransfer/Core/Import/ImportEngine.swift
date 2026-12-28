@@ -1879,7 +1879,8 @@ final class ImportEngine {
         }
         recordAll(done.map {
             ImportSessionState.Event(unitID: $0.unit.id, status: .done(assetIdentifier: $0.receipt.assetIdentifier),
-                                     confirmed: $0.receipt.isConfirmed(for: destination.kind))
+                                     confirmed: $0.receipt.isConfirmed(for: destination.kind),
+                                     deliveredFiles: ImportEngine.deliveredFiles($0.unit, $0.receipt, destination: destination))
         }, fullSync: false, context: context)
         if context.options.destination != .share {
             box.sync { box in box.doneThisRun.add(done.flatMap { $0.unit.items.map(\.identity) }) }
@@ -2341,6 +2342,51 @@ final class ImportEngine {
     }
 
     static let goneFromPhotosReason = "Not in Photos any more, so the copy on the card is kept."
+    static let folderCopyMissingReason = "Its copy in this app's folder is missing or changed, so the file on the card is kept."
+
+    /// App's folder: each file's copy as a path below the folder's root (nil for other destinations).
+    static func deliveredFiles(_ unit: ImportUnit, _ receipt: ImportReceipt, destination: ImportDestination) -> [String: String]? {
+        guard let folder = destination as? FolderImportDestination, folder.kind == .appFolder,
+              receipt.files.count == unit.items.count else { return nil }
+        let rootPath = folder.root.standardizedFileURL.path + "/"
+        var result: [String: String] = [:]
+        for (item, url) in zip(unit.items, receipt.files) {
+            let path = url.standardizedFileURL.path
+            guard path.hasPrefix(rootPath) else { return nil }
+            result[item.id] = String(path.dropFirst(rootPath.count))
+        }
+        return result
+    }
+
+    /// Of `candidates`, the files whose imported copy is gone or changed now (file id -> reason): such a
+    /// file is the only copy left and is never deleted from the card. Photos: the item was deleted since
+    /// (only when Photos can be read). App's folder: the copy is missing, or its size or bytes differ
+    /// from what was copied; a record without the copy's path (older versions) keeps the file too.
+    static func copiesMissing(_ candidates: [ImportItem], state: ImportSessionState,
+                              destination: ImportDestination) -> [String: String] {
+        var result: [String: String] = [:]
+        for id in goneFromPhotos(candidates, state: state, destination: destination) { result[id] = goneFromPhotosReason }
+        guard state.header.options.destination == .appFolder else { return result }
+        let folder = destination as? FolderImportDestination
+        for item in candidates {
+            guard let folder, folder.kind == .appFolder, let relative = state.deliveredFiles[item.id],
+                  !relative.split(separator: "/").contains("..") else {
+                result[item.id] = folderCopyMissingReason
+                continue
+            }
+            let url = folder.root.appendingPathComponent(relative)
+            let record = state.doneFileRecords[item.id]
+            let size = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? NSNumber
+            guard let size, size.int64Value == (record?.size ?? item.size) else {
+                result[item.id] = folderCopyMissingReason
+                continue
+            }
+            if let expected = record?.sha256 ?? record?.copySHA256, (try? ImportChecksum.sha256(of: url)) != expected {
+                result[item.id] = folderCopyMissingReason
+            }
+        }
+        return result
+    }
 
     /// Of `candidates`, the files whose item in Photos is gone now (deleted since the import, in Photos
     /// or by Cull): the card holds the only copy left, so they are never deleted. Empty when the app
@@ -2377,15 +2423,15 @@ final class ImportEngine {
             log.append("Delete from card refused: the card is not the one imported from")
             return report
         }
-        let gone = ImportEngine.goneFromPhotos(candidates, state: state, destination: destination)
+        let gone = ImportEngine.copiesMissing(candidates, state: state, destination: destination)
         var confirmed: [ImportItem] = []
         let scratchFolder = stagingRoot.appendingPathComponent(".delete-check-\(UUID().uuidString)", isDirectory: true)
         try? FileManager.default.createDirectory(at: scratchFolder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: scratchFolder) }
         for (index, item) in candidates.enumerated() {
             progress(index, candidates.count)
-            if gone.contains(item.id) {
-                report.failed.append((item.filename, ImportEngine.goneFromPhotosReason))
+            if let reason = gone[item.id] {
+                report.failed.append((item.filename, reason))
                 continue
             }
             guard let record = state.doneFileRecords[item.id],

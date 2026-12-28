@@ -59,15 +59,33 @@ enum ImportPhotosMetadata {
         return result
     }
 
-    /// Sets (or, with nil, removes) locations.
-    static func setLocations(_ locations: [String: CLLocation?]) async throws {
+    /// Sets (or, with nil, removes) locations. A location is only ever added to a photo that has none
+    /// right now (one added since the match, elsewhere, is never replaced). Returns the photos changed.
+    @discardableResult
+    static func setLocations(_ locations: [String: CLLocation?]) async throws -> Set<String> {
         let assets = self.assets(Array(locations.keys))
+        let located = Set(assets.filter { $0.location != nil }.map(\.localIdentifier))
+        let writes = locationsToWrite(locations, located: located)
         try await PHPhotoLibrary.shared().performChanges {
             for asset in assets {
-                guard let location = locations[asset.localIdentifier] else { continue }
+                guard let location = writes[asset.localIdentifier] else { continue }
                 PHAssetChangeRequest(for: asset).location = location
             }
         }
+        return Set(writes.keys)
+    }
+
+    /// The writes to make: removals as asked; an added location only where the photo has none (`located`:
+    /// photos that have one now).
+    static func locationsToWrite(_ wanted: [String: CLLocation?], located: Set<String>) -> [String: CLLocation?] {
+        wanted.filter { entry in entry.value == nil || !located.contains(entry.key) }
+    }
+
+    /// Undo right after a change: only photos that still hold what the change wrote (the History rule,
+    /// `MetadataUndoPlanner`); a photo changed since keeps its newer value.
+    static func undoPlan(_ change: MetadataChangeRecord) -> MetadataUndoPlanner.Plan {
+        let ids = change.kind == .captureTime ? change.dateChanges.map(\.assetID) : change.locationChanges.map(\.assetID)
+        return MetadataUndoPlanner.plan(for: change, current: states(ids))
     }
 }
 
@@ -267,9 +285,12 @@ struct AdjustCaptureTimeView: View {
                     MetadataChangeStore.shared.record(record)
                     return record
                 }
+                let undoRecord = MetadataChangeRecord(sessionID: sessionID ?? "", kind: .captureTime, dateChanges: target.compactMap { entry in
+                    previous[entry.key].map { MetadataChangeRecord.DateChange(assetID: entry.key, previous: $0, applied: entry.value) }
+                })
                 UndoCenter.shared.post(CaptureTimeShift.undoTitle(photos: count, hours: h, minutes: m)) {
                     Task {
-                        _ = try? await ImportPhotosMetadata.setDates(previous)
+                        _ = try? await ImportPhotosMetadata.setDates(ImportPhotosMetadata.undoPlan(undoRecord).restoreDates)
                         if let recorded { MetadataChangeStore.shared.markUndone(id: recorded.id, summary: "Undone with Undo right after the change.") }
                         ImportLog.shared.append("Undid the capture time shift of \(previous.count) photos")
                     }
@@ -490,34 +511,33 @@ struct MatchLocationsView: View {
                 locations[match.photoID] = CLLocation(latitude: match.point.latitude, longitude: match.point.longitude)
             }
         }
-        let count = locations.count
         applying = true
         errorText = nil
         Task {
             do {
-                try await ImportPhotosMetadata.setLocations(locations)
-                ImportLog.shared.append("Added a location to \(count) photos (Photos metadata)")
-                let ids = Array(locations.keys)
+                let written = try await ImportPhotosMetadata.setLocations(locations)
+                ImportLog.shared.append("Added a location to \(written.count) photos (Photos metadata)")
+                let changes = locations.compactMap { entry -> MetadataChangeRecord.LocationChange? in
+                    guard written.contains(entry.key), let location = entry.value else { return nil }
+                    return MetadataChangeRecord.LocationChange(assetID: entry.key, latitude: location.coordinate.latitude,
+                                                               longitude: location.coordinate.longitude)
+                }
+                let undoRecord = MetadataChangeRecord(sessionID: sessionID ?? "", kind: .location, locationChanges: changes)
                 let recorded = sessionID.flatMap { id -> MetadataChangeRecord? in
                     guard !SampleMode.isActive else { return nil }
-                    let changes = locations.compactMap { entry -> MetadataChangeRecord.LocationChange? in
-                        guard let location = entry.value else { return nil }
-                        return MetadataChangeRecord.LocationChange(assetID: entry.key, latitude: location.coordinate.latitude,
-                                                                   longitude: location.coordinate.longitude)
-                    }
                     guard !changes.isEmpty else { return nil }
                     let record = MetadataChangeRecord(sessionID: id, kind: .location, locationChanges: changes)
                     MetadataChangeStore.shared.record(record)
                     return record
                 }
-                UndoCenter.shared.post(LocationMatcher.undoTitle(photos: count)) {
+                UndoCenter.shared.post(LocationMatcher.undoTitle(photos: written.count)) {
                     Task {
-                        // They had no location before (only those are matched).
+                        // They had no location before (only those are written); one changed since keeps it.
                         var cleared: [String: CLLocation?] = [:]
-                        for id in ids { cleared[id] = .some(nil) }
+                        for id in ImportPhotosMetadata.undoPlan(undoRecord).clearLocations { cleared[id] = .some(nil) }
                         try? await ImportPhotosMetadata.setLocations(cleared)
                         if let recorded { MetadataChangeStore.shared.markUndone(id: recorded.id, summary: "Undone with Undo right after the change.") }
-                        ImportLog.shared.append("Undid adding a location to \(ids.count) photos")
+                        ImportLog.shared.append("Undid adding a location to \(cleared.count) photos")
                     }
                 }
                 applying = false
