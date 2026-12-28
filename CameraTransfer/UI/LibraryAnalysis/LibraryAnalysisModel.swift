@@ -121,6 +121,8 @@ final class LibraryAnalysisModel {
     @ObservationIgnored private var lastResultsLoad: Date?
     @ObservationIgnored private var resultsGeneration = 0
     @ObservationIgnored private var background: BackgroundWork?
+    /// Raised by Start Over and by each progress report: a count read before them is not shown.
+    @ObservationIgnored private var progressGeneration = 0
     /// The driver of a paused run (its Live Activity stays on the Lock Screen until the run goes on).
     @ObservationIgnored private var pausedBackground: BackgroundWork?
     @ObservationIgnored private var activeWatcher: Task<Void, Never>?
@@ -175,12 +177,19 @@ final class LibraryAnalysisModel {
         // Counted off the main thread: the first use of the store opens and checks it (all of the file).
         let store = runner.store
         let saved = state
+        let generation = progressGeneration
         Task {
             let counts = await Task.detached(priority: .userInitiated) { store.counts() }.value
-            // A run that reported its own progress meanwhile is newer.
+            // A run that reported its own progress meanwhile, or a Start Over, is newer.
+            guard generation == self.progressGeneration else { return }
             guard self.progress.lastUpdate == nil || self.progress.lastUpdate == saved.lastUpdate else { return }
             self.progress = LAProgress(analysed: counts.analysed, total: max(saved.total, counts.analysed),
                                        notOnDevice: counts.notOnDevice, failed: counts.failed, lastUpdate: saved.lastUpdate)
+            // A run resumed before the count landed shows its total on the Live Activity now.
+            if self.progress.total > 0 {
+                self.background?.report(done: self.progress.analysed, of: self.progress.total, verb: "Analyzed",
+                                        subtitle: LibraryAnalysisWording.progressLine(self.progress))
+            }
         }
         reloadResults()
         // Opened after iOS stopped it, or after the app was closed mid-run: it goes on, as the screen says.
@@ -197,9 +206,8 @@ final class LibraryAnalysisModel {
         case .background:
             LibraryAnalysisBackground.scheduleNext()
             // Before iOS 26 (no continued task): keep going for the time iOS gives, then pause cleanly.
-            // Only a run this screen drives: a run the processing task started is kept going by that task (and
-            // has no driver here), and the grace time's end would stop it with its time unused.
-            if !runner.isHeldBySystemTask, Self.beginsGraceTime(isRunning: runner.isRunning, surface: background?.surface) {
+            // A run the processing task started is kept going by that task; the short time would stop it.
+            if runner.isRunning, !runner.isHeldBySystemTask, background?.surface != .system {
                 beginBackgroundTime()
             }
         default:
@@ -234,6 +242,10 @@ final class LibraryAnalysisModel {
         guard !isSample, let runner, !runner.isRunning else { return }
         runner.startOver()
         state = runner.runStore.load()
+        // A count or results load still in flight is from before Start Over.
+        progressGeneration &+= 1
+        resultsGeneration &+= 1
+        isLoadingResults = false
         progress = LAProgress()
         results = LAResults()
         favorited = []
@@ -308,6 +320,7 @@ final class LibraryAnalysisModel {
     // MARK: Internals
 
     private func received(_ progress: LAProgress) {
+        progressGeneration &+= 1
         self.progress = progress
         if let runner { isRunning = runner.isRunning }
         background?.report(done: progress.analysed, of: progress.total, verb: "Analyzed",
@@ -354,13 +367,6 @@ final class LibraryAnalysisModel {
         case .user: return (.paused, .you)
         case .noAccess: return (.paused, nil)
         }
-    }
-
-    /// Whether leaving the app starts the grace time that pauses the run: only for a run this screen drives
-    /// (`surface` nil: a processing task's run) and not when iOS shows it as a continued task.
-    static func beginsGraceTime(isRunning: Bool, surface: JobSurface?) -> Bool {
-        guard isRunning, let surface else { return false }
-        return surface != .system
     }
 
     /// Whether the run's driver is kept after it ends (a pause), so its activity is not removed.

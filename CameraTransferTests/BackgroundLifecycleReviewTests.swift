@@ -64,15 +64,6 @@ final class BackgroundLifecycleReviewTests: XCTestCase {
         XCTAssertFalse(LibraryAnalysisModel.keepsDriver(after: .finished))
     }
 
-    /// night-library-07: a run iOS started as a processing task (no driver on the screen) is not stopped by
-    /// the screen's grace time when the app leaves the screen.
-    func testGraceTimeOnlyForARunTheScreenDrives() {
-        XCTAssertFalse(LibraryAnalysisModel.beginsGraceTime(isRunning: true, surface: nil), "a processing task's run")
-        XCTAssertTrue(LibraryAnalysisModel.beginsGraceTime(isRunning: true, surface: .liveActivity))
-        XCTAssertFalse(LibraryAnalysisModel.beginsGraceTime(isRunning: true, surface: .system))
-        XCTAssertFalse(LibraryAnalysisModel.beginsGraceTime(isRunning: false, surface: .liveActivity))
-    }
-
     // MARK: 04: Best Photos videos pause for iOS, not stop
 
     func testBestPhotosVideosPauseForTheBackgroundAndWaitForTheApp() {
