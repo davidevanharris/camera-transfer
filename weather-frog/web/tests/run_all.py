@@ -41,6 +41,7 @@ import test_speak  # noqa: F401  (Language Animals speaking practice: beats from
 import test_idea_tap_a_word_glossary  # noqa: F401  (tap-a-word glossary: dotted weather words open a two-sentence meaning with today's number)
 import test_voice  # noqa: F401  (animal voices: a tapped animal calls and its mouth follows the sound; one call at a time; credits; the sound files)
 import test_animation_quality  # noqa: F401  (animation quality: no broken frames when a flying animal is settled; landings give and spring back)
+import test_security_policy  # noqa: F401  (the page's Content-Security-Policy is present and blocks nothing the app uses)
 
 # Language Animals "plus": every tests/test_langplus_*.py is picked up by itself (one file per game). A file that
 # cannot be imported becomes one failing test with the reason, so the other tests still run.
