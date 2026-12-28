@@ -197,7 +197,9 @@ final class ReviewHistoryStore: @unchecked Sendable {
         if let cache { return cache }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .secondsSince1970
-        var loaded: [ReviewedFileRecord] = JSONLines.read(fileURL).compactMap { try? decoder.decode(ReviewedFileRecord.self, from: $0) }
+        // Not readable yet (a phone locked since it started): not kept as "nothing reviewed" for the rest of the run.
+        guard let lines = ChangeLog.read(fileURL) else { return [] }
+        var loaded: [ReviewedFileRecord] = lines.compactMap { try? decoder.decode(ReviewedFileRecord.self, from: $0) }
         if !FileManager.default.fileExists(atPath: migrationMarker.path) {
             let migrated = migrateLocked()
             loaded.insert(contentsOf: migrated, at: 0)
