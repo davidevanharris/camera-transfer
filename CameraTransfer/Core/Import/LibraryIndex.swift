@@ -166,6 +166,25 @@ final class LibraryIndexStore: @unchecked Sendable {
         }
     }
 
+    /// The index after an incremental update, saved. Only the change token is written when nothing changed: the
+    /// index is brought up to date every time the import screen starts, and writing every record of the library
+    /// again then was megabytes per launch for nothing.
+    func saveIncremental(existing: [LibraryAssetRecord], deleted: Set<String>, updated: [LibraryAssetRecord],
+                         token: PHPersistentChangeToken?) -> [LibraryAssetRecord] {
+        let result = LibraryIndexMerge.merge(existing: existing, deleted: deleted, updated: updated)
+        guard result == existing, hasIndex else {
+            save(result, token: token)
+            return result
+        }
+        lock.lock()
+        defer { lock.unlock() }
+        cache = result
+        if let token, let data = try? NSKeyedArchiver.archivedData(withRootObject: token, requiringSecureCoding: true) {
+            try? data.write(to: tokenURL, options: .atomic)
+        }
+        return result
+    }
+
     private func loadToken() -> PHPersistentChangeToken? {
         guard let data = try? Data(contentsOf: tokenURL) else { return nil }
         return try? NSKeyedUnarchiver.unarchivedObject(ofClass: PHPersistentChangeToken.self, from: data)
@@ -232,9 +251,7 @@ final class LibraryIndexStore: @unchecked Sendable {
                         }
                         progress(range.upperBound, ids.count)
                     }
-                    let result = LibraryIndexMerge.merge(existing: existing, deleted: deleted, updated: fresh)
-                    self.save(result, token: newToken)
-                    return result
+                    return self.saveIncremental(existing: existing, deleted: deleted, updated: fresh, token: newToken)
                 } catch is CancellationError {
                     throw CancellationError()
                 } catch {
