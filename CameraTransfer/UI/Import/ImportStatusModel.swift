@@ -201,6 +201,9 @@ struct ImportStatusInput: Equatable {
 
     enum PauseCause: Equatable {
         case you, iOS, appClosed, disconnected, storage(needed: Int64?, free: Int64?), photosAccess, folderAccess
+        /// The run stopped before the end for another reason (the app was not closed): the import could
+        /// not save its progress, or it was cancelled without a request.
+        case stopped
         /// The run ended with photos the card's listing did not show (they stay to do).
         case notListed
         /// Nothing went wrong, but photos already copied to this device are still to be added to
@@ -278,6 +281,8 @@ struct ImportStatusInput: Equatable {
     var incompleteListing: Int? = nil
     /// While running: what leaving the app does (`LeaveAppPolicy`); nil shows nothing.
     var leaveAppLine: String? = nil
+    /// Of `newlyAdded`, photos whose "already imported" record could not be written yet (never Done).
+    var notRecorded = 0
 }
 
 enum ImportStatusWording {
@@ -378,7 +383,8 @@ enum ImportStatusWording {
                                                      "To bring them in, tap \(ImportSlotAction.importRemaining(left).label)."],
                                          button: .importRemaining(left))
             }
-            let calm = input.pauseCause == nil || input.pauseCause == .appClosed || input.pauseCause == .waiting
+            let calm = input.pauseCause == nil || input.pauseCause == .appClosed || input.pauseCause == .stopped
+                || input.pauseCause == .waiting
             if input.failed > 0, input.newlyAdded > 0 || input.added > 0, calm,
                input.stage == .ended || input.pauseCause == nil || input.failedKept > 0 {
                 let addedTotal = input.added
@@ -436,6 +442,17 @@ enum ImportStatusWording {
                                                      "Open the card again with Browse Files, then tap Resume."],
                                          button: .resume)
             case .notListed:
+                if let incomplete = input.incompleteListing {
+                    // The card's list was cut short: the photos may be in the part not read. Never "not found".
+                    let percent = max(0, min(99, incomplete))
+                    return ImportStatusBlock(status: .needsYou, word: "Needs You", step: nil,
+                                             title: "Only \(percent)% of \(card) read", count: nil,
+                                             fraction: fraction, line: nil, cardDoneLine: nil,
+                                             sentences: ["The list of files on \(card) is incomplete: \(ImportCountWording.photos(onCard)) of this import \(onCard == 1 ? "was" : "were") not in the part read.",
+                                                         safe,
+                                                         "Tap Try Again to read the card again."],
+                                             button: .readAgain)
+                }
                 var notFound: [String] = ["\(card) did not show \(onCard.formatted()) of the photos of this import."]
                 if input.cardShowsNone {
                     // A card that shows none of what is left may have been formatted or swapped: say only
@@ -453,13 +470,14 @@ enum ImportStatusWording {
                                               button: .readAgain)
                 block.cardShowsNone = input.cardShowsNone
                 return block
-            case .you, .iOS, .appClosed, .waiting:
+            case .you, .iOS, .appClosed, .stopped, .waiting:
                 let first: String
                 switch input.pauseCause ?? .appClosed {
                 case .you: first = "You paused this import."
                 // iOS ends an app's background time for many reasons (locking is only one): say what is known.
                 case .iOS: first = input.pausedWhileLocked ? ImportPauseWording.locked : ImportPauseWording.background
                 case .waiting: first = "Some photos are copied to this \(DeviceWords.word) and still to be added to Photos."
+                case .stopped: first = "The import stopped before the end."
                 default: first = "The app was closed during this import."
                 }
                 let next = input.cardConnected || left == 0 || onCard == 0
@@ -528,6 +546,18 @@ enum ImportStatusWording {
             // videos only). A RAW check that is still to run comes first.
             let secondary: ImportSlotAction? = input.rawCheckPending > 0 ? .checkRAWs(pairs: input.rawCheckPending)
                 : (photos > 0 ? .review(photos: photos) : nil)
+            if input.notRecorded > 0 {
+                // In Photos, but the record that keeps them from being imported again is not written yet.
+                let notRecorded = min(input.notRecorded, added)
+                return ImportStatusBlock(status: .needsYou, word: "Needs You", step: nil,
+                                         title: "\(ImportCountWording.photosAndVideos(photos: photos, videos: videos)) added, not all recorded",
+                                         count: nil, fraction: 1, line: input.tookSeconds.map(ImportTimeLeft.took(seconds:)),
+                                         cardDoneLine: CardRemovalWording.copiedLine,
+                                         sentences: ["\(ImportCountWording.photos(notRecorded).capitalizedFirst) \(notRecorded == 1 ? "is" : "are") in Photos, but this app could not save its record that \(notRecorded == 1 ? "it was" : "they were") imported.",
+                                                     "Nothing will be added twice: the app saves the record as soon as it can.",
+                                                     "If this \(DeviceWords.word) is low on storage, free up some space."],
+                                         button: .done, secondaryButton: photos > 0 ? .review(photos: photos) : nil)
+            }
             return ImportStatusBlock(status: .done, word: "Done", step: nil,
                                      title: "\(ImportCountWording.photosAndVideos(photos: photos, videos: videos)) added", count: nil, fraction: 1,
                                      line: input.tookSeconds.map(ImportTimeLeft.took(seconds:)),
@@ -538,6 +568,18 @@ enum ImportStatusWording {
         }
         let exclusions = input.exclusions ?? ImportExclusions(alreadyInPhotos: input.alreadyInPhotos)
         let why = whyNothing(exclusions)
+        if let incomplete = input.incompleteListing {
+            // The card's list was cut short: the part never read may hold new photos. Never "Nothing new".
+            let percent = max(0, min(99, incomplete))
+            return ImportStatusBlock(status: .needsYou, word: "Needs You", step: nil,
+                                     title: "Only \(percent)% of \(card) read", count: nil,
+                                     fraction: nil, line: nil, cardDoneLine: nil,
+                                     sentences: ["Nothing was added to Photos.",
+                                                 "The list of files on \(card) is incomplete, so photos in the part not read were not checked.",
+                                                 "Tap Try Again to read the card again."],
+                                     button: .readAgain,
+                                     lists: why.rows.isEmpty ? [] : [why])
+        }
         if exclusions.unresolved > 0 {
             // Anything the app could not resolve turns the result into Needs You (spec 2.9, `19`).
             var reasons: [String] = []
@@ -545,7 +587,7 @@ enum ImportStatusWording {
                 reasons.append("This app can\u{2019}t read your whole Photos library, so it couldn\u{2019}t tell whether \(ImportCountWording.photos(exclusions.couldntCheck)) \(exclusions.couldntCheck == 1 ? "is" : "are") already there.")
             }
             if exclusions.unreadable > 0 {
-                reasons.append("\(ImportCountWording.files(exclusions.unreadable).capitalizedFirst) on the card can\u{2019}t be read.")
+                reasons.append("\(exclusions.unreadable == 1 ? "1 folder or file" : "\(exclusions.unreadable.formatted()) folders or files") on the card can\u{2019}t be read, so the card may hold more than was checked.")
             }
             let next = exclusions.couldntCheck > 0
                 ? "Allow full access to Photos in Settings, then check the card again."
@@ -579,7 +621,10 @@ enum ImportStatusWording {
         if e.jpegNotIncluded > 0 {
             rows.append(.init(label: "JPEG Not Included", value: ImportCountWording.files(e.jpegNotIncluded), footnote: "RAW + JPEG is set to RAW Only"))
         }
-        if e.unreadable > 0 { rows.append(.init(label: "Can\u{2019}t Be Read", value: ImportCountWording.files(e.unreadable), flagged: true)) }
+        if e.unreadable > 0 {
+            rows.append(.init(label: "Can\u{2019}t Be Read", value: e.unreadable == 1 ? "1 folder or file" : "\(e.unreadable.formatted()) folders or files",
+                              flagged: true))
+        }
         if e.couldntCheck > 0 {
             rows.append(.init(label: "Couldn\u{2019}t Check", value: ImportCountWording.photos(e.couldntCheck), footnote: "Can\u{2019}t read all of Photos", flagged: true))
         }
@@ -593,7 +638,8 @@ enum ImportStatusWording {
         case nil: return nil
         case .userStopped?: return .you
         case .systemPaused?: return .iOS
-        case .appEnded?, .interrupted?: return .appClosed
+        case .appEnded?: return .appClosed
+        case .interrupted?: return .stopped
         case .sourceDisconnected?: return .disconnected
         case .storageFull?: return .storage(needed: needed, free: free)
         case .photosAccess?: return .photosAccess

@@ -324,7 +324,7 @@ struct ImportScrollHeader: View {
                 ProgressView().controlSize(.small)
             }
             VStack(alignment: .leading, spacing: 1) {
-                Text(model.scanCounts.headline(isScanning: model.isScanning))
+                Text(model.scanCounts.headline(isScanning: model.isScanning, listIncomplete: model.currentListIncomplete))
                     .font(.headline.monospaced())
                     .fixedSize(horizontal: false, vertical: true)
                     .contentTransition(.numericText())
@@ -666,11 +666,18 @@ struct ImportStateBody: View {
             .background(cardSurface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             .padding(.horizontal, Spacing.screen)
             if model.uncertainFailedCount > 0 {
-                Text("\(model.uncertainFailedCount) may already be in Photos (the app ended while adding them). Try Again leaves them alone; check Photos first.")
+                Text("\(model.uncertainFailedCount) may already be in Photos (the import stopped or Photos reported an error while adding them). Try Again leaves them alone; check Photos first.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, Spacing.screen + Spacing.xs)
+                if !model.isImporting {
+                    // The reason on each of them names this button: it must exist (asked first, with the count).
+                    Button("\(ImportDuplicateGuard.addAnywayTitle)\u{2026}") { model.asksToAddUncertain = true }
+                        .font(.body)
+                        .frame(minHeight: HitTarget.minimum)
+                        .padding(.horizontal, Spacing.screen + Spacing.xs)
+                }
             }
         }
     }
@@ -826,6 +833,12 @@ struct ImportStatusConfirmations: ViewModifier {
                 Button("Cancel", role: .cancel) {}
             } message: {
                 Text(ImportEndWording.message(added: counts.added, left: counts.left, cardName: cardName))
+            }
+            .alert(ImportDuplicateGuard.addAnywayQuestion(model.uncertainFailedCount), isPresented: $model.asksToAddUncertain) {
+                Button("\(ImportDuplicateGuard.addAnywayTitle)") { model.retryFailed(addUncertain: true) }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text(ImportDuplicateGuard.addAnywayMessage)
             }
             .alert("Delete \(model.deletableItems.count) files from the card?", isPresented: $model.asksToDeleteFromCard) {
                 Button("Delete \(model.deletableItems.count) Files", role: .destructive) { model.deleteFromSource() }

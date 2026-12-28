@@ -380,5 +380,14 @@ enum DeviceDeleteOutcome: Equatable {
 // MARK: - Duplicates (finding 12)
 
 enum ImportDuplicateGuard {
-    static let notRetriedReason = "Not added again: it may already be in Photos (the app ended while adding it, and this app can\u{2019}t read Photos to check). Look in Photos; if it is missing, use Add Anyway."
+    /// The button the reason below names (on the Not Added list).
+    static let addAnywayTitle = "Add Anyway"
+
+    static func addAnywayQuestion(_ count: Int) -> String {
+        "Add \(count == 1 ? "1 photo" : "\(count.formatted()) photos") anyway?"
+    }
+
+    static let addAnywayMessage = "This app can\u{2019}t check whether they are already in Photos. If they are, Photos will have them twice."
+
+    static let notRetriedReason = "Not added again: it may already be in Photos (the import stopped or Photos reported an error while adding it, and this app can\u{2019}t read Photos to check). Look in Photos; if it is missing, use Add Anyway."
 }

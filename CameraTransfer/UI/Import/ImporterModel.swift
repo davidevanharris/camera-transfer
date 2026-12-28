@@ -210,6 +210,8 @@ final class ImporterModel {
     /// Local notifications when an import ends while the app is not in front (F1).
     @ObservationIgnored var notifier: ImportNotifying = ImportNotifier.shared
     var asksToDeleteFromCard = false
+    /// "Add Anyway": items that may already be in Photos are added on purpose (asked first).
+    var asksToAddUncertain = false
     /// Resume was tapped while the card was still being read: it starts once it is.
     @ObservationIgnored private var resumeAfterListing: String?
     /// Imports of other cards waiting for the running one (each starts by itself in turn).
@@ -624,6 +626,10 @@ final class ImporterModel {
             guard let stopReason = history.first(where: { $0.id == id })?.stopReason, stopReason.resumesWhenSourceReturns else { continue }
             // Photos already copied here do not wait for the card.
             guard !state.remainingNeedingCardIDs.isEmpty else { continue }
+            // The card is here, was read to the end, and shows none of what is left (formatted, or another
+            // card under the same id): reading it again by itself every few seconds changes nothing and
+            // keeps the screen jumping. Try Again stays offered.
+            if sourceID == currentSourceID, cardShowsNoneOf(state) { continue }
             let entry = sources.first { $0.id == sourceID }
             var reachable = entry?.source.isReachable ?? false
             var reopenURL: URL?
@@ -733,7 +739,11 @@ final class ImporterModel {
         if let id = startSheetSourceID, !entries.contains(where: { $0.id == id }) { startSheetSourceID = nil }
         if let id = autoImportState.pendingSourceID, !entries.contains(where: { $0.id == id }) { autoImportState.pendingSourceID = nil }
         if let previous, !entries.contains(where: { $0.id == previous }), !isImporting {
-            // The card or camera went away.
+            // The card or camera went away. Its reading stops too: a listing that ended later filled the
+            // grid with the files of a card that is gone (and polled the gone camera for minutes).
+            listTask?.cancel()
+            listTask = nil
+            scanToken = UUID()
             items = []
             cardLibraryTask?.cancel()
             cardLibraryTask = nil
@@ -773,11 +783,12 @@ final class ImporterModel {
         }
     }
 
-    func useExtraSource(_ source: ImportSource) {
+    /// nil: the source goes away (as a card that is pulled out).
+    func useExtraSource(_ source: ImportSource?) {
         extraSource = source
         rebuildSourceList()
         // Rebuilding the list may already have opened it (the first source): never read it twice.
-        if currentSourceID != source.id { select(source.id) }
+        if let source, currentSourceID != source.id { select(source.id) }
     }
 
     private func rebuildSourceList() {
@@ -1576,8 +1587,9 @@ final class ImporterModel {
                 self.phase = .finished
             }
             // The record goes only when nothing is left to do and no copy is kept in staging (a
-            // unit Photos rejected keeps its only copy there; finding 2).
-            if finalState.canBeForgotten {
+            // unit Photos rejected keeps its only copy there; finding 2), and once the "already
+            // imported" record is written: the journal is what restores it after a relaunch.
+            if finalState.canBeForgotten && (try? engine.ledger.saveUnsaved()) != nil {
                 ImportJournal.shared.clear(sessionID: finalState.header.sessionID)
             }
             self.reloadUnfinishedSessions(forgetFinished: false)
@@ -1720,34 +1732,39 @@ final class ImporterModel {
         timeEstimate.add(cardBytesDone: snapshot.cardBytesDone, photosBytesDone: snapshot.bytesDone,
                          bytesTotal: snapshot.bytesTotal,
                          // Card reading ended (also when the card was pulled): only Photos is left to time.
-                         cardFinished: snapshot.cardFinished || snapshot.cardStageEnded || cardFinished, at: now)
+                         cardFinished: snapshot.cardFinished || snapshot.cardStageEnded || cardFinished, at: now,
+                         cardBytesSkipped: snapshot.cardBytesSkipped, photosBytesSkipped: snapshot.bytesSkipped,
+                         photosHasWork: counts.stagedToAdd > 0)
         if timeEstimate.text != timeLeftText { timeLeftText = timeEstimate.text }
         if snapshot.cardStageEnded && snapshot.cardNotCopied > 0 && !addingStagedOnly {
             cardKeepWarning = ImportCardStage.message(notCopied: snapshot.cardNotCopied, keepForDelete: false)
         }
-        let input = ImportETAEstimator.Input(cardBytesDone: snapshot.cardBytesDone,
-                                             cardBytesTotal: snapshot.bytesTotal,
+        // Bytes skipped without reading (already imported or already copied) are no speed: a resume that
+        // skips half the card at once showed thousands of MB/s.
+        let input = ImportETAEstimator.Input(cardBytesDone: max(0, snapshot.cardBytesDone - snapshot.cardBytesSkipped),
+                                             cardBytesTotal: max(0, snapshot.bytesTotal - snapshot.cardBytesSkipped),
                                              cardFinished: snapshot.cardFinished || snapshot.cardStageEnded || cardFinished,
                                              photosItemsDone: snapshot.unitsDone,
                                              photosItemsTotal: snapshot.unitsTotal,
-                                             photosBytesDone: snapshot.bytesDone,
-                                             photosBytesTotal: snapshot.bytesTotal,
+                                             photosBytesDone: max(0, snapshot.bytesDone - snapshot.bytesSkipped),
+                                             photosBytesTotal: max(0, snapshot.bytesTotal - snapshot.bytesSkipped),
                                              pipelined: snapshot.mode == .pipelined)
         if let estimate = estimator.update(input, now: Date()) {
             eta = estimate
-            announce(estimate)
+            // The one time-left figure the screen shows (not a second estimate that can disagree).
+            announce(timeEstimate.seconds == nil ? nil : timeLeftText)
         }
         let count = "\(counts.added.formatted()) of \(counts.total.formatted()) in Photos"
-        let left = eta?.overallLine.map { " \u{00B7} \($0)" } ?? ""
+        let left = timeEstimate.seconds == nil ? "" : " \u{00B7} \(timeLeftText)"
         let title = cardFinished ? "Adding to Photos" : "Importing from \(sourceName)"
         // Copying counts as progress too (a long video being read is not a stall; audit finding 5).
         background.update(bytesDone: ImportBackgroundProgress.bytes(snapshot), title: title, subtitle: count + left,
                           done: counts.added, total: counts.total)
-        background.setTimeRemaining(eta?.photosSecondsLeft ?? eta?.cardSecondsLeft)
+        background.setTimeRemaining(timeEstimate.seconds)
     }
 
-    private func announce(_ estimate: ImportETA) {
-        guard UIAccessibility.isVoiceOverRunning, let line = estimate.overallLine else { return }
+    private func announce(_ line: String?) {
+        guard UIAccessibility.isVoiceOverRunning, let line else { return }
         if let last = lastAnnouncement, last.text == line || Date().timeIntervalSince(last.time) < 60 { return }
         lastAnnouncement = (line, Date())
         let text = NSAttributedString(string: line, attributes: [.accessibilitySpeechAnnouncementPriority: UIAccessibilityPriority.low])
@@ -1796,6 +1813,12 @@ final class ImporterModel {
             return count
         }
         return notImportedByCard[sourceID] ?? 0
+    }
+
+    /// The open card's list is not the whole card: cut short, or part of it could not be read.
+    var currentListIncomplete: Bool {
+        guard let source = currentSource, !isScanning else { return false }
+        return source.incompleteListingPercent != nil || source.unreadableCount > 0
     }
 
     /// The card `sourceID` is connected and its last listing was cut short (audit finding 8): how much
@@ -2061,7 +2084,11 @@ final class ImporterModel {
         var unfinished: [ImportSessionState] = []
         for state in ImportJournal.shared.loadAll() {
             if state.canBeForgotten {
-                if forgetFinished { ImportJournal.shared.clear(sessionID: state.header.sessionID) }
+                // A finished import whose "already imported" record could not be written: written
+                // from its journal first, and the journal is kept until it is.
+                if forgetFinished, ImporterModel.ledgerRestored(from: state) {
+                    ImportJournal.shared.clear(sessionID: state.header.sessionID)
+                }
             } else {
                 unfinished.append(state)
             }
@@ -2070,6 +2097,20 @@ final class ImporterModel {
         if forgetFinished { marks.prune(keeping: Set(unfinished.map(\.header.sessionID))) }
         if pendingResume == nil || !unfinished.contains(where: { $0.header.sessionID == pendingResume?.header.sessionID }) {
             pendingResume = unfinished.first { $0.header.sourceID == currentSourceID } ?? unfinished.first
+        }
+    }
+
+    /// Whether `ledger` holds every import `state`'s journal proves (written now if it did not).
+    nonisolated static func ledgerRestored(from state: ImportSessionState, ledger: ImportLedger = .shared) -> Bool {
+        do {
+            let written = try ledger.restore(from: state)
+            if written > 0 {
+                ImportLog.shared.append("Recorded \(written) files of an earlier import from \(state.header.sourceName) as imported (the record could not be written then)")
+            }
+            return true
+        } catch {
+            ImportLog.shared.append("Could not record the files of an earlier import as imported yet: \(ImportErrorDetail(error).line); its journal is kept")
+            return false
         }
     }
 
@@ -2555,6 +2596,8 @@ final class ImporterModel {
         case .rawOnly: exclusions.jpegNotIncluded = notImported.filter(\.isJPEG).count
         case .together, .separate: break
         }
+        // Folders or files the card would not let the listing read: what they hold is not in the list.
+        exclusions.unreadable = currentSource?.unreadableCount ?? 0
         // Without access to the whole library, photos the app did not import itself cannot be checked.
         if !PhotoAccess.hasFullLibrary() {
             let pending = notImported.filter { scanStatus(of: $0) == .checking }
@@ -2588,6 +2631,7 @@ final class ImporterModel {
             input.added = counts.added
             input.newlyAdded = summary.imported
             input.newlyAddedVideos = summary.importedVideos
+            input.notRecorded = summary.notRecorded
             input.rawCheckPending = max(summary.rawCheckPending, state.rawCheckPendingIDs.count)
             input.rawUnconfirmed = counts.rawUnconfirmed
             input.alreadyInPhotos = summary.skippedAlreadyImported
@@ -2613,6 +2657,12 @@ final class ImporterModel {
                 input.pauseCause = (input.needCard ?? 0) > 0 ? .notListed : .waiting
             }
             input.cardConnected = currentSource != nil && state.header.sourceID == currentSourceID
+            if input.pauseCause == .disconnected, input.cardConnected, summary.leftByDisconnect.isEmpty,
+               summary.leftOnCard > 0, (input.needCard ?? 0) > 0 {
+                // The run stopped because the card's list did not have some photos (`unlistedStayOnCard`),
+                // not because the card left: it is connected. Never "Reconnect" a connected card.
+                input.pauseCause = .notListed
+            }
             if let run = runExclusions, run.sessionID == state.header.sessionID {
                 input.exclusions = run.exclusions
             }

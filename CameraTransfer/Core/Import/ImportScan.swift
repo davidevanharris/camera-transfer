@@ -67,9 +67,11 @@ struct ImportScanCounts: Equatable, Sendable {
     }
 
     /// The answer first: "46 new photos" ("Finding photos…" while reading and nothing is known yet).
-    func headline(isScanning: Bool) -> String {
-        if found == 0 { return isScanning ? "Finding photos\u{2026}" : "No photos or videos" }
-        if new == 0 && checking == 0 { return "Nothing new" }
+    /// `listIncomplete`: the card's list was cut short or part of it could not be read, so "nothing" is
+    /// only known for the part read.
+    func headline(isScanning: Bool, listIncomplete: Bool = false) -> String {
+        if found == 0 { return isScanning ? "Finding photos\u{2026}" : (listIncomplete ? "List incomplete" : "No photos or videos") }
+        if new == 0 && checking == 0 { return listIncomplete ? "Nothing new in the part read" : "Nothing new" }
         if new == 0 { return "Checking \(checking) \(checking == 1 ? "item" : "items")\u{2026}" }
         return new == 1 ? "1 new item" : "\(new) new items"
     }
