@@ -1,5 +1,6 @@
 import XCTest
 import CoreGraphics
+import ImageIO
 @testable import CameraTransfer
 
 /// The kernel's count of bytes this process wrote to files (its logical-writes ledger: what iOS weighs against an
@@ -31,7 +32,8 @@ enum DiskWriteMeter {
 
 /// What the app writes to storage per imported photo, per analysed frame and per mark, against budgets, so a
 /// store that rewrites a whole growing file for every item (N items x file size) cannot come back. Each test
-/// prints a "DISKIO" line with what it measured.
+/// prints a "DISKIO" line with what it measured. The system counts whole memory pages dirtied (16 KB here and on
+/// an iPhone), so even a small append costs at least one page.
 final class DiskWriteBudgetTests: XCTestCase {
     private var directory: URL!
 
@@ -95,8 +97,40 @@ final class DiskWriteBudgetTests: XCTestCase {
         print("DISKIO import units=\(units) content=\(DiskWriteMeter.kb(content)) written=\(DiskWriteMeter.kb(written)) "
               + "overheadPerUnit=\(DiskWriteMeter.kb(overheadPerUnit))")
         XCTAssertGreaterThanOrEqual(written, content, "each photo is copied off the card once")
-        XCTAssertLessThan(written, content + content / 10 + units * 16 * 1024,
-                          "the photos are written once, and their bookkeeping is a few KB each")
+        XCTAssertLessThan(overheadPerUnit, 128 * 1024,
+                          "the photos are written once, and their bookkeeping (journal, ledger, log) a few pages each")
+    }
+
+    /// With "Delete from card", each file is read from the card a second time and checked against its copy before
+    /// it may ever be erased. That second read is hashed as it is read: it used to be written to a scratch file
+    /// first, writing every photo to storage twice.
+    func testDeleteFromCardChecksTheCardWithoutWritingEachPhotoAgain() async throws {
+        let units = 40
+        let rawBytes = 512 * 1024, jpegBytes = 128 * 1024
+        let source = pairSource(units: units, rawBytes: rawBytes, jpegBytes: jpegBytes)
+        let engine = ImportEngine(source: source, destination: FakeDestination(),
+                                  journal: ImportJournal(directory: directory.appendingPathComponent("journal")),
+                                  ledger: ImportLedger(fileURL: directory.appendingPathComponent("ledger.jsonl")),
+                                  log: ImportLog(fileURL: directory.appendingPathComponent("log.txt")),
+                                  stagingRoot: directory.appendingPathComponent("staging"),
+                                  freeSpace: { nil })
+        var options = ImportOptions()
+        options.deleteAfterImport = true
+        let planned = ImportPlanner.units(for: source.items, options: options)
+        let state = try engine.begin(units: planned, options: options)
+        var final: ImportSessionState?
+        let written = await DiskWriteMeter.measure {
+            let (summary, after) = await engine.run(state: state, units: planned, includeFailed: false, isCancelled: { false },
+                                                    onProgress: { _, _ in })
+            XCTAssertEqual(summary.imported, units)
+            final = after
+        }
+        let content = units * (rawBytes + jpegBytes)
+        print("DISKIO importWithDelete units=\(units) content=\(DiskWriteMeter.kb(content)) written=\(DiskWriteMeter.kb(written))")
+        XCTAssertLessThan(written, content + content / 4, "each photo is written once, its second read only hashed")
+        let state2 = try XCTUnwrap(final)
+        XCTAssertEqual(state2.checksumVerifiedUnitIDs.count, units, "every pair was checked against a second read of the card")
+        XCTAssertEqual(source.copyCount["DCIM/100/P00000.ORF"], 2, "read twice from the card, as before")
     }
 
     // MARK: Photos links
@@ -133,6 +167,78 @@ final class DiskWriteBudgetTests: XCTestCase {
         XCTAssertEqual(Set(reopened.map(\.id)).count, reopened.count)
     }
 
+    /// The app ended right after writing the whole link file and before removing the log it took in: the log is
+    /// not applied a second time.
+    func testALinkLogAlreadyTakenInIsNotAppliedTwice() throws {
+        let url = directory.appendingPathComponent("PhotoLinks/links.json")
+        let store = PhotoLinkStore(fileURL: url)
+        for index in 0..<3 { store.add(link(index)) }
+        let lines = JSONLines.read(store.logURL)
+        XCTAssertEqual(lines.count, 4, "the log's id, then one line per record")
+        struct Header: Decodable { var log: String? }
+        let id = try XCTUnwrap(try JSONDecoder().decode(Header.self, from: lines[0]).log)
+        try PhotoLinkStore.encode(store.allLinks(), log: id).write(to: url)
+        XCTAssertEqual(PhotoLinkStore(fileURL: url).allLinks().count, 3)
+        // A log the file has not taken in is applied, a torn last line skipped.
+        let other = PhotoLinkStore(fileURL: url)
+        let added = link(10)
+        other.add(added)
+        XCTAssertTrue(other.update(id: added.id) { $0.state = .jpegOnly })
+        let handle = try FileHandle(forWritingTo: other.logURL)
+        try handle.seekToEnd()
+        try handle.write(contentsOf: Data(#"{"add":{"id":"torn"#.utf8))
+        try handle.close()
+        let reopened = PhotoLinkStore(fileURL: url).allLinks()
+        XCTAssertEqual(reopened.count, 4)
+        XCTAssertEqual(reopened.last?.state, .jpegOnly, "a change is applied over the record it changes")
+    }
+
+    /// Closing a cull (or leaving the app) writes the decisions file whole and drops the log, so it is all in the
+    /// one file an earlier build reads; a torn log line from an app that ended mid-write is skipped.
+    func testDecisionsLogIsFoldedAtACleanStopAndATornLineIsSkipped() throws {
+        let cull = directory.appendingPathComponent("cull")
+        let store = CullDecisionStore(directory: cull)
+        store.set(.keep, for: [.photosAsset("A/L0/001")])
+        store.set(.reject, for: [.photosAsset("B/L0/001")])
+        store.set(.undecided, for: [.photosAsset("A/L0/001")])
+        store.waitForWrites()
+        XCTAssertTrue(FileManager.default.fileExists(atPath: store.logURL.path))
+        let handle = try FileHandle(forWritingTo: store.logURL)
+        try handle.seekToEnd()
+        try handle.write(contentsOf: Data(#"{"k":"C/L0/0"#.utf8))
+        try handle.close()
+        let reopened = CullDecisionStore(directory: cull)
+        XCTAssertEqual(reopened.snapshot(), ["P|B/L0/001": .reject])
+        reopened.flush()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: reopened.logURL.path))
+        let file = try JSONDecoder().decode([String: CullDecision].self, from: Data(contentsOf: reopened.fileURL))
+        XCTAssertEqual(file, ["P|B/L0/001": .reject])
+    }
+
+    // MARK: Photos index
+
+    /// The Photos index is brought up to date each time the import screen starts; when nothing changed in the
+    /// library, its records are not written again.
+    func testAnUnchangedPhotosIndexIsNotWrittenAgain() throws {
+        let store = LibraryIndexStore(directory: directory.appendingPathComponent("index"))
+        let records = (0..<20_000).map {
+            LibraryAssetRecord(id: "\($0)/L0/001", filenames: [String(format: "P%07d.JPG", $0)], created: 1_800_000_000 + Int64($0),
+                               width: 6000, height: 4000)
+        }
+        store.save(records, token: nil)
+        let unchanged = DiskWriteMeter.measure {
+            XCTAssertEqual(store.saveIncremental(existing: records, deleted: [], updated: [], token: nil), records)
+        }
+        let added = LibraryAssetRecord(id: "new/L0/001", filenames: ["NEW.JPG"], created: 1_900_000_000, width: 1, height: 1)
+        let changed = DiskWriteMeter.measure {
+            XCTAssertEqual(store.saveIncremental(existing: records, deleted: [], updated: [added], token: nil).count, records.count + 1)
+        }
+        print("DISKIO photosIndex records=20000 unchanged=\(DiskWriteMeter.kb(unchanged)) changed=\(DiskWriteMeter.kb(changed))")
+        XCTAssertLessThan(unchanged, 4 * 1024, "nothing changed, nothing written")
+        XCTAssertGreaterThan(changed, 1_000_000, "a change is saved")
+        XCTAssertEqual(LibraryIndexStore(directory: directory.appendingPathComponent("index")).records().count, records.count + 1)
+    }
+
     // MARK: Marks
 
     /// A mark in Cull used to rewrite every decision ever made (decisions.json) and every mark's time (the results
@@ -161,7 +267,7 @@ final class DiskWriteBudgetTests: XCTestCase {
         }
         let perMark = written / marks
         print("DISKIO marks decisions=20000 perMark=\(DiskWriteMeter.kb(perMark))")
-        XCTAssertLessThan(perMark, 16 * 1024, "a mark writes about its own size")
+        XCTAssertLessThan(perMark, 128 * 1024, "a mark appends a line to each of its records, a few pages, not every decision")
         // Every mark is kept: a relaunch reads them all back.
         store.waitForWrites()
         ledger.flush()
@@ -263,6 +369,44 @@ final class DiskWriteBudgetTests: XCTestCase {
         XCTAssertLessThan(written / photos, 64 * 1024)
     }
 
+    // MARK: Photo details
+
+    /// Library Analysis reads a photo's camera settings from its first 256 KB, and when it finds none, reads up to
+    /// 4 MB more (through a temporary file, written to storage, before). A HEIF photo's details are in its first
+    /// bytes, but were only found by a parser that treats the bytes as complete: every phone photo took the deeper
+    /// read, and still came back without details.
+    func testAHEIFPhotosDetailsAreFoundInItsFirstBytes() throws {
+        let side = 4032
+        guard let context = CGContext(data: nil, width: side, height: side * 3 / 4, bitsPerComponent: 8, bytesPerRow: 0,
+                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue),
+              let tile = noiseTile(side: 1024, seed: 2) else { throw XCTSkip("no context") }
+        context.draw(tile, in: CGRect(x: 0, y: 0, width: 1024, height: 1024), byTiling: true)
+        let image = try XCTUnwrap(context.makeImage())
+        let url = directory.appendingPathComponent("photo.heic")
+        guard let destination = CGImageDestinationCreateWithURL(url as CFURL, "public.heic" as CFString, 1, nil) else {
+            throw XCTSkip("no HEIF encoder here")
+        }
+        let exif: [CFString: Any] = [kCGImagePropertyExifFNumber: 1.78, kCGImagePropertyExifFocalLength: 6.86,
+                                     kCGImagePropertyExifISOSpeedRatings: [64], kCGImagePropertyExifExposureTime: 0.008,
+                                     kCGImagePropertyExifLensModel: "Back Camera"]
+        CGImageDestinationAddImage(destination, image, [kCGImagePropertyExifDictionary: exif,
+                                                        kCGImageDestinationLossyCompressionQuality: 0.8] as CFDictionary)
+        guard CGImageDestinationFinalize(destination) else { throw XCTSkip("HEIF encoding failed") }
+        let data = try Data(contentsOf: url)
+        func exifKeys(_ bytes: Data) -> Int {
+            guard let source = CGImageSourceCreateWithData(bytes as CFData, nil),
+                  let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+                  let exif = properties[kCGImagePropertyExifDictionary] as? [CFString: Any] else { return -1 }
+            return exif.count
+        }
+        print("DISKIO heif size=\(DiskWriteMeter.kb(data.count)) exifKeysWhole=\(exifKeys(data)) "
+              + "first256KB=\(exifKeys(data.prefix(256 * 1024))) first512KB=\(exifKeys(data.prefix(512 * 1024))) "
+              + "parserWhole=\(LAExifReader.parse(data)?.fNumber != nil) parser256KB=\(LAExifReader.parse(data.prefix(256 * 1024))?.fNumber != nil)")
+        let first = try XCTUnwrap(LAExifReader.parse(data.prefix(LAExifReader.headerBytes)), "details from the first bytes")
+        XCTAssertEqual(first.fNumber ?? 0, 1.78, accuracy: 0.01)
+        XCTAssertEqual(first.focalLength ?? 0, 6.86, accuracy: 0.01)
+    }
+
     // MARK: Analysis cache
 
     func testAnalysisCacheWritesAboutTheResultItself() throws {
@@ -276,6 +420,6 @@ final class DiskWriteBudgetTests: XCTestCase {
             cache.flush()
         }
         print("DISKIO analysisCache frames=\(frames) perFrame=\(DiskWriteMeter.kb(written / frames)) resultLine=\(line.count) B")
-        XCTAssertLessThan(written / frames, line.count * 2 + 256)
+        XCTAssertLessThan(written / frames, 4 * 1024, "results are appended a batch at a time")
     }
 }
