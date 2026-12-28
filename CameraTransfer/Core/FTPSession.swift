@@ -16,6 +16,10 @@ enum FTPAction: Equatable {
     case abortTransfer
     /// Close the control connection after the preceding replies have been sent.
     case close
+    /// Send this reply after a pause, reading no further commands meanwhile (a wrong password).
+    case delayedReply(String, after: TimeInterval)
+    /// A line for the person's log: something was refused (it is not sent to the client).
+    case notice(String)
 }
 
 enum FTPDataMode: Equatable {
@@ -49,13 +53,30 @@ final class FTPSession {
     /// go only there (no FTP bounce to another host on the network); nil in tests that do not set it.
     var peerAddress: String?
     private let fileManager = FileManager.default
+    /// Shared by every connection of one server: wrong passwords from any of them count.
+    let loginGuard: FTPLoginGuard?
+    let limits: FTPLimits
+    private let now: () -> Date
+    private let availableBytes: (URL) -> Int64?
+    /// Bytes accepted on this control connection, the upload in progress, and since the last space check.
+    private(set) var sessionBytes: Int64 = 0
+    private var uploadBytes: Int64 = 0
+    private var bytesSinceSpaceCheck: Int64 = 0
 
     static let greeting = "220 CameraTransfer FTP server ready."
 
-    init(root: URL, username: String, password: String) {
+    /// `availableBytes`: the free space for a folder (the server passes `FTPLimits.availableBytes`); the
+    /// default, nil, skips the free-space check.
+    init(root: URL, username: String, password: String, loginGuard: FTPLoginGuard? = nil,
+         limits: FTPLimits = .standard, now: @escaping () -> Date = Date.init,
+         availableBytes: @escaping (URL) -> Int64? = { _ in nil }) {
         self.root = root.standardizedFileURL
         self.username = username
         self.password = password
+        self.loginGuard = loginGuard
+        self.limits = limits
+        self.now = now
+        self.availableBytes = availableBytes
     }
 
     // MARK: Command handling
@@ -88,13 +109,7 @@ final class FTPSession {
             guard let user = pendingUser else {
                 return [.reply("503 Login with USER first.")]
             }
-            if user == username && argument == password {
-                isLoggedIn = true
-                return [.reply("230 User logged in.")]
-            }
-            pendingUser = nil
-            isLoggedIn = false
-            return [.reply("530 Login incorrect.")]
+            return login(user: user, password: argument)
         case "QUIT":
             return [.reply("221 Goodbye."), .close]
         case "SYST":
@@ -237,7 +252,93 @@ final class FTPSession {
         }
     }
 
+    // MARK: Login
+
+    private var peerName: String { peerAddress ?? "an unknown address" }
+
+    private func login(user: String, password given: String) -> [FTPAction] {
+        pendingUser = nil
+        isLoggedIn = false
+        if let loginGuard, case .lockedOut(let until) = loginGuard.status(peer: peerName, now: now()) {
+            return lockedOutActions(until: until, refusedAttempt: true)
+        }
+        // Both compared in full whatever matches, so the reply time says nothing about the password.
+        let userMatches = FTPSession.constantTimeEquals(user, username)
+        let passwordMatches = FTPSession.constantTimeEquals(given, password)
+        if userMatches && passwordMatches {
+            loginGuard?.recordSuccess(peer: peerName)
+            pendingUser = user
+            isLoggedIn = true
+            return [.reply("230 User logged in.")]
+        }
+        guard let loginGuard else { return [.reply("530 Login incorrect.")] }
+        switch loginGuard.recordFailure(peer: peerName, now: now()) {
+        case .delay(let seconds):
+            return [.notice("Wrong FTP user or password from \(peerName)."),
+                    .delayedReply("530 Login incorrect.", after: seconds)]
+        case .lockedOut(let until):
+            return lockedOutActions(until: until, refusedAttempt: false)
+        }
+    }
+
+    private func lockedOutActions(until: Date, refusedAttempt: Bool) -> [FTPAction] {
+        let minutes = max(1, Int((until.timeIntervalSince(now()) / 60).rounded(.up)))
+        let wait = minutes == 1 ? "1 minute" : "\(minutes) minutes"
+        let notice = refusedAttempt
+            ? "Refused a login from \(peerName): too many wrong passwords. Logins are blocked for \(wait)."
+            : "Too many wrong FTP passwords from \(peerName). Logins are blocked for \(wait)."
+        return [.notice(notice), .reply("421 Too many failed logins. Try again in \(wait)."), .close]
+    }
+
+    /// Equal strings, compared in a time that depends only on their lengths.
+    static func constantTimeEquals(_ a: String, _ b: String) -> Bool {
+        let x = Array(a.utf8)
+        let y = Array(b.utf8)
+        var difference = x.count ^ y.count
+        for index in 0..<max(x.count, y.count) {
+            let p = index < x.count ? x[index] : 0
+            let q = index < y.count ? y[index] : 0
+            difference |= Int(p ^ q)
+        }
+        return difference == 0
+    }
+
     // MARK: Transport callbacks
+
+    /// The name the client asked for in the upload in progress.
+    var pendingUploadName: String? { pendingStore?.requestedName }
+
+    /// Called before writing each piece of an upload. A refusal means: stop this upload (the transport
+    /// discards it with `transferAborted`), send the reply and show the notice.
+    func dataReceived(byteCount: Int) -> FTPRefusal? {
+        let count = Int64(byteCount)
+        let name = pendingStore?.requestedName ?? "the upload"
+        if uploadBytes + count > limits.maxFileBytes {
+            return FTPRefusal(reply: "552 File too large: more than \(FTPLimits.size(limits.maxFileBytes)); transfer aborted.",
+                              notice: "Stopped receiving \(name): larger than \(FTPLimits.size(limits.maxFileBytes)), the most one file may be.")
+        }
+        if sessionBytes + count > limits.maxSessionBytes {
+            return FTPRefusal(reply: "552 Upload limit of this connection reached; transfer aborted.",
+                              notice: "Stopped receiving \(name): this connection already sent \(FTPLimits.size(limits.maxSessionBytes)).")
+        }
+        uploadBytes += count
+        sessionBytes += count
+        bytesSinceSpaceCheck += count
+        if bytesSinceSpaceCheck >= limits.freeSpaceCheckInterval {
+            bytesSinceSpaceCheck = 0
+            if let refusal = spaceRefusal(name: name, stopping: true) { return refusal }
+        }
+        return nil
+    }
+
+    private func spaceRefusal(name: String, stopping: Bool) -> FTPRefusal? {
+        guard let free = availableBytes(root), free < limits.freeSpaceReserve else { return nil }
+        let reply = stopping ? "452 Not enough free space on the phone; transfer aborted."
+                             : "452 Not enough free space on the phone."
+        let notice = (stopping ? "Stopped receiving \(name)" : "Refused \(name)")
+            + ": the phone has \(FTPLimits.size(max(0, free))) free and keeps \(FTPLimits.size(limits.freeSpaceReserve)) free."
+        return FTPRefusal(reply: reply, notice: notice)
+    }
 
     func passiveListenerReady(ipv4: String, port: UInt16, extended: Bool) -> String {
         dataMode = .passive
@@ -410,6 +511,13 @@ final class FTPSession {
         }
         let requestedName = target.url.lastPathComponent
         let directory = target.url.deletingLastPathComponent()
+        if let refusal = spaceRefusal(name: requestedName, stopping: false) {
+            return [.notice(refusal.notice), .reply(refusal.reply)]
+        }
+        if sessionBytes >= limits.maxSessionBytes {
+            return [.notice("Refused \(requestedName): this connection already sent \(FTPLimits.size(limits.maxSessionBytes))."),
+                    .reply("552 Upload limit of this connection reached.")]
+        }
         if append && fileManager.fileExists(atPath: target.url.path) {
             // APPE would write into an existing file in place. Failed uploads of this connection are
             // removed (never kept half-written), so an existing file is never this session's own
@@ -428,6 +536,7 @@ final class FTPSession {
             "." + FTPSession.partStem(requestedName) + "." + String(UUID().uuidString.prefix(8)) + ".part")
         pendingStore = (partURL, finalURL, requestedName)
         transferBusy = true
+        uploadBytes = 0
         let opening = finalURL.lastPathComponent == requestedName
             ? "150 Opening BINARY mode data connection for \(requestedName)."
             : "150 FILE: \(finalURL.lastPathComponent) (\(requestedName) already exists and will not be replaced)."

@@ -167,7 +167,7 @@ final class FTPServerController {
     func receive(_ event: FTPEvent, from generation: Int) {
         guard generation != serverGeneration else { return handle(event) }
         switch event {
-        case .fileReceived, .transferFailed, .log, .loggedIn, .stopped:
+        case .fileReceived, .transferFailed, .log, .loggedIn, .stopped, .notice:
             handle(event)
         case .started, .failed, .clientConnected, .clientDisconnected:
             break
@@ -208,6 +208,9 @@ final class FTPServerController {
                 addToPhotos(url)
             }
         case .transferFailed(let message):
+            append(message, isFile: false)
+        case .notice(let message):
+            // Refusals (wrong passwords, lockouts, no space, too many connections, idle connections) always show.
             append(message, isFile: false)
         case .log(let message):
             // Keep raw protocol chatter out of the visible log except failures; it is noisy.
@@ -406,7 +409,7 @@ struct SonyFTPView: View {
                 Divider()
                 CopyableValueRow(title: "User", value: controller.username)
                 Divider()
-                CopyableValueRow(title: "Password", value: controller.password)
+                CopyableValueRow(title: "Password", value: controller.password, isSecret: true)
             }
             .padding(.horizontal, Spacing.m)
             .padding(.vertical, Spacing.xs)
