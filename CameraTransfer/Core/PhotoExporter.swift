@@ -159,9 +159,13 @@ enum PhotoExporter {
     /// Adds `urls` to Photos (JPEG+RAW of the same name as one item) and reads every new item back.
     /// `camera` is recorded with each photo (inferred from the file's folder if nil).
     /// `favorite`: each new item is created as a Favorite (in the same change that adds it).
+    /// `creationDate` and `place`, when given, are set on every new item (an edited copy keeps the date and
+    /// place its original has in Photos, which may have been corrected there).
     static func export(_ urls: [URL], camera: CameraModel? = nil, linkStore: PhotoLinkStore = .shared,
-                       records: AppFileDeliveries = .shared, favorite: Bool = false) async throws -> PhotoExportResult {
-        try await export(items: makeItems(from: urls), camera: camera, linkStore: linkStore, records: records, favorite: favorite)
+                       records: AppFileDeliveries = .shared, favorite: Bool = false,
+                       creationDate: Date? = nil, place: PhotosPlace? = nil) async throws -> PhotoExportResult {
+        try await export(items: makeItems(from: urls), camera: camera, linkStore: linkStore, records: records, favorite: favorite,
+                         creationDate: creationDate, place: place)
     }
 
     /// Adds prepared items (the wireless path pairs JPEG and RAW itself) in blocks of up to 20 per
@@ -173,7 +177,8 @@ enum PhotoExporter {
                        reader: PhotosAssetReading = LivePhotosReader(),
                        willCommit: @escaping ([String: String]) -> Void = { _ in },
                        deferResourceCheck: Bool = false,
-                       favorite: Bool = false) async throws -> PhotoExportResult {
+                       favorite: Bool = false,
+                       creationDate: Date? = nil, place: PhotosPlace? = nil) async throws -> PhotoExportResult {
         if !PhotoAccess.canReadOwnAssets {
             guard await requestAddOnlyAccess() else {
                 throw PhotoExportError.accessDenied
@@ -187,7 +192,7 @@ enum PhotoExporter {
             let chunk = Array(items[start..<min(start + 20, items.count)])
             start += 20
             do {
-                let outcome = try await addBatch(chunk.map { entry(for: $0, camera: camera, favorite: favorite) }, album: target,
+                let outcome = try await addBatch(chunk.map { entry(for: $0, camera: camera, favorite: favorite, creationDate: creationDate, place: place) }, album: target,
                                                  willCommit: willCommit, linkStore: linkStore, reader: reader,
                                                  deferResourceCheck: deferResourceCheck)
                 merge(outcome, items: chunk, into: &result, records: records)
@@ -199,7 +204,7 @@ enum PhotoExporter {
                 }
                 for item in chunk {
                     do {
-                        let outcome = try await addBatch([entry(for: item, camera: camera, favorite: favorite)], album: target,
+                        let outcome = try await addBatch([entry(for: item, camera: camera, favorite: favorite, creationDate: creationDate, place: place)], album: target,
                                                          willCommit: willCommit, linkStore: linkStore, reader: reader,
                                                          deferResourceCheck: deferResourceCheck)
                         merge(outcome, items: [item], into: &result, records: records)
@@ -216,11 +221,14 @@ enum PhotoExporter {
         return result
     }
 
-    static func entry(for item: ExportItem, camera: CameraModel?, favorite: Bool = false) -> BatchEntry {
+    static func entry(for item: ExportItem, camera: CameraModel?, favorite: Bool = false,
+                      creationDate: Date? = nil, place: PhotosPlace? = nil) -> BatchEntry {
         var entry = BatchEntry(id: item.primary.path, primary: item.primary, alternateRAW: item.alternateRAW,
                                isVideo: item.kind == .video,
                                camera: camera ?? CameraModel.inferred(from: item.primary), captureDate: nil)
         entry.favorite = favorite
+        entry.creationDate = creationDate
+        entry.place = place
         return entry
     }
 

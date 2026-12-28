@@ -38,6 +38,37 @@ enum EditorHighlights {
         }
     }
 
+    /// Pure: the clip `clipID` cut down to the highlights inside its range as it is now (it may have been
+    /// trimmed while the analysis ran), one clip per part. Items attached to it (connected clips, audio,
+    /// markers, captions) move to the part that shows their moment, or to the next part when that moment
+    /// was left out, so none floats over the wrong picture or past the end. Returns how many parts.
+    @discardableResult
+    static func keep(_ project: inout EditorProject, clipID: UUID, highlights: [EditorHighlight]) -> Int {
+        guard let index = project.clipIndex(clipID) else { return 0 }
+        let clip = project.clips[index]
+        let parts = inside(clip, highlights: highlights)
+        guard !parts.isEmpty else { return 0 }
+        let pieces = cut(clip, to: parts)
+        project.clips.remove(at: index)
+        project.clips.insert(contentsOf: pieces, at: index)
+        func moved(_ anchor: EditorAnchor) -> EditorAnchor {
+            guard anchor.clipID == clipID, let last = pieces.last else { return anchor }
+            let source = clip.sourceTime(atLocal: anchor.offset)
+            if let piece = pieces.first(where: { source >= $0.sourceRange.start && source < $0.sourceRange.end }) {
+                return EditorAnchor(clipID: piece.id, offset: piece.localTime(atSource: source))
+            }
+            if let next = pieces.first(where: { $0.sourceRange.start >= source }) {
+                return EditorAnchor(clipID: next.id, offset: .zero)
+            }
+            return EditorAnchor(clipID: last.id, offset: EditorTime(ticks: max(0, last.timelineDuration.ticks - 1)))
+        }
+        for i in project.connected.indices { project.connected[i].anchor = moved(project.connected[i].anchor) }
+        for i in project.audio.indices { project.audio[i].anchor = moved(project.audio[i].anchor) }
+        for i in project.markers.indices { project.markers[i].anchor = moved(project.markers[i].anchor) }
+        for i in project.captions.segments.indices { project.captions.segments[i].anchor = moved(project.captions.segments[i].anchor) }
+        return parts.count
+    }
+
     /// Analyses the whole video once (cached by the clip finder) and returns its suggested highlights.
     static func find(_ asset: AVAsset, cacheKey: String, progress: @escaping @Sendable (Double) -> Void) async throws -> [EditorHighlight] {
         let key = "editor|" + cacheKey

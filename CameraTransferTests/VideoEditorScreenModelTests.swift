@@ -255,4 +255,19 @@ final class VideoEditorScreenModelTests: XCTestCase {
         model.redo()
         XCTAssertEqual(model.project.settings.renderHeight, 1920)
     }
+
+    func testKeepHighlightsCutsTheClipAsItIsNowAndMovesWhatIsAttached() {
+        var project = EditorProject(title: "H")
+        project.clips = [.video(.file("/tmp/h.mov"), range: EditorTimeRange(start: t(4), end: t(10)), mediaDuration: t(20), name: "h")]
+        let id = project.clips[0].id
+        // A marker at source 8 s (4 s into the clip as trimmed).
+        project.addMarker(at: t(4))
+        // Found on the whole video before the clip was trimmed to 4...10 s.
+        let found = [EditorHighlight(start: 1, end: 3, reason: "early"), EditorHighlight(start: 7, end: 9, reason: "late")]
+        XCTAssertEqual(EditorHighlights.keep(&project, clipID: id, highlights: found), 1, "footage trimmed away came back")
+        XCTAssertEqual(project.clips.count, 1)
+        XCTAssertEqual(project.clips[0].sourceRange, EditorTimeRange(start: t(7), end: t(9)))
+        XCTAssertEqual(project.markers.first?.anchor, EditorAnchor(clipID: project.clips[0].id, offset: t(1)),
+                       "the marker stays on the moment it marked")
+    }
 }

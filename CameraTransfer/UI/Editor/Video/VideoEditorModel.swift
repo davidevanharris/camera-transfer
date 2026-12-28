@@ -1089,16 +1089,20 @@ final class VideoEditorModel {
                     return
                 }
                 if keepOnly {
+                    // Cut from the clip as it is now (it may have been trimmed while the analysis ran).
+                    var kept = 0
                     self.edit("Keep Highlights") { project in
-                        guard let i = project.clipIndex(id) else { return }
-                        let pieces = EditorHighlights.cut(project.clips[i], to: parts)
-                        project.clips.remove(at: i)
-                        project.clips.insert(contentsOf: pieces, at: i)
+                        kept = EditorHighlights.keep(&project, clipID: id, highlights: found)
                     }
-                    self.show("Kept \(parts.count) suggested part\(parts.count == 1 ? "" : "s") of the clip; the rest is left out of the edit. Undo brings it back.", undo: true)
+                    guard kept > 0 else {
+                        self.show("No highlight was suggested in the part of the clip that is in the edit now.")
+                        return
+                    }
+                    self.show("Kept \(kept) suggested part\(kept == 1 ? "" : "s") of the clip; the rest is left out of the edit. Undo brings it back.", undo: true)
                 } else {
                     self.edit("Mark Highlights", rebuildAfter: false) { project in
                         guard let i = project.clipIndex(id) else { return }
+                        let parts = EditorHighlights.inside(project.clips[i], highlights: found)
                         for (number, part) in parts.enumerated() {
                             let local = project.clips[i].localTime(atSource: EditorTime(seconds: part.start))
                             project.markers.append(EditorMarker(anchor: EditorAnchor(clipID: id, offset: local),

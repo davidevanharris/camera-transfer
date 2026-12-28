@@ -535,4 +535,18 @@ final class PhotoEditorFixesTests: XCTestCase {
         XCTAssertEqual(PhotoEditExistingEdit.classify(hasAdjustments: true, ownAdjustmentData: PhotoEditPhotosFormat.canOpen(unreadable)),
                        .otherApp)
     }
+
+    func testANewPhotoKeepsTheDateAndPlaceTheOriginalHasInPhotos() {
+        let corrected = Date(timeIntervalSince1970: 1_800_000_000)
+        let place = PhotoExporter.PhotosPlace(latitude: -40, longitude: -120, horizontalAccuracy: 500)
+        XCTAssertEqual(PhotoEditSaver.carried(date: corrected, place: place, metadata: .all).date, corrected)
+        XCTAssertEqual(PhotoEditSaver.carried(date: corrected, place: place, metadata: .all).place, place)
+        XCTAssertEqual(PhotoEditSaver.carried(date: corrected, place: place, metadata: .withoutLocation).date, corrected)
+        XCTAssertNil(PhotoEditSaver.carried(date: corrected, place: place, metadata: .withoutLocation).place)
+        XCTAssertNil(PhotoEditSaver.carried(date: corrected, place: place, metadata: .none).date)
+        let item = PhotoExporter.ExportItem(primary: URL(fileURLWithPath: "/tmp/IMG_0001-Edited.jpg"), kind: .photo, alternateRAW: nil)
+        let entry = PhotoExporter.entry(for: item, camera: nil, creationDate: corrected, place: place)
+        XCTAssertEqual(entry.creationDate, corrected, "the copy was dated from the file, not the date corrected in Photos")
+        XCTAssertEqual(entry.place, place)
+    }
 }
