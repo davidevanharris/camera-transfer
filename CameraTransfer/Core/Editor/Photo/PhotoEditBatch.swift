@@ -7,7 +7,8 @@ import CoreImage
 // only read.
 
 struct PhotoEditBatchItemResult: Sendable, Identifiable {
-    var id: String { name }
+    /// Two problems with the same file name (or none) stay two entries.
+    let id = UUID()
     var name: String
     /// Nil when it worked.
     var problem: String?
@@ -33,16 +34,28 @@ enum PhotoEditBatch {
     static func apply(_ source: PhotoEditDocument, sections: Set<PhotoEditSection>, sourceIsRAW: Bool, to url: URL,
                       store: PhotoEditStore = .shared, label: String) throws -> PhotoEditDocument {
         let id = PhotoEditSourceID.forFile(url)
-        let record = try store.load(id)
+        let record = try storedRecord(for: url, store: store)
         let isRAW = FileKind.classify(filename: url.lastPathComponent) == .raw
         let result = PhotoEditBatch.merged(existing: record?.document, source: source, sections: sections, sourceIsRAW: sourceIsRAW, targetIsRAW: isRAW)
         var history = record?.history ?? PhotoEditHistory(initial: record?.document ?? PhotoEditDocument())
         history.commit(result, label: label)
-        let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.int64Value
+        let size = fileSize(url)
         let updated = PhotoEditRecord(source: id, sourceName: url.lastPathComponent, sourceSize: size, document: result, history: history,
                                       versions: record?.versions ?? [], saves: record?.saves ?? [])
         try store.save(updated)
         return result
+    }
+
+    /// The stored edit of the file at `url`; nil when there is none, or when it was made for an
+    /// earlier file at the same place (another size), which the editor does not apply either.
+    static func storedRecord(for url: URL, store: PhotoEditStore = .shared) throws -> PhotoEditRecord? {
+        guard let record = try store.load(.forFile(url)) else { return nil }
+        if let stored = record.sourceSize, let now = fileSize(url), stored != now { return nil }
+        return record
+    }
+
+    private static func fileSize(_ url: URL) -> Int64? {
+        (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.int64Value
     }
 
     /// AI masks a recipe needs, found on a proxy of the original (as the editor does).
