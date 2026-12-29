@@ -673,10 +673,17 @@ final class CullDecisionStore: @unchecked Sendable {
         queuesLock.withLock {
             if let queue = queues[url.path] { return queue }
             let queue = DispatchQueue(label: "CullDecisionStore.write", qos: .utility)
+            queue.setSpecific(key: queueKey, value: url.path)
             queues[url.path] = queue
             return queue
         }
     }
+
+    /// Marks each file's write queue, so work already running on it never waits for that same queue (a deadlock).
+    private static let queueKey = DispatchSpecificKey<String>()
+
+    /// Whether the caller is running on this store's write queue now.
+    private var isOnWriteQueue: Bool { DispatchQueue.getSpecific(key: Self.queueKey) == fileURL.path }
     /// Sizes of the two files, known on the write queue only (nil: not looked at yet).
     private var logBytes: Int?
     private var snapshotBytes: Int?
@@ -725,8 +732,9 @@ final class CullDecisionStore: @unchecked Sendable {
         self.writer = writer ?? { data, url in try data.write(to: url, options: .atomic) }
         self.appender = appender ?? { lines, url in try ChangeLog.append(lines, to: url) }
         // Readers see the writes queued before them: a cull closed a moment ago (its marks still being appended or
-        // folded on the queue) and opened again reads them all.
-        queue.sync {}
+        // folded on the queue) and opened again reads them all. Made from work on that queue (an end-of-background
+        // step), it reads what is on disk now: waiting would wait for itself.
+        if DispatchQueue.getSpecific(key: Self.queueKey) != fileURL.path { queue.sync {} }
     }
 
     /// Tests: runs after the log is read and before the whole file is (another writer folds the log meanwhile).
@@ -916,6 +924,7 @@ final class CullDecisionStore: @unchecked Sendable {
 
     /// Waits for the writes already queued (tests).
     func waitForWrites() {
+        guard !isOnWriteQueue else { return }
         writeQueue.sync {}
     }
 
@@ -927,7 +936,7 @@ final class CullDecisionStore: @unchecked Sendable {
 
     /// Waits for pending writes, then writes the whole file (closing a cull, tests).
     func flush() {
-        writeQueue.sync { writeSnapshotOnQueue() }
+        if isOnWriteQueue { writeSnapshotOnQueue() } else { writeQueue.sync { writeSnapshotOnQueue() } }
         reviewHistory?.flush()
     }
 

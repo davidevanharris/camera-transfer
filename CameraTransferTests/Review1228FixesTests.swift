@@ -202,6 +202,29 @@ final class Review1228FixesTests: XCTestCase {
         withExtendedLifetime(store) {}
     }
 
+    /// A store made by work already running on that file's write queue (the end of a background save) reads what is
+    /// on disk and returns: waiting for the queue there waited for itself and hung (LeaveAppSavingTests).
+    @MainActor
+    func testAStoreMadeOnItsOwnWriteQueueDoesNotWaitForItself() {
+        let date = Date(timeIntervalSince1970: 1_765_000_000)
+        let id = CullContentID.file(filename: "W.JPG", captureDate: date, size: 1)
+        let store = CullDecisionStore(directory: directory)
+        store.set(.keep, for: [id])
+        let seen = Review1228Locked<[CullDecision]>([])
+        let done = expectation(description: "the queued step returned")
+        let folder = directory!
+        store.flushBeforeSuspending(keepAlive: {
+            { () in
+                let inner = CullDecisionStore(directory: folder)
+                inner.waitForWrites()
+                inner.flush()
+                seen.mutate { $0.append(inner.decision(for: id)) }
+            }
+        }, done: { done.fulfill() })
+        wait(for: [done], timeout: 10)
+        XCTAssertEqual(seen.value, [.keep], "the whole file was written before the step ran")
+    }
+
     // MARK: cull-stores-05: sessions, favorites and Best Photos days
 
     func testContinueReviewingFromANewerVersionIsNotWrittenOver() throws {
