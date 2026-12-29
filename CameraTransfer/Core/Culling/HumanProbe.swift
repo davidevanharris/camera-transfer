@@ -88,13 +88,15 @@ struct HumanRefresher: Sendable {
         let size = maxPixelSize
         let job: @Sendable (Entry) async -> (CullContentID, FrameAnalysis?) = { entry in
             if Task.isCancelled { return (entry.item.id, nil) }
+            // A photo whose analysis ended the app twice is left as it is (AnalysisCrashLoop).
+            if AnalysisCrashLoop.shared.shouldGiveUp(analysisKey: entry.item.analysisKey) { return (entry.item.id, nil) }
             do {
                 // The same app-wide limit as the main analysis (`AnalysisGate`).
                 let found = try await AnalysisGate.shared.run {
                     let loaded = try await source.image(for: entry.item, maxPixelSize: size, purpose: .analysis)
                     try Task.checkCancellation()
                     return try await CullBlockingWork.run(.analysis) {
-                        AnalysisTrail.shared.run {
+                        AnalysisTrail.shared.run(job: .peopleCheck, photoHash: AnalysisCrashLoop.hash(entry.item.analysisKey)) {
                             AnalysisTrail.shared.note(.humanProbe, width: loaded.image.width, height: loaded.image.height)
                             return autoreleasepool { HumanProbe.observe(loaded.image) }
                         }

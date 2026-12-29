@@ -350,7 +350,8 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
             // estimate above stands, as when Vision finds no horizon.
             if VisionFrameAnalyzer.horizonAllowed(availableMB: AnalysisLoad.availableMemoryMB(),
                                                   secondsSinceWarning: AnalysisMemoryPressure.shared.secondsSinceWarning(),
-                                                  background: BackgroundCompute.isBackground),
+                                                  background: BackgroundCompute.isBackground,
+                                                  addressSpaceFull: AddressSpaceGate.shared.isNearlyFull()),
                let small = VisionFrameAnalyzer.horizonInput(image, maxLongEdge: config.frameMeasureSize) {
                 trail.note(.horizon, width: small.width, height: small.height)
                 let horizon = VNDetectHorizonRequest()
@@ -405,8 +406,11 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
     /// Whether Vision's horizon detector may run now. Unknown memory (Simulator, Mac) counts as enough. Never in
     /// the background (the overnight run): a crash report ends inside it, and the edge-based estimate is enough
     /// there (Vision's horizon only refines the tilt of landscapes).
-    static func horizonAllowed(availableMB: Double?, secondsSinceWarning: TimeInterval?, background: Bool = false) -> Bool {
-        if background { return false }
+    static func horizonAllowed(availableMB: Double?, secondsSinceWarning: TimeInterval?, background: Bool = false,
+                               addressSpaceFull: Bool = false) -> Bool {
+        // A crash report ends inside this detector, clearing a buffer whose allocation failed for lack of address
+        // space: it does not run while address space is nearly used up.
+        if background || addressSpaceFull { return false }
         if let availableMB, !(availableMB >= horizonMinMemoryMB) { return false }
         if let seconds = secondsSinceWarning, !(seconds >= horizonQuietSeconds) { return false }
         return true

@@ -78,8 +78,11 @@ struct NightAnalysisWorker: NightWorking {
             stateStore.update { $0.lastRun = summary }
             return summary
         }
-        // One detector pass for the night's Cull units: a fallback left by an earlier run is cleared, and the model
-        // is let go at the end (nothing else unloads it in a task that started in the background).
+        // Any model loaded on the Neural Engine goes before the night's first photo: its reservation of address
+        // space is what ran the overnight runs out of it. The night loads its models on the CPU only.
+        NeuralEngineModels.shared.releaseAll()
+        // One detector pass for the night's Cull units: a fallback left by an earlier run is cleared (the model
+        // itself stays loaded, CPU only; it goes on a memory warning).
         let detector = (analyzer as? VisionFrameAnalyzer)?.subjectDetection as? SubjectDetectorCenter
         detector?.beginPass()
         defer { detector?.endPass() }

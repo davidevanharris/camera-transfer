@@ -130,7 +130,11 @@ enum PhotosResourceBytes {
 
     /// The whole resource as `Data`, read through a temporary file and mapped rather than grown in
     /// memory. Nil when it cannot be read from this device or is over `cap`.
-    static func wholeData(of resource: PHAssetResource, cap: Int, timeout: TimeInterval = 120) async -> Data? {
+    static func wholeData(of resource: PHAssetResource, cap: Int, timeout: TimeInterval = 120,
+                          addressSpaceFull: @Sendable () -> Bool = { AddressSpaceGate.shared.isNearlyFull() }) async -> Data? {
+        // A mapped file takes address space as large as itself: none is mapped while it is nearly used up (the
+        // caller says the photo could not be read; nothing is lost).
+        guard !addressSpaceFull() else { return nil }
         let url = temporaryFile(extension: (resource.originalFilename as NSString).pathExtension)
         let outcome = await read(PhotosResourceStream(resource: resource),
                                  into: .file(url, cap: cap), timeout: timeout)

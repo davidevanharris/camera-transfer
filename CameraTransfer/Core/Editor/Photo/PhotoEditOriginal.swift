@@ -356,7 +356,8 @@ final class PhotoEditOriginal: @unchecked Sendable {
 
     /// Whether a photo may be read as one block of data now. Unknown memory (Simulator) counts as enough; a value
     /// that is not a number does not.
-    static func layerMayLoadWhole(availableMB: Double?) -> Bool {
+    static func layerMayLoadWhole(availableMB: Double?, addressSpaceFull: Bool = AddressSpaceGate.shared.isNearlyFull()) -> Bool {
+        if addressSpaceFull { return false }
         guard let availableMB else { return true }
         return availableMB >= layerMinMemoryMB
     }

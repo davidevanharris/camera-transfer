@@ -345,6 +345,7 @@ enum LibraryAnalysisBackground {
         let ok = BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: nil) { task in
             // The app is not on screen: CPU-only Vision from the first request.
             BackgroundCompute.set(background: true)
+            AppDiagnostics.noteBackgroundTask("Library Analysis")
             controller.handle(SystemNightTaskHandle(task))
             Task { @MainActor in NightAnalysis.prepareComputeForNightTask() }
         }

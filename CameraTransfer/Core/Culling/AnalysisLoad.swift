@@ -42,9 +42,13 @@ enum AnalysisLoad {
     static let backgroundMinMemoryMB: Double = 600
 
     /// True when a photo must not start now and the work should pause instead (keeping everything saved so far):
-    /// only in the background, where running out of memory ends the app; in front the photo waits as before.
-    /// Unknown memory (Simulator) never pauses; a value that is not a number does.
-    static func shouldPause(background: Bool, availableMB: Double?) -> Bool {
+    /// whenever the address space is nearly used up (`AddressSpaceGate`: the cause of every allocation crash in the
+    /// device reports, which the memory figure below cannot see), and in the background when memory is short; in
+    /// front a short memory only makes the photo wait, as before. Unknown memory (Simulator) never pauses on its
+    /// own; a value that is not a number does.
+    static func shouldPause(background: Bool, availableMB: Double?,
+                            addressSpaceFull: Bool = AddressSpaceGate.shared.isNearlyFull()) -> Bool {
+        if addressSpaceFull { return true }
         guard background, let availableMB else { return false }
         return !(availableMB >= backgroundMinMemoryMB)
     }
@@ -81,7 +85,8 @@ enum AnalysisLoad {
     /// finish in that time and give their memory back.
     static func waitForMemory(limit: TimeInterval = 20) async {
         let started = Date()
-        while shouldWaitForMemory(availableMB: availableMemoryMB()),
+        // Photos already being analysed give address space back too when they finish.
+        while shouldWaitForMemory(availableMB: availableMemoryMB()) || AddressSpaceGate.shared.isNearlyFull(),
               Date().timeIntervalSince(started) < limit, !Task.isCancelled {
             try? await Task.sleep(nanoseconds: 500_000_000)
         }

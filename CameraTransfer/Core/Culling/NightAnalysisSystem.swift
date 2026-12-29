@@ -69,6 +69,7 @@ enum NightAnalysis {
             // expiration handler before anything else); the tracking starts on the main actor just after and
             // sets the real state.
             BackgroundCompute.set(background: true)
+            AppDiagnostics.noteBackgroundTask("overnight analysis")
             controller.handle(SystemNightTaskHandle(task))
             Task { @MainActor in prepareComputeForNightTask() }
         }
