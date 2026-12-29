@@ -96,4 +96,68 @@ final class ReviewDiffImportTests: XCTestCase {
         XCTAssertNotNil(reopened.first { $0.id == "r1" }?.undoneAt, "and so is the undo")
     }
 
+    // MARK: Launch sweep
+
+    private func write(_ path: String, _ text: String) throws -> URL {
+        let url = root.appendingPathComponent(path)
+        try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(text.utf8).write(to: url, options: .atomic)
+        return url
+    }
+
+    /// An earlier run's file, then "this run" begins.
+    private func earlierRun(_ path: String) throws -> Date {
+        _ = try write(path, "earlier")
+        Thread.sleep(forTimeInterval: 0.05)
+        let launched = Date()
+        Thread.sleep(forTimeInterval: 0.05)
+        return launched
+    }
+
+    func testAFileThisRunWritesUnderTheSameNameDuringTheSweepStays() throws {
+        let path = "Photo Edit Pair Files/IMG_0001.ORF"
+        let launched = try earlierRun(path)
+        let report = TemporaryFileSweeper.sweep(folder: root, madeBefore: launched, afterCheck: { url in
+            // This run saves the same name again between the check and the removal (an atomic replace).
+            try? Data("this run".utf8).write(to: url, options: .atomic)
+        })
+        XCTAssertEqual(try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8), "this run")
+        XCTAssertEqual(report.removedItems, 0)
+    }
+
+    func testAFileThisRunAddsToInPlaceDuringTheSweepStays() throws {
+        let path = "Sightings/Sightings-csv-2026-12-28.csv"
+        let launched = try earlierRun(path)
+        TemporaryFileSweeper.sweep(folder: root, madeBefore: launched, afterCheck: { url in
+            guard let handle = try? FileHandle(forWritingTo: url) else { return }
+            handle.seekToEndOfFile()
+            handle.write(Data(" and this run".utf8))
+            try? handle.close()
+        })
+        XCTAssertEqual(try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8), "earlier and this run",
+                       "back under its own name")
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: root.appendingPathComponent("Sightings").path).count, 1)
+    }
+
+    func testAFolderThisRunAddsToDuringTheSweepStays() throws {
+        let job = "CullImport-\(UUID().uuidString)"
+        let launched = try earlierRun("\(job)/0/IMG_0001.JPG")
+        TemporaryFileSweeper.sweep(folder: root, madeBefore: launched, afterCheck: { url in
+            try? Data("new".utf8).write(to: url.appendingPathComponent("0/IMG_0002.JPG"))
+        })
+        XCTAssertTrue(fm.fileExists(atPath: root.appendingPathComponent("\(job)/0/IMG_0002.JPG").path))
+    }
+
+    func testAnEarlierRunsFileIsStillRemovedAndSoIsOneLeftAside() throws {
+        _ = try write("BurstVideos/Burst 2026-12-27.mov", "old")
+        _ = try write("\(TemporaryFileSweeper.asidePrefix)\(UUID().uuidString)-Composite-x/Composite.jpg", "old")
+        _ = try write("LivePhotos/\(TemporaryFileSweeper.asidePrefix)\(UUID().uuidString)-abc/IMG.MOV", "old")
+        _ = try write(".sweep-not-a-uuid", "someone else's")
+        Thread.sleep(forTimeInterval: 0.05)
+        let report = TemporaryFileSweeper.sweep(folder: root, madeBefore: Date())
+        XCTAssertEqual(report.removedItems, 3)
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: root.appendingPathComponent("BurstVideos").path), [])
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: root.appendingPathComponent("LivePhotos").path), [])
+        XCTAssertEqual(Set(try fm.contentsOfDirectory(atPath: root.path)), ["BurstVideos", "LivePhotos", ".sweep-not-a-uuid"])
+    }
 }
