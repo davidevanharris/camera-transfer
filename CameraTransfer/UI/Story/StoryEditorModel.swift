@@ -255,12 +255,14 @@ final class StoryEditorModel {
     }
 
     private func run() async {
-        KeepAwake.begin(.storyEdit, owner: "story-transcribe")
+        // One owner name per run: a run ending (an old story's, cancelled) never ends another's.
+        let awake = KeepAwake.jobOwner("story-transcribe")
+        KeepAwake.begin(.storyEdit, owner: awake)
         work.customWords = .storyTranscribe
         work.begin(title: JobWords.storyTranscribe.running, subtitle: "Transcribing 1 of \(videos.count.formatted())")
         var outcome = BackgroundWorkOutcome.failure
         defer {
-            KeepAwake.end(.storyEdit, owner: "story-transcribe")
+            KeepAwake.end(.storyEdit, owner: awake)
             work.finish(outcome)
         }
         _ = await StorySpeechLanguages.authorize()
@@ -696,10 +698,11 @@ final class StoryEditorModel {
         let sourceNames = self.names()
         let transition = self.transition
         saveTask = Task {
-            KeepAwake.begin(.storyEdit, owner: "story-save")
+            let awake = KeepAwake.jobOwner("story-save")
+            KeepAwake.begin(.storyEdit, owner: awake)
             work.customWords = .storySave
             work.begin(title: JobWords.storySave.running, subtitle: option.label)
-            defer { KeepAwake.end(.storyEdit, owner: "story-save") }
+            defer { KeepAwake.end(.storyEdit, owner: awake) }
             let started = Date()
             var saveFolder: URL?
             do {
@@ -809,7 +812,9 @@ final class StoryEditorModel {
 
     /// The video editor project made from each version, so opening it again opens that project (with any
     /// changes made there) instead of making another copy.
-    @ObservationIgnored private var editorProjects: [Int: UUID] = [:]
+    /// The plan and transition are kept with it: hand edits change a version in place under the same number, and
+    /// Undo reuses numbers, so the number alone could reopen a project without the latest edits.
+    @ObservationIgnored private var editorProjects: [Int: StoryEditorProjectMemo] = [:]
 
     /// Saves the working version as a video editor project (once per version); returns its id. Nil, with a
     /// message, when the project couldn't be saved.
@@ -817,14 +822,15 @@ final class StoryEditorModel {
         guard let plan else { return nil }
         player.pause()
         let version = current?.id ?? 1
-        if let existing = editorProjects[version], (try? store.load(existing)) != nil { return existing }
+        if let existing = editorProjects[version]?.reusable(plan: plan, transition: transition),
+           (try? store.load(existing)) != nil { return existing }
         let cut = Self.editorCut(plan: plan, videos: storyVideos, words: wordsByVideo)
         do {
             let id = try EditorProjectImport.importAndSave(title: "Story: \(title), Version \(version)", clips: cut.clips,
                                                            transition: transition == .crossfade ? .crossDissolve : nil,
                                                            captions: cut.captions, origin: "Story Edit",
                                                            detail: "Version \(version)", store: store).id
-            editorProjects[version] = id
+            editorProjects[version] = StoryEditorProjectMemo(id: id, plan: plan, transition: transition)
             return id
         } catch {
             showToast(PlainError.line("Couldn\u{2019}t open the story in the video editor. Your story is unchanged.",
@@ -925,4 +931,16 @@ enum StoryPlanNote {
     static let checksFailed = "Apple Intelligence\u{2019}s choice did not pass the app\u{2019}s checks, so the built-in story rules chose instead."
     /// It gave no answer this time.
     static let modelFailed = "Apple Intelligence couldn\u{2019}t make a choice this time, so the built-in story rules chose instead."
+}
+
+/// The video editor project made from one story version, and what it was made from.
+struct StoryEditorProjectMemo: Equatable {
+    var id: UUID
+    var plan: StoryPlan
+    var transition: StoryTransition
+
+    /// The project's id when it was made from exactly this plan and transition; nil when the story changed since.
+    func reusable(plan: StoryPlan, transition: StoryTransition) -> UUID? {
+        plan == self.plan && transition == self.transition ? id : nil
+    }
 }
