@@ -53,18 +53,18 @@ final class Review1228FixesTests: XCTestCase {
         }
     }
 
-    func testExpiryWritesWhatIsBufferedBeforeCompletingAndReportsWhenItEnded() async {
+    func testExpiryCompletesFirstThenWritesWhatIsBufferedAndReportsWhenItEnded() async {
         let task = Task1()
         let seen = Review1228Locked<[Int]>([])
         let summaries = Review1228Locked<[NightRunSummary]>([])
         let controller = NightRunController(identifier: "test.night", scheduler: Scheduler(), work: WaitsForStop(),
                                             isEnabled: { true }, finished: { summary in summaries.mutate { $0.append(summary) } })
-        controller.beforeCompletingOnExpiry = { seen.mutate { $0.append(task.count) } }
+        controller.afterCompletingOnExpiry = { seen.mutate { $0.append(task.count) } }
         let job = controller.handle(task)
         let expired = Date()
         task.expirationHandler?()
         await job.value
-        XCTAssertEqual(seen.value, [0], "flushed once, before the task was completed")
+        XCTAssertEqual(seen.value, [1], "completed first (a busy lock or disk must not delay it), then flushed once")
         XCTAssertEqual(task.completions, [false])
         let summary = summaries.value.first
         XCTAssertEqual(summary?.stopReason, .expired)

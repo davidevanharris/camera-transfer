@@ -424,9 +424,11 @@ final class NightRunController: @unchecked Sendable {
     private let calendar: Calendar
     private let finished: @Sendable (NightRunSummary) -> Void
     var log: @Sendable (String) -> Void = { _ in }
-    /// Runs in the expiration handler before the task is completed: what is buffered is written while the app
-    /// still runs (after completion iOS may suspend and end it before any timer fires).
-    var beforeCompletingOnExpiry: @Sendable () -> Void = {}
+    /// Runs in the expiration handler right after the task is completed, on the same thread: what is buffered is
+    /// written while the app still runs (no timer would fire before iOS suspends it). Not before completing: the
+    /// write takes the analysis cache's lock and the disk, either of which may be busy, and iOS ends an app whose
+    /// expired task is not completed in time (Library Analysis completes first too).
+    var afterCompletingOnExpiry: @Sendable () -> Void = {}
 
     init(identifier: String, scheduler: NightTaskScheduling, work: NightWorking,
          isEnabled: @escaping @Sendable () -> Bool = { NightAnalysisSettings.isEnabled() },
@@ -467,12 +469,12 @@ final class NightRunController: @unchecked Sendable {
         // First, before any work starts: an early expiration is never missed. On expiry the work is told to stop
         // and cancelled, and the task is completed at once on this thread (iOS ends the app when an expired task
         // is not completed in time); the next night is asked for after that.
-        let flush = beforeCompletingOnExpiry
+        let flush = afterCompletingOnExpiry
         task.expirationHandler = { [weak self] in
             expiry.expire()
             box.cancel()
-            flush()
             completion.complete(success: false)
+            flush()
             self?.log("Overnight analysis: iOS ended the task; the work stops at the next photo.")
             self?.scheduleNext()
         }
