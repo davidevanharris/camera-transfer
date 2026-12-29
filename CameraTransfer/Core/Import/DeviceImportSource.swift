@@ -195,9 +195,11 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
             // listing fails with a plain reason, and Try Again reads it again.
             let device = self.device
             // A slow camera is still working while its catalogue fills in: that counts as a sign of life.
-            try await DeviceRequestTimeout.openSession(name: displayName, signsOfLife: {
+            // Read on the main thread, where ImageCaptureCore changes it (the watchdog polls from another).
+            let life = MainThreadSnapshot {
                 Int64(max(0, device.contentCatalogPercentCompleted)) * 1_000_000 + Int64(device.mediaFiles?.count ?? 0)
-            }) { answer in
+            }
+            try await DeviceRequestTimeout.openSession(name: displayName, signsOfLife: { life.value }) { answer in
                 device.requestOpenSession(options: nil) { error in answer(error) }
             }
         }
