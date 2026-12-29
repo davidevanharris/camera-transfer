@@ -54,6 +54,21 @@ enum ImportDeferredStart: Equatable {
     }
 }
 
+/// Every journal, read: the unfinished imports and what to say about finished ones not fully recorded.
+struct ImportJournalScan: Sendable {
+    var unfinished: [ImportSessionState] = []
+    var message: String?
+}
+
+/// What `ImporterModel.start()` reads off the main thread.
+struct ImportStartupLoad: Sendable {
+    var journals = ImportJournalScan()
+    /// Staged copies no record referred to, moved to Files.
+    var recovered = 0
+    /// The saved Photos index; nil without full access to Photos.
+    var indexRecords: [LibraryAssetRecord]?
+}
+
 struct ImportSourceEntry: Identifiable {
     let id: String
     let name: String
@@ -279,6 +294,12 @@ final class ImporterModel {
     @ObservationIgnored private var cardLibraryTask: Task<Void, Never>?
     @ObservationIgnored private var cardLibraryRanges: [ClosedRange<Date>]?
     @ObservationIgnored private var startAfterCardCheck = false
+    /// From `start()` until what it reads off the main thread is in (every import journal, the ledger check, copies
+    /// no record refers to, the Photos index): an import, a resume from History and "already in Photos" wait for it,
+    /// so nothing is imported twice and no new import's staging folder meets the orphan recovery.
+    private(set) var startupLoadPending = false
+    @ObservationIgnored private(set) var startupLoadTask: Task<Void, Never>?
+    @ObservationIgnored private var startAfterStartupLoad = false
     @ObservationIgnored private var cardCheckGeneration = 0
     /// Longest Import waits for the card's Photos check before going on without it (and saying so).
     @ObservationIgnored var cardCheckWaitLimit: TimeInterval = 15
@@ -370,7 +391,7 @@ final class ImporterModel {
         let reason = importedReasons[item.id]
         // Undecided while its date is read or while the card is checked against Photos (not while
         // the whole-library index is built: the card's own check does not need it).
-        let pending = pendingEnrichIDs.contains(item.id) || (cardLibraryCheckPending && reason == nil)
+        let pending = pendingEnrichIDs.contains(item.id) || ((cardLibraryCheckPending || startupLoadPending) && reason == nil)
         return ImportScanStatus(reason: reason, pending: pending, rejectedEarlier: rejectedEarlierIDs.contains(item.id))
     }
 
@@ -412,40 +433,15 @@ final class ImporterModel {
         // uses them).
         Task.detached(priority: .utility) { _ = LegacyCardImportProvider.loadAll() }
         history = ImportHistoryStore.shared.entries()
-        reloadUnfinishedSessions(forgetFinished: true)
-        for pending in unfinishedSessions where !history.contains(where: { $0.id == pending.header.sessionID }) {
-            // The app ended before this import did: record it so it shows at the top of the tab.
-            recordInterrupted(pending)
-        }
-        if !SampleMode.isActive {
-            // Copies left by older versions that no record refers to go to Files, never away.
-            let recovered = ImportStagingJanitor.recoverOrphans(stagingRoot: ImportPaths.staging,
-                                                                referencedSessionIDs: ImportJournal.shared.sessionIDs(),
-                                                                documents: LibraryStore.shared.documentsURL)
-            if recovered > 0 {
-                message = (recovered == 1 ? "1 file copied off a card by an earlier import never reached Photos. It is in" : "\(recovered.formatted()) files copied off a card by an earlier import never reached Photos. They are in") + " \(AppIdentity.filesPath(ImportStagingJanitor.recoveredFolderName))."
-                ImportLog.shared.append("Recovered \(recovered) staged files no import record referred to")
-            }
-        }
         rememberedFolderName = rememberedFolder()?.lastPathComponent
         observeCullDecisions()
-        // Not while iOS launched the app in the background with nobody there: then once it is in
-        // front (import-engine-12).
-        if UIApplication.shared.applicationState == .active {
-            continueStagedFromEarlierLaunch()
-        } else {
-            stagedWaitsForActive = true
-        }
+        // Every journal, the ledger check, orphan copies and the Photos index, read off the main thread: on a heavy
+        // account they took seconds at the first frame of every launch. What waits for them: `startupLoadPending`.
+        let sample = SampleMode.isActive
+        beginStartupLoad { ImporterModel.readAtStart(sample: sample) }
         #if canImport(ImageCaptureCore)
         // Screenshot mode never browses for devices (the Simulator has none to offer).
-        guard !SampleMode.isActive else {
-            loadLibraryIndex()
-            return
-        }
-        guard browsesDevices else {
-            loadLibraryIndex()
-            return
-        }
+        guard !SampleMode.isActive, browsesDevices else { return }
         let service = DeviceBrowserService.shared
         if observer == nil {
             observer = service.observe { [weak self] in
@@ -454,7 +450,67 @@ final class ImporterModel {
         }
         service.start()
         #endif
-        loadLibraryIndex()
+    }
+
+    /// What `start()` reads, off the main thread. Nonisolated: no screen state.
+    nonisolated static func readAtStart(sample: Bool) -> ImportStartupLoad {
+        var load = ImportStartupLoad()
+        load.journals = scanJournals(forgetFinished: true, sample: sample)
+        if !sample {
+            // Copies left by older versions that no record refers to go to Files, never away. Before any new import
+            // can begin (they wait for this), so a new import's staging folder is never taken for one.
+            load.recovered = ImportStagingJanitor.recoverOrphans(stagingRoot: ImportPaths.staging,
+                                                                 referencedSessionIDs: ImportJournal.shared.sessionIDs(),
+                                                                 documents: LibraryStore.shared.documentsURL)
+        }
+        load.indexRecords = PhotoAccess.hasFullLibrary() ? LibraryIndexStore.shared.records() : nil
+        return load
+    }
+
+    /// Starts the start-up read once (`reader` off the main thread), then puts it in on the main actor.
+    func beginStartupLoad(reader: @escaping @Sendable () -> ImportStartupLoad) {
+        guard startupLoadTask == nil else { return }
+        startupLoadPending = true
+        startupLoadTask = Task { [weak self] in
+            let load = await Task.detached(priority: .userInitiated) { reader() }.value
+            self?.finishStartupLoad(load)
+        }
+    }
+
+    private func finishStartupLoad(_ load: ImportStartupLoad) {
+        applyJournals(load.journals, forgetFinished: true)
+        for pending in unfinishedSessions where !history.contains(where: { $0.id == pending.header.sessionID }) {
+            // The app ended before this import did: record it so it shows at the top of the tab.
+            recordInterrupted(pending)
+        }
+        if load.recovered > 0 {
+            let recovered = load.recovered
+            message = (recovered == 1 ? "1 file copied off a card by an earlier import never reached Photos. It is in" : "\(recovered.formatted()) files copied off a card by an earlier import never reached Photos. They are in") + " \(AppIdentity.filesPath(ImportStagingJanitor.recoveredFolderName))."
+            ImportLog.shared.append("Recovered \(recovered) staged files no import record referred to")
+        }
+        if let records = load.indexRecords {
+            libraryProvider = LibraryIndexProvider(records: records)
+            libraryIndexStatus = records.isEmpty ? "Not built yet." : "\(PhotosWording.items(records.count).capitalizedFirst) from Photos indexed."
+        } else {
+            libraryIndexStatus = "Needs full access to Photos."
+            libraryProvider = LibraryIndexProvider(records: [])
+        }
+        startupLoadPending = false
+        invalidateChecker()
+        recomputeImported()
+        // Not while iOS launched the app in the background with nobody there: then once it is in
+        // front (import-engine-12).
+        if UIApplication.shared.applicationState == .active {
+            continueStagedFromEarlierLaunch()
+        } else {
+            stagedWaitsForActive = true
+        }
+        if load.indexRecords != nil { updateLibraryIndex() }
+    }
+
+    /// The start-up read, while it is not in yet (nil once it is).
+    private func waitsForStartupLoad() -> Task<Void, Never>? {
+        startupLoadPending ? startupLoadTask : nil
     }
 
     /// Whether `start()` ran with the app not in front: what it would have continued waits for it.
@@ -1063,6 +1119,9 @@ final class ImporterModel {
                         self.addScanned(batch)
                     }
                 })
+                // What was imported before is read at start (journals, the Photos index): the statuses, the
+                // automatic start and the resume offer below need it.
+                if let loading = self?.waitsForStartupLoad() { await loading.value }
                 guard let self, !Task.isCancelled, self.scanToken == token else { return }
                 self.readingAgainByItself = false
                 self.dropPendingScanned()
@@ -1411,6 +1470,28 @@ final class ImporterModel {
 
     func startImport() {
         guard let source = currentSource else { return }
+        // What was imported before is still being read (journals, the Photos index): wait for it, then decide.
+        if let loading = waitsForStartupLoad() {
+            guard !startAfterStartupLoad else { return }
+            startAfterStartupLoad = true
+            let tappedSourceID = source.id
+            let pickedSome = !selection.isEmpty
+            Task { [weak self] in
+                await loading.value
+                guard let self, self.startAfterStartupLoad else { return }
+                self.startAfterStartupLoad = false
+                switch ImportDeferredStart.decide(tappedSourceID: tappedSourceID, currentSourceID: self.currentSourceID,
+                                                  pickedSome: pickedSome, selectionNowEmpty: self.selection.isEmpty) {
+                case .start:
+                    self.startImport()
+                case .otherCardOpened:
+                    ImportLog.shared.append("Import tapped for one card did not start: another card was opened while earlier imports were read")
+                case .pickedAlreadyInPhotos:
+                    self.message = ImportDeferredStart.pickedAlreadyInPhotosMessage
+                }
+            }
+            return
+        }
         // "Already in Photos" decides what is imported: wait for this card's check (one bounded
         // fetch, seconds) rather than import items that are still being checked. A check that is
         // pending but not begun yet is begun now (import-engine-01).
@@ -2221,6 +2302,13 @@ final class ImporterModel {
 
     /// Resumes the import of a history entry (the interrupted session in the journal).
     func resumeFromHistory(_ entry: ImportHistoryEntry) {
+        if let loading = waitsForStartupLoad() {
+            Task { [weak self] in
+                await loading.value
+                self?.resumeFromHistory(entry)
+            }
+            return
+        }
         report = nil
         guard let state = ImportJournal.shared.load(sessionID: entry.id) else {
             message = "That import can't be resumed any more. Start a new import; items already imported are skipped."
@@ -2316,22 +2404,35 @@ final class ImporterModel {
 
     /// Reads every unfinished import from the journal; finished ones with nothing kept are forgotten.
     func reloadUnfinishedSessions(forgetFinished: Bool) {
-        var unfinished: [ImportSessionState] = []
+        applyJournals(ImporterModel.scanJournals(forgetFinished: forgetFinished, sample: SampleMode.isActive),
+                      forgetFinished: forgetFinished)
+    }
+
+    /// Reads every journal; with `forgetFinished`, finished ones whose "already imported" record is complete (written
+    /// from the journal first when it is not) are forgotten. Nonisolated: no screen state.
+    nonisolated static func scanJournals(forgetFinished: Bool, sample: Bool) -> ImportJournalScan {
+        var scan = ImportJournalScan()
         for state in ImportJournal.shared.loadAll() {
             if state.canBeForgotten {
                 // A finished import whose "already imported" record could not be written: written
                 // from its journal first, and the journal is kept until it is.
-                if forgetFinished, !SampleMode.isActive {
+                if forgetFinished, !sample {
                     let lost = ImportLedger.shared.unrecordableUnitNames(for: state)
-                    if !lost.isEmpty { message = ImportNotRecordedWording.afterRelaunch(count: lost.count, card: state.header.sourceName) }
+                    if !lost.isEmpty { scan.message = ImportNotRecordedWording.afterRelaunch(count: lost.count, card: state.header.sourceName) }
                 }
                 if forgetFinished, ImporterModel.ledgerRestored(from: state) {
                     ImportJournal.shared.clear(sessionID: state.header.sessionID)
                 }
             } else {
-                unfinished.append(state)
+                scan.unfinished.append(state)
             }
         }
+        return scan
+    }
+
+    private func applyJournals(_ scan: ImportJournalScan, forgetFinished: Bool) {
+        if let text = scan.message { message = text }
+        let unfinished = scan.unfinished
         unfinishedSessions = unfinished
         if forgetFinished { marks.prune(keeping: Set(unfinished.map(\.header.sessionID))) }
         if pendingResume == nil || !unfinished.contains(where: { $0.header.sessionID == pendingResume?.header.sessionID }) {

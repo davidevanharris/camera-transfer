@@ -50,9 +50,14 @@ enum TemporaryFileSweeper {
 
     /// Sweeps `folder` (the app's temporary folder). `madeBefore`: when this run began; anything changed at or
     /// after it belongs to this run and stays.
+    /// The name an item is moved to before it is removed (in the same folder; a UUID follows). One left behind by
+    /// an ended sweep is swept like the item it was.
+    static let asidePrefix = ".sweep-"
+
+    /// `afterCheck` (tests): runs between the date check and the move aside, where this run could write the name.
     @discardableResult
     static func sweep(folder: URL = FileManager.default.temporaryDirectory, madeBefore: Date,
-                      fileManager: FileManager = .default) -> Report {
+                      fileManager: FileManager = .default, afterCheck: (URL) -> Void = { _ in }) -> Report {
         var report = Report()
         let names = (try? fileManager.contentsOfDirectory(atPath: folder.path)) ?? []
         for name in names {
@@ -60,26 +65,84 @@ enum TemporaryFileSweeper {
             if sharedFolders.contains(name) {
                 let children = (try? fileManager.contentsOfDirectory(atPath: url.path)) ?? []
                 for child in children {
-                    remove(url.appendingPathComponent(child), madeBefore: madeBefore, fileManager: fileManager, report: &report)
+                    remove(url.appendingPathComponent(child), madeBefore: madeBefore, fileManager: fileManager,
+                           afterCheck: afterCheck, report: &report)
                 }
-            } else if jobFolderPrefixes.contains(where: { name.hasPrefix($0) }) || isOwnedLooseItem(name) {
-                remove(url, madeBefore: madeBefore, fileManager: fileManager, report: &report)
+            } else if jobFolderPrefixes.contains(where: { name.hasPrefix($0) }) || isOwnedLooseItem(name)
+                        || isAside(name) {
+                remove(url, madeBefore: madeBefore, fileManager: fileManager, afterCheck: afterCheck, report: &report)
             }
         }
         return report
     }
 
-    private static func remove(_ url: URL, madeBefore: Date, fileManager: FileManager, report: inout Report) {
+    static func isAside(_ name: String) -> Bool {
+        guard name.hasPrefix(asidePrefix) else { return false }
+        return UUID(uuidString: String(name.dropFirst(asidePrefix.count).prefix(36))) != nil
+    }
+
+    /// Removes `url` only when nothing in it changed in this run. A few folders reuse fixed names (Photo Edit Pair
+    /// Files, the Sightings list, BurstVideos), so this run could write the same name between the check and the
+    /// removal: the item is first moved aside, where this run never writes, and checked again there. It is the same
+    /// file (same file number and contents date) with nothing inside changed in this run, or it is put back.
+    private static func remove(_ url: URL, madeBefore: Date, fileManager: FileManager, afterCheck: (URL) -> Void,
+                               report: inout Report) {
         let (newest, bytes) = newestChangeAndSize(of: url, fileManager: fileManager)
         // Unknown date: treated as in use.
-        guard let newest, newest < madeBefore else {
+        guard let newest, newest < madeBefore, let checked = identity(of: url, fileManager: fileManager) else {
             report.keptFromThisRun += 1
             return
         }
-        if (try? fileManager.removeItem(at: url)) != nil {
+        afterCheck(url)
+        let aside = url.deletingLastPathComponent()
+            .appendingPathComponent(asidePrefix + UUID().uuidString + "-" + url.lastPathComponent)
+        guard (try? fileManager.moveItem(at: url, to: aside)) != nil else {
+            report.keptFromThisRun += 1
+            return
+        }
+        // Moving sets the item's own attributes date, so it is judged by its file number and contents date; what
+        // is inside is judged as before.
+        let unchanged = identity(of: aside, fileManager: fileManager) == checked
+            && newestChangeOfContents(of: aside, fileManager: fileManager).map { $0 < madeBefore } == true
+        guard unchanged else {
+            report.keptFromThisRun += 1
+            // Back under its name, unless this run made a new one there meanwhile (then it waits for the next sweep).
+            if !fileManager.fileExists(atPath: url.path) { try? fileManager.moveItem(at: aside, to: url) }
+            return
+        }
+        if (try? fileManager.removeItem(at: aside)) != nil {
             report.removedItems += 1
             report.removedBytes += bytes
         }
+    }
+
+    private struct Identity: Equatable {
+        var fileNumber: UInt64
+        var contentsDate: Date
+    }
+
+    private static func identity(of url: URL, fileManager: FileManager) -> Identity? {
+        guard let attributes = try? fileManager.attributesOfItem(atPath: url.path),
+              let number = (attributes[.systemFileNumber] as? NSNumber)?.uint64Value,
+              let date = attributes[.modificationDate] as? Date else { return nil }
+        return Identity(fileNumber: number, contentsDate: date)
+    }
+
+    /// The latest change of everything inside `url` (not `url`'s own dates), nil when one is unknown. Distant past
+    /// for a file or an empty folder.
+    private static func newestChangeOfContents(of url: URL, fileManager: FileManager) -> Date? {
+        let keys: [URLResourceKey] = [.contentModificationDateKey, .attributeModificationDateKey]
+        var newest = Date.distantPast
+        guard let enumerator = fileManager.enumerator(at: url, includingPropertiesForKeys: keys, options: [],
+                                                      errorHandler: { _, _ in true }) else { return newest }
+        while let item = enumerator.nextObject() as? URL {
+            let found = try? item.resourceValues(forKeys: Set(keys))
+            guard let date = [found?.contentModificationDate, found?.attributeModificationDate].compactMap({ $0 }).max() else {
+                return nil
+            }
+            newest = max(newest, date)
+        }
+        return newest
     }
 
     /// The latest change of `url` and everything inside it, and the bytes it takes. A change is the later of the
