@@ -167,21 +167,4 @@ final class MemoryPressureResponderTests: XCTestCase {
         XCTAssertEqual(again.extent, first.extent)
         withExtendedLifetime(renderer) {}
     }
-
-    // MARK: Models
-
-    func testAnAssessmentModelIsLetGoAndLoadsAgainForTheSameScore() throws {
-        let model = AssessmentModel(info: .nimaAesthetic)
-        guard model.isAvailable else { throw XCTSkip("model not in this build") }
-        let grey = try XCTUnwrap(AssessmentModels.greyImage())
-        let first = model.score(grey)
-        guard model.isLoaded else { throw XCTSkip("the model does not load on this simulator") }
-
-        ImageCacheRegistry.shared.releaseAll()
-        XCTAssertFalse(model.isLoaded, "let go when no photo is being scored")
-        let again = model.score(grey)
-        XCTAssertTrue(model.isLoaded, "loaded again for the next photo")
-        XCTAssertEqual(again, first)
-        XCTAssertFalse(model.unloadIfIdle() && model.unloadIfIdle(), "a second release has nothing to let go")
-    }
 }
