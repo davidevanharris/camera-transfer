@@ -451,15 +451,8 @@ final class RawPairingExecutor {
         let options = PHAssetResourceRequestOptions()
         // Never make Photos download from iCloud unless the user allowed it in Settings.
         options.isNetworkAccessAllowed = PhotoAccess.allowsICloudDownloads()
-        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            PHAssetResourceManager.default().writeData(for: resource, toFile: url, options: options) { error in
-                if let error {
-                    continuation.resume(throwing: error)
-                } else {
-                    continuation.resume()
-                }
-            }
-        }
+        // Cancellable, and fails after 300 s without progress instead of waiting forever.
+        try await PhotosRequestDeadline.writeResource(resource, to: url, options: options)
     }
 
     /// Adds each new item to the user albums its old item is in (albums the app may change; shared

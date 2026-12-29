@@ -129,16 +129,19 @@ enum BestVideoLibrary {
         options.isNetworkAccessAllowed = allowNetwork
         options.deliveryMode = .highQualityFormat
         options.version = .current
-        return try await withCheckedThrowingContinuation { continuation in
-            PHImageManager.default().requestAVAsset(forVideo: asset, options: options) { avAsset, _, info in
+        // Cancellable, and "could not be opened" after 300 s without download progress instead of waiting forever.
+        return try await PhotosRequestDeadline.runThrowing(stall: PhotosRequestDeadline.largeStall, timeoutError: LoadError.unavailable) { finish, progress in
+            options.progressHandler = { _, _, _, _ in progress() }
+            let id = PHImageManager.default().requestAVAsset(forVideo: asset, options: options) { avAsset, _, info in
                 if let avAsset {
-                    continuation.resume(returning: avAsset)
+                    finish(.success(avAsset))
                 } else if (info?[PHImageResultIsInCloudKey] as? Bool) == true {
-                    continuation.resume(throwing: LoadError.notOnDevice)
+                    finish(.failure(LoadError.notOnDevice))
                 } else {
-                    continuation.resume(throwing: LoadError.unavailable)
+                    finish(.failure(LoadError.unavailable))
                 }
             }
+            return { PHImageManager.default().cancelImageRequest(id) }
         }
     }
 }

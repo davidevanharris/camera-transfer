@@ -98,10 +98,12 @@ final class PhotoEditRenderService: @unchecked Sendable {
     private let gpuContext: CIContext
     private let gpuExportContext: CIContext
     private let injected: Bool
-    private lazy var cpuContext = CIContext(options: [.workingFormat: CIFormat.RGBAh, .useSoftwareRenderer: true,
-                                                      .name: "Photo Editor (background)"])
-    private lazy var cpuExportContext = CIContext(options: [.workingFormat: CIFormat.RGBAh, .cacheIntermediates: false,
-                                                            .useSoftwareRenderer: true, .name: "Photo Editor Export (background)"])
+    // Built with the service, not lazily: a preview render and a save reach them from two threads at once
+    // when the app goes to the background, and a lazy var is not safe for that. Cheap until they render.
+    private let cpuContext = CIContext(options: [.workingFormat: CIFormat.RGBAh, .useSoftwareRenderer: true,
+                                                 .name: "Photo Editor (background)"])
+    private let cpuExportContext = CIContext(options: [.workingFormat: CIFormat.RGBAh, .cacheIntermediates: false,
+                                                       .useSoftwareRenderer: true, .name: "Photo Editor Export (background)"])
     let displaySpace: CGColorSpace = CGColorSpace(name: CGColorSpace.displayP3) ?? CGColorSpaceCreateDeviceRGB()
     let linearSpace: CGColorSpace = CGColorSpace(name: CGColorSpace.extendedLinearDisplayP3) ?? CGColorSpaceCreateDeviceRGB()
 

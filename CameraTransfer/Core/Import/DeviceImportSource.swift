@@ -195,9 +195,11 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
             // listing fails with a plain reason, and Try Again reads it again.
             let device = self.device
             // A slow camera is still working while its catalogue fills in: that counts as a sign of life.
-            try await DeviceRequestTimeout.openSession(name: displayName, signsOfLife: {
+            // Read on the main thread, where ImageCaptureCore changes it (the watchdog polls from another).
+            let life = MainThreadSnapshot {
                 Int64(max(0, device.contentCatalogPercentCompleted)) * 1_000_000 + Int64(device.mediaFiles?.count ?? 0)
-            }) { answer in
+            }
+            try await DeviceRequestTimeout.openSession(name: displayName, signsOfLife: { life.value }) { answer in
                 device.requestOpenSession(options: nil) { error in answer(error) }
             }
         }
@@ -925,23 +927,34 @@ enum DeviceFileMatch {
 #if canImport(ImageCaptureCore)
 
 /// Tracks a download's Progress (KVO) and cancellation across threads.
-private final class DownloadBox: @unchecked Sendable {
+final class DownloadBox: @unchecked Sendable {
     private let lock = NSLock()
     private var progress: Progress?
     private var observation: NSKeyValueObservation?
     private var isCancelled = false
     private var done = false
 
+    /// Calls into Progress only after unlocking: a cancel the download answers on this thread calls `finish()`,
+    /// which takes the same lock (with it held, the card import hung).
     func attach(_ progress: Progress?, onFraction: @escaping (Double) -> Void) {
         lock.lock()
-        defer { lock.unlock() }
         self.progress = progress
-        if isCancelled { progress?.cancel() }
-        if !done {
-            observation = progress?.observe(\.fractionCompleted, options: [.new]) { progress, _ in
-                onFraction(progress.fractionCompleted)
-            }
+        let cancelNow = isCancelled
+        let observeNow = !done
+        lock.unlock()
+        if cancelNow { progress?.cancel() }
+        guard observeNow, let progress else { return }
+        let made = progress.observe(\.fractionCompleted, options: [.new]) { progress, _ in
+            onFraction(progress.fractionCompleted)
         }
+        lock.lock()
+        if done {
+            lock.unlock()
+            made.invalidate()
+            return
+        }
+        observation = made
+        lock.unlock()
     }
 
     func cancel() {
