@@ -291,11 +291,22 @@ enum RicohWaiterSlot {
 final class RicohSingleFlight {
     private var running: Task<Void, Error>?
 
+    /// A joined run that failed belonged to its own attempt (another link, maybe dropped since): its error is not
+    /// this caller's, so this caller then runs its own body once (still never overlapping another run).
     func run(_ body: @escaping @MainActor () async throws -> Void) async throws {
-        if let running { return try await running.value }
+        if let joined = running {
+            do { return try await joined.value } catch {}
+            // Another caller may have started its own run meanwhile: wait for it (a success serves this one too).
+            // Each run is waited for once (a finished one not yet cleared is never waited for again).
+            var seen = [joined]
+            while let other = running, !seen.contains(other) {
+                seen.append(other)
+                if (try? await other.value) != nil { return }
+            }
+        }
         let task = Task { try await body() }
         running = task
-        defer { running = nil }
+        defer { if running == task { running = nil } }
         try await task.value
     }
 }
