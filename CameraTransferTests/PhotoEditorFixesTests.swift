@@ -450,8 +450,11 @@ final class PhotoEditorFixesTests: XCTestCase {
     func testFullSizeSavesUseTheContextWithoutCaching() throws {
         let export = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("CameraTransfer/Core/Editor/Photo/PhotoEditExport.swift"), encoding: .utf8)
-        XCTAssertTrue(export.contains("context: CIContext = PhotoEditRenderService.shared.exportContext"))
+        // Saves draw on the no-caching save contexts (the GPU one in front, the processor one once the app left).
+        XCTAssertTrue(export.contains("drawnSafely(gpu: service.gpuSaveContext, processor: service.processorSaveContext"))
         XCTAssertFalse(PhotoEditRenderService.shared.exportContext === PhotoEditRenderService.shared.context)
+        XCTAssertFalse(PhotoEditRenderService.shared.gpuSaveContext === PhotoEditRenderService.shared.context)
+        XCTAssertFalse(PhotoEditRenderService.shared.processorSaveContext === PhotoEditRenderService.shared.context)
         XCTAssertEqual(PhotoEditLUT.cacheCostLimit, 32 * 1024 * 1024)
     }
 
