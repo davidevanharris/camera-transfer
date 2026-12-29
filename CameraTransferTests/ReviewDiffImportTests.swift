@@ -45,4 +45,55 @@ final class ReviewDiffImportTests: XCTestCase {
         XCTAssertEqual(reads.total, afterSecond, "a complete read is kept for the run")
     }
 
+    // MARK: Metadata changes
+
+    private func change(_ id: String, at seconds: TimeInterval) -> MetadataChangeRecord {
+        MetadataChangeRecord(id: id, sessionID: "s1", kind: .location, appliedAt: Date(timeIntervalSince1970: seconds),
+                             locationChanges: [.init(assetID: "a-\(id)", latitude: 1, longitude: 2)])
+    }
+
+    func testAnUndoMadeWhileTheFileCannotBeReadIsKept() throws {
+        let url = root.appendingPathComponent("metadata-changes.json")
+        let store = MetadataChangeStore(fileURL: url)
+        store.record(change("r1", at: 1_800_000_000))
+        try fm.setAttributes([.posixPermissions: 0], ofItemAtPath: url.path)
+        defer { try? fm.setAttributes([.posixPermissions: 0o644], ofItemAtPath: url.path) }
+        guard (try? Data(contentsOf: url)) == nil else { throw XCTSkip("this file system lets the file be read") }
+
+        store.markUndone(id: "r1", summary: "Removed the location from 1 photo.")
+
+        try fm.setAttributes([.posixPermissions: 0o644], ofItemAtPath: url.path)
+        XCTAssertNotNil(store.records().first?.undoneAt)
+        let reopened = MetadataChangeStore(fileURL: url).records()
+        XCTAssertEqual(reopened.map(\.id), ["r1"])
+        XCTAssertNotNil(reopened.first?.undoneAt, "written once the file reads again: Undo is not offered again")
+        XCTAssertEqual(reopened.first?.undoSummary, "Removed the location from 1 photo.")
+    }
+
+    func testAChangeWhoseSaveFailedIsKeptAndWrittenLater() throws {
+        let folder = root.appendingPathComponent("Importer", isDirectory: true)
+        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appendingPathComponent("metadata-changes.json")
+        let store = MetadataChangeStore(fileURL: url)
+        store.record(change("r1", at: 1_800_000_000))
+        // The file reads, and no new file can be written beside it (a full device behaves the same way).
+        try fm.setAttributes([.posixPermissions: 0o555], ofItemAtPath: folder.path)
+        defer { try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.path) }
+        let probe = folder.appendingPathComponent("probe")
+        if (try? Data([1]).write(to: probe, options: .atomic)) != nil {
+            try? fm.removeItem(at: probe)
+            throw XCTSkip("this file system lets the folder be written")
+        }
+
+        store.record(change("r2", at: 1_800_000_100))
+        store.markUndone(id: "r1", summary: "Restored")
+        XCTAssertEqual(Set(store.records().map(\.id)), ["r1", "r2"], "kept in memory")
+
+        try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.path)
+        store.record(change("r3", at: 1_800_000_200))
+        let reopened = MetadataChangeStore(fileURL: url).records()
+        XCTAssertEqual(reopened.map(\.id), ["r3", "r2", "r1"], "the change whose save failed is written with the next one")
+        XCTAssertNotNil(reopened.first { $0.id == "r1" }?.undoneAt, "and so is the undo")
+    }
+
 }

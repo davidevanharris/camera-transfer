@@ -200,9 +200,13 @@ final class MetadataChangeStore: @unchecked Sendable {
 
     let fileURL: URL
     private let lock = NSLock()
-    /// Changes recorded while the file was there but could not be read (a phone locked since it started): kept
-    /// here, never written over the file, and added to it once it can be read. Under `lock`.
+    /// Changes recorded while the file was there but could not be read (a phone locked since it started), or whose
+    /// save failed: kept here, never written over the file, and added to it once it can be read and the save
+    /// succeeds. Under `lock`.
     private var pending: [MetadataChangeRecord] = []
+    /// Undos of changes already in the file, made while it could not be read (or whose save failed): applied to the
+    /// file at its next readable save, and shown as undone meanwhile. Under `lock`.
+    private var pendingUndos: [String: (date: Date, summary: String?)] = [:]
 
     init(fileURL: URL) {
         self.fileURL = fileURL
@@ -212,8 +216,14 @@ final class MetadataChangeStore: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         let loaded = load()
-        return (pending + loaded.records.filter { record in !pending.contains { $0.id == record.id } })
-            .sorted { $0.appliedAt > $1.appliedAt }
+        let all = mergedLocked(loaded).sorted { $0.appliedAt > $1.appliedAt }
+        // What was held while the file could not be read is written once it reads again (as Import History does).
+        if !pending.isEmpty || !pendingUndos.isEmpty, !loaded.cannotRead, !loaded.wholeFileUnreadable,
+           save(Array(all.prefix(MetadataChangeStore.limit)), keeping: loaded.damaged) {
+            pending = []
+            pendingUndos = [:]
+        }
+        return all
     }
 
     /// The changes made to one import's photos, newest first.
@@ -226,19 +236,20 @@ final class MetadataChangeStore: @unchecked Sendable {
         defer { lock.unlock() }
         let loaded = load()
         if loaded.cannotRead {
-            pending.removeAll { $0.id == record.id }
-            pending.append(record)
+            holdLocked(record)
             return
         }
         guard !loaded.wholeFileUnreadable else { return }
-        let earlier = pending
-        pending = []
         // With the changes recorded while the file could not be read (they are newer than its copies).
-        var all = loaded.records.filter { existing in existing.id != record.id && !earlier.contains { $0.id == existing.id } }
-        all.append(contentsOf: earlier.filter { $0.id != record.id })
+        var all = mergedLocked(loaded).filter { $0.id != record.id }
         all.insert(record, at: 0)
         all.sort { $0.appliedAt > $1.appliedAt }
-        save(Array(all.prefix(MetadataChangeStore.limit)), keeping: loaded.damaged)
+        if save(Array(all.prefix(MetadataChangeStore.limit)), keeping: loaded.damaged) {
+            pending = []
+            pendingUndos = [:]
+        } else {
+            holdLocked(record)
+        }
     }
 
     /// Marks a change as undone (so History stops offering it).
@@ -246,22 +257,46 @@ final class MetadataChangeStore: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         let loaded = load()
-        if loaded.cannotRead, let index = pending.firstIndex(where: { $0.id == id }) {
-            pending[index].undoneAt = date
-            pending[index].undoSummary = summary
+        if loaded.cannotRead {
+            if let index = pending.firstIndex(where: { $0.id == id }) {
+                pending[index].undoneAt = date
+                pending[index].undoSummary = summary
+            } else {
+                // Already in the file: written once the file can be read.
+                pendingUndos[id] = (date, summary)
+            }
             return
         }
-        guard !loaded.cannotRead, !loaded.wholeFileUnreadable,
-              var found = (pending + loaded.records).first(where: { $0.id == id }) else { return }
-        let earlier = pending
-        pending = []
-        found.undoneAt = date
-        found.undoSummary = summary
-        var all = loaded.records.filter { existing in existing.id != id && !earlier.contains { $0.id == existing.id } }
-        all.append(contentsOf: earlier.filter { $0.id != id })
-        all.append(found)
+        guard !loaded.wholeFileUnreadable else { return }
+        var all = mergedLocked(loaded)
+        guard let index = all.firstIndex(where: { $0.id == id }) else { return }
+        all[index].undoneAt = date
+        all[index].undoSummary = summary
+        let found = all[index]
         all.sort { $0.appliedAt > $1.appliedAt }
-        save(all, keeping: loaded.damaged)
+        if save(all, keeping: loaded.damaged) {
+            pending = []
+            pendingUndos = [:]
+        } else {
+            holdLocked(found)
+        }
+    }
+
+    /// The file's changes with those held here: held changes replace the file's copies, held undos are applied.
+    private func mergedLocked(_ loaded: Loaded) -> [MetadataChangeRecord] {
+        var all = loaded.records.filter { record in !pending.contains { $0.id == record.id } } + pending
+        for index in all.indices {
+            if let undo = pendingUndos[all[index].id], all[index].undoneAt == nil {
+                all[index].undoneAt = undo.date
+                all[index].undoSummary = undo.summary
+            }
+        }
+        return all
+    }
+
+    private func holdLocked(_ record: MetadataChangeRecord) {
+        pending.removeAll { $0.id == record.id }
+        pending.append(record)
     }
 
     private struct Loaded {
@@ -296,11 +331,12 @@ final class MetadataChangeStore: @unchecked Sendable {
         return result
     }
 
-    private func save(_ records: [MetadataChangeRecord], keeping damaged: [Any]) {
+    /// False when nothing was written.
+    private func save(_ records: [MetadataChangeRecord], keeping damaged: [Any]) -> Bool {
         guard let encoded = try? JSONEncoder().encode(records),
               let objects = try? JSONSerialization.jsonObject(with: encoded) as? [Any],
-              let data = try? JSONSerialization.data(withJSONObject: objects + damaged) else { return }
+              let data = try? JSONSerialization.data(withJSONObject: objects + damaged) else { return false }
         try? FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? data.write(to: fileURL, options: .atomic)
+        return (try? data.write(to: fileURL, options: .atomic)) != nil
     }
 }
