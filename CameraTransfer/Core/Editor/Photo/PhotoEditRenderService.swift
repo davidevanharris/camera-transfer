@@ -91,6 +91,10 @@ final class PhotoEditRenderService: @unchecked Sendable {
     /// For full-resolution saves: keeps no intermediate images, so a 60 MP render does not hold
     /// several full-size buffers in the cache shared with the preview. CPU in the background too.
     var exportContext: CIContext { BackgroundCompute.cpuOnly ? cpuExportContext : gpuExportContext }
+    /// The export contexts by kind, for a save that must be drawn again on the processor when the app left the
+    /// screen while the GPU drew it (`PhotoEditExporter.write`).
+    var gpuSaveContext: CIContext { gpuExportContext }
+    var processorSaveContext: CIContext { cpuExportContext }
     private let gpuContext: CIContext
     private let gpuExportContext: CIContext
     private let injected: Bool

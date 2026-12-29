@@ -45,6 +45,9 @@ final class ResultsSyncCoordinatorTests: XCTestCase {
         var exportsWithAnalyses = 0
         var imported: [[ResultsDocument]] = []
         var nextSummary = ResultsImportSummary()
+        /// nil: the engine does not know (analyses are built each time, as before).
+        var revision: Int?
+        func analysisRevision() -> Int? { revision }
 
         func exportDocument(includeAnalyses: Bool) async -> ResultsDocument {
             exports += 1
@@ -72,14 +75,17 @@ final class ResultsSyncCoordinatorTests: XCTestCase {
     }
 
     private func make(transport: InMemoryResultsTransport?, engine: FakeEngine, scheduler: FakeScheduler,
-                      written: UserDefaults? = nil) -> ResultsSyncCoordinator {
+                      written: UserDefaults? = nil, inBackground: @escaping @MainActor () -> Bool = { false },
+                      clock: @escaping () -> Date = { Date(timeIntervalSince1970: 1_800_000_000) },
+                      mergeInterval: TimeInterval = 300) -> ResultsSyncCoordinator {
         ResultsSyncCoordinator(engine: engine, makeTransport: { transport }, scheduler: scheduler, debounce: 20,
-                               enabled: { [unowned self] in self.on }, now: { Date(timeIntervalSince1970: 1_800_000_000) },
+                               enabled: { [unowned self] in self.on }, now: clock,
                                keepAlive: { [unowned self] in
                                    self.keepAlivesBegun += 1
                                    return { Task { @MainActor in self.keepAlivesEnded += 1 } }
                                },
-                               writtenDefaults: written ?? UserDefaults(suiteName: "results-sync-written-\(UUID().uuidString)")!)
+                               writtenDefaults: written ?? UserDefaults(suiteName: "results-sync-written-\(UUID().uuidString)")!,
+                               isAppInBackground: inBackground, mergeDelay: 3, mergeInterval: mergeInterval)
     }
 
     private func mark(_ engine: FakeEngine, _ index: Int) {
@@ -167,7 +173,9 @@ final class ResultsSyncCoordinatorTests: XCTestCase {
         XCTAssertEqual(coordinator.status, .upToDate(Date(timeIntervalSince1970: 1_800_000_000)))
     }
 
-    func testLeavingTheScreenWritesAnalysesTooAndCancelsTheWait() async {
+    /// Leaving the app writes the marks that wait, never the analyses: building them read every analysis back into
+    /// memory as the app went into the background (before, analyses were written here too).
+    func testLeavingTheScreenWritesMarksOnlyAndCancelsTheWait() async {
         let transport = InMemoryResultsTransport()
         let engine = FakeEngine()
         let scheduler = FakeScheduler()
@@ -177,10 +185,12 @@ final class ResultsSyncCoordinatorTests: XCTestCase {
         await coordinator.untilIdle()
         let withAnalyses = engine.exportsWithAnalyses
         mark(engine, 2)
+        engine.revision = 99  // an analysis was stored since the last write
         coordinator.localChanged()
         coordinator.appEnteredBackground()
         await coordinator.untilIdle()
-        XCTAssertEqual(engine.exportsWithAnalyses, withAnalyses + 1)
+        XCTAssertEqual(engine.exportsWithAnalyses, withAnalyses, "no analysis read back as the app leaves")
+        XCTAssertGreaterThan(engine.exports, 0)
         XCTAssertEqual(scheduler.waiting, 0)
     }
 
@@ -353,7 +363,8 @@ final class ResultsSyncCoordinatorTests: XCTestCase {
         for index in 0..<64 { analyse(engine, index) }
         mark(engine, 1)
         on = true
-        let coordinator = make(transport: transport, engine: engine, scheduler: FakeScheduler())
+        let scheduler = FakeScheduler()
+        let coordinator = make(transport: transport, engine: engine, scheduler: scheduler, mergeInterval: 0)
         coordinator.start(observeApp: false)
         await coordinator.untilIdle()
         let shardNames = transport.fileNames.filter { $0.contains("-analysis-") }
@@ -364,7 +375,8 @@ final class ResultsSyncCoordinatorTests: XCTestCase {
         let before = Dictionary(uniqueKeysWithValues: transport.fileNames.map { ($0, transport.data(named: $0)!) })
         let writes = transport.writeCount
         analyse(engine, 500)
-        coordinator.appEnteredBackground()
+        coordinator.appReturned()  // analyses go while the app is in front
+        scheduler.advance(3)
         await coordinator.untilIdle()
         XCTAssertEqual(transport.writeCount, writes + 1, "one shard uploaded")
         let shard = ResultsSyncPart.analysis(shard: ResultsSyncPart.shard(ofSlot: ResultsPhotoKey.file(ResultsSamples.file(500))!))
@@ -493,5 +505,102 @@ final class ResultsSyncCoordinatorTests: XCTestCase {
         coordinator.appBecameActive()
         await coordinator.untilIdle()
         XCTAssertNotEqual(coordinator.status, .accountChanged)
+    }
+
+    // MARK: Memory in the background (crash audit, December 2026)
+
+    /// Launched in the background (overnight analysis): no merge and no write until the app is in front.
+    func testABackgroundLaunchWaitsForTheAppBeforeTheFirstMerge() async {
+        let transport = InMemoryResultsTransport()
+        let engine = FakeEngine()
+        mark(engine, 1)
+        on = true
+        var background = true
+        let coordinator = make(transport: transport, engine: engine, scheduler: FakeScheduler(), inBackground: { background })
+        coordinator.start(observeApp: false)
+        await coordinator.untilIdle()
+        XCTAssertTrue(engine.imported.isEmpty, "nothing read beside the background work")
+        XCTAssertEqual(engine.exports, 0)
+        XCTAssertEqual(transport.writeCount, 0)
+        background = false
+        coordinator.appReturned()
+        await coordinator.untilIdle()
+        XCTAssertEqual(engine.imported.count, 1, "merged once the app is in front")
+        XCTAssertGreaterThan(transport.writeCount, 0)
+    }
+
+    /// Back in the app: one merge, a few seconds later, then none for five minutes (Control Center, banners).
+    func testReturnsMergeAtMostOnceEveryFewMinutesAndNotAtOnce() async {
+        let transport = InMemoryResultsTransport()
+        let engine = FakeEngine()
+        let scheduler = FakeScheduler()
+        var clock = Date(timeIntervalSince1970: 1_800_000_000)
+        on = true
+        let coordinator = make(transport: transport, engine: engine, scheduler: scheduler, clock: { clock })
+        coordinator.start(observeApp: false)
+        await coordinator.untilIdle()
+        XCTAssertEqual(engine.imported.count, 1, "the launch merge")
+        coordinator.appReturned()
+        XCTAssertEqual(scheduler.waiting, 0, "just merged at launch")
+        clock = clock.addingTimeInterval(301)
+        coordinator.appReturned()
+        coordinator.appReturned()
+        await coordinator.untilIdle()
+        XCTAssertEqual(engine.imported.count, 1, "not at the same instant as the return")
+        XCTAssertEqual(scheduler.waiting, 1, "one merge waits, however many returns")
+        scheduler.advance(3)
+        await coordinator.untilIdle()
+        XCTAssertEqual(engine.imported.count, 2)
+        clock = clock.addingTimeInterval(60)
+        coordinator.appReturned()
+        XCTAssertEqual(scheduler.waiting, 0, "not again within five minutes")
+        // Leaving before the waiting merge runs cancels it.
+        clock = clock.addingTimeInterval(400)
+        coordinator.appReturned()
+        coordinator.appEnteredBackground()
+        scheduler.advance(3)
+        await coordinator.untilIdle()
+        XCTAssertEqual(engine.imported.count, 2, "no merge started for an app that left")
+    }
+
+    /// The revision the analyses were written at is kept across launches: a relaunch with no new analysis does not
+    /// read every analysis back into memory to find nothing changed.
+    func testARelaunchWithNoNewAnalysisDoesNotBuildTheAnalysesAgain() async {
+        let transport = InMemoryResultsTransport()
+        let engine = FakeEngine()
+        let written = UserDefaults(suiteName: "results-sync-written-\(UUID().uuidString)")!
+        analyse(engine, 1)
+        engine.revision = 7
+        on = true
+        let first = make(transport: transport, engine: engine, scheduler: FakeScheduler(), written: written)
+        first.start(observeApp: false)
+        await first.untilIdle()
+        XCTAssertEqual(engine.exportsWithAnalyses, 1)
+        let second = make(transport: transport, engine: engine, scheduler: FakeScheduler(), written: written)
+        second.start(observeApp: false)
+        await second.untilIdle()
+        XCTAssertEqual(engine.exportsWithAnalyses, 1, "unchanged since the last launch: not built again")
+        engine.revision = 8
+        let third = make(transport: transport, engine: engine, scheduler: FakeScheduler(), written: written)
+        third.start(observeApp: false)
+        await third.untilIdle()
+        XCTAssertEqual(engine.exportsWithAnalyses, 2, "a new analysis is sent")
+    }
+
+    /// The analysis cache's revision goes on across launches, and changes when an analysis is stored.
+    func testTheAnalysisRevisionSurvivesARelaunch() throws {
+        let folder = CullTestSupport.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let defaults = UserDefaults(suiteName: "cull-revision-\(UUID().uuidString)")!
+        let cache = CullAnalysisCache(directory: folder, timer: { _, _ in }, revisionDefaults: defaults)
+        var analysis = FrameAnalysis()
+        analysis.subjectSharpness = 0.4
+        for index in 0..<3 { cache.store(analysis, forKey: "rev\(index)") }
+        cache.flush()
+        let revision = cache.revision
+        let relaunched = CullAnalysisCache(directory: folder, timer: { _, _ in }, revisionDefaults: defaults)
+        XCTAssertEqual(relaunched.revision, revision, "same analyses, same revision after a relaunch")
+        relaunched.store(analysis, forKey: "rev9")
+        XCTAssertNotEqual(relaunched.revision, revision)
     }
 }
