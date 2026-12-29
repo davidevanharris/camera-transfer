@@ -293,6 +293,10 @@ final class ResultsDecisionLedger: @unchecked Sendable {
             return retrySnapshotLocked(contents)
         }
         var loaded = Contents()
+        // The log before the file (a fold in between then still leaves every change in what was read), and a log
+        // that cannot be read is waited for like the file, never taken for "no changes".
+        let logLines = ChangeLog.read(logURL)
+        if logLines == nil { snapshotUnreadable = true }
         switch ChangeLog.readSnapshot(fileURL) {
         case .data(let data):
             if let decoded = try? JSONDecoder().decode(Contents.self, from: data) { loaded = decoded }
@@ -303,7 +307,7 @@ final class ResultsDecisionLedger: @unchecked Sendable {
         }
         // Then what changed since, in order (a torn last line is skipped).
         let decoder = JSONDecoder()
-        for line in ChangeLog.read(logURL) {
+        for line in logLines ?? [] {
             guard let change = try? decoder.decode(LogLine.self, from: line) else { continue }
             if let key = change.k {
                 loaded.stamps[key] = change.s
@@ -318,10 +322,18 @@ final class ResultsDecisionLedger: @unchecked Sendable {
     /// The file could not be read before: tries again, and once it can be, puts its times under the ones changed
     /// since (the log's and this run's, which are newer).
     private func retrySnapshotLocked(_ partial: Contents) -> Contents {
+        guard let logLines = ChangeLog.read(logURL) else { return partial }
         let read = ChangeLog.readSnapshot(fileURL)
         if case .unreadable = read { return partial }
         var merged = Contents()
         if case .data(let data) = read, let decoded = try? JSONDecoder().decode(Contents.self, from: data) { merged = decoded }
+        // The log's changes (some only there), then this run's over them.
+        let decoder = JSONDecoder()
+        for line in logLines {
+            guard let change = try? decoder.decode(LogLine.self, from: line) else { continue }
+            if let key = change.k { merged.stamps[key] = change.s }
+            if let high = change.h { merged.highWater = max(merged.highWater, high) }
+        }
         merged.stamps.merge(partial.stamps) { _, newer in newer }
         for key in removedWhileUnreadable { merged.stamps[key] = nil }
         merged.highWater = max(merged.highWater, partial.highWater)

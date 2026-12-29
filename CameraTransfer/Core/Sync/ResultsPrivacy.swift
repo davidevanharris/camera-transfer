@@ -195,6 +195,8 @@ enum ResultsFileCodec {
 enum ResultsInstallID {
     private static let lock = NSLock()
     nonisolated(unsafe) private static var cached: String?
+    /// The one ID used in this run while the stored one cannot be read (never saved; see `isProvisional`).
+    nonisolated(unsafe) private static var provisional: String?
 
     static var fileURL: URL { ResultsDecisionLedger.directory.appendingPathComponent("install-id") }
 
@@ -203,9 +205,23 @@ enum ResultsInstallID {
         defer { lock.unlock() }
         if let cached { return cached }
         let found = lookUp(at: fileURL)
-        // An ID that could not be read is used for now only: the stored one is read again next time.
-        if found.stored { cached = found.id }
+        // An ID that could not be read is used for now only: the stored one is read again next time. The same one
+        // for the whole run, so what is made meanwhile agrees.
+        guard found.stored else {
+            if let provisional { return provisional }
+            provisional = found.id
+            return found.id
+        }
+        cached = found.id
         return found.id
+    }
+
+    /// Whether `id` is this run's stand-in for an install ID that could not be read: nothing is read from or written
+    /// to other devices under it (they would take this device for a new one).
+    static func isProvisional(_ id: String) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return provisional == id
     }
 
     /// The ID stored at `url`, made (and stored, excluded from backups) when there is none.

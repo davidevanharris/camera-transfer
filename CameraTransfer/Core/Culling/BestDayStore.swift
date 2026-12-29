@@ -12,6 +12,11 @@ final class BestDayStore: @unchecked Sendable {
         var version = Contents.currentVersion
         var records: [BestDayRecord] = []
         var queue = BestDayQueue()
+        /// Not saved: this was read while the file was there but could not be read (it holds none of the file's
+        /// days). `save` never writes it over the file.
+        var fromUnreadableFile = false
+
+        private enum CodingKeys: String, CodingKey { case version, records, queue }
     }
 
     /// The most finished days remembered; the ones run longest ago go first beyond this.
@@ -44,6 +49,9 @@ final class BestDayStore: @unchecked Sendable {
     func save(_ contents: Contents) -> Bool {
         lock.lock()
         defer { lock.unlock() }
+        // Built from a read that could not see the file: written over it, the file's days would be lost (the file
+        // may have become readable since). Refused; the caller reads again later.
+        guard !contents.fromUnreadableFile else { return false }
         return saveLocked(contents)
     }
 
@@ -105,7 +113,9 @@ final class BestDayStore: @unchecked Sendable {
         case .missing: return Contents()
         case .unreadable:
             keepFile = true
-            return Contents()
+            var contents = Contents()
+            contents.fromUnreadableFile = true
+            return contents
         case .data(let contents): data = contents
         }
         guard let contents = try? JSONDecoder().decode(Contents.self, from: data) else {

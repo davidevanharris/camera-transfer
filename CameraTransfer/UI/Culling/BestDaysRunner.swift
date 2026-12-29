@@ -165,6 +165,12 @@ final class BestDaysRunner {
         if persistent {
             let store = self.store
             var contents = await Task.detached(priority: .userInitiated) { store.load() }.value
+            // Read while the saved days could not be (a phone not unlocked since it started): nothing from that read
+            // is saved; read again next time.
+            if contents.fromUnreadableFile {
+                loaded = false
+                return
+            }
             let before = contents.queue
             contents.queue.restoreAfterRelaunch()
             queue = contents.queue
