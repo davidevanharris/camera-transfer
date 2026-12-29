@@ -50,3 +50,25 @@ enum AutoAddDeletion: Equatable {
         return .delete
     }
 }
+
+/// The JPEGs Sony auto mode has had confirmed by Photos while the app runs (name, size, hash). A camera that
+/// missed the 226 and sends a file again after auto mode removed the confirmed copy is not added to Photos a
+/// second time: the receiver's same-contents check no longer sees the removed copy, this record does.
+struct DeliveredFileRecord {
+    private var keys: Set<String> = []
+    /// Bounded: far more than one session's resends can reach back to.
+    static let limit = 5000
+
+    private static func key(name: String, identity: ExportedFileIdentity) -> String {
+        "\(name.lowercased())|\(identity.size)|\(identity.sha256)"
+    }
+
+    func contains(name: String, identity: ExportedFileIdentity) -> Bool {
+        keys.contains(Self.key(name: name, identity: identity))
+    }
+
+    mutating func insert(name: String, identity: ExportedFileIdentity) {
+        if keys.count >= Self.limit { keys.removeAll(keepingCapacity: true) }
+        keys.insert(Self.key(name: name, identity: identity))
+    }
+}

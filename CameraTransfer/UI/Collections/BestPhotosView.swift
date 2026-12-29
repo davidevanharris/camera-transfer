@@ -79,8 +79,9 @@ final class BestPhotosModel {
         autoHandled = Set(run.albumHandled)
         currentRun = run
         pinned = run.isFinished ? run.picks : nil
-        countRange()
-        if run.isFinished || photoCount <= BestPhotosPlan.askAbove { self.run() } else { askCount = photoCount }
+        countRange { model in
+            if run.isFinished || model.photoCount <= BestPhotosPlan.askAbove { model.run() } else { model.askCount = model.photoCount }
+        }
     }
 
     /// What is saved for the run on screen, from what the screen knows now.
@@ -297,19 +298,21 @@ final class BestPhotosModel {
             let batch = autoQueue
             autoQueue = []
             let target = await CollectionAlbums.target(title)
+            // A batch taken before the run changed still goes to its own run's album: its photos are already
+            // saved as handled for that run, so dropping it here would leave them out of the album for good.
+            // Only what is shown (and a failure) belongs to the run on screen.
+            let current = generation == autoGeneration
             guard let album = target.album else {
-                failAuto(NewAlbumName.failureMessage(target.problem))
+                if current { failAuto(NewAlbumName.failureMessage(target.problem)) }
                 break
             }
-            // The run changed while the album was looked up: this batch belongs to the earlier run, the album too.
-            guard generation == autoGeneration else { break }
             do {
                 let added = try await CollectionAlbums.add(batch, to: album)
                 guard generation == autoGeneration else { break }
                 autoAdded += added.count
                 autoNote = autoAdded > 0 ? NewFavoritesAlbumSettings.addedNote(count: autoAdded, title: title) : nil
             } catch {
-                failAuto(NewAlbumName.failureMessage(error.localizedDescription))
+                if generation == autoGeneration { failAuto(NewAlbumName.failureMessage(error.localizedDescription)) }
             }
         }
         if generation == autoGeneration { autoDraining = false }
@@ -355,13 +358,26 @@ final class BestPhotosModel {
                                earlierFavorites: earlierFavoriteCount)
     }
 
-    /// Counts the photos and videos of the range.
-    private func countRange() {
-        let options = PHFetchOptions()
-        options.predicate = NSPredicate(format: "creationDate >= %@ AND creationDate < %@", range.start as NSDate, range.end as NSDate)
-        let assets = PHAsset.fetchAssets(with: options)
-        photoCount = assets.countOfAssets(with: .image)
-        videoCount = assets.countOfAssets(with: .video)
+    @ObservationIgnored private var countTask: Task<Void, Never>?
+
+    /// Counts the photos and videos of the range off the main thread (a long range of a large library held the
+    /// screen on the tap), then goes on with `next`, unless the range changed or another count began meanwhile.
+    private func countRange(then next: @escaping @MainActor (BestPhotosModel) -> Void) {
+        countTask?.cancel()
+        let range = self.range
+        countTask = Task { [weak self] in
+            let counts = await Task.detached(priority: .userInitiated) { () -> (photos: Int, videos: Int) in
+                let options = PHFetchOptions()
+                options.predicate = NSPredicate(format: "creationDate >= %@ AND creationDate < %@",
+                                                range.start as NSDate, range.end as NSDate)
+                let assets = PHAsset.fetchAssets(with: options)
+                return (assets.countOfAssets(with: .image), assets.countOfAssets(with: .video))
+            }.value
+            guard let self, !Task.isCancelled, self.range == range, !self.started else { return }
+            self.photoCount = counts.photos
+            self.videoCount = counts.videos
+            next(self)
+        }
     }
 
     /// Counts the range, asks first when it is large, then starts a new run.
@@ -369,11 +385,12 @@ final class BestPhotosModel {
         resetFavoriteLog()
         currentRun = nil
         pinned = nil
-        countRange()
-        if photoCount > BestPhotosPlan.askAbove {
-            askCount = photoCount
-        } else {
-            run()
+        countRange { model in
+            if model.photoCount > BestPhotosPlan.askAbove {
+                model.askCount = model.photoCount
+            } else {
+                model.run()
+            }
         }
     }
 
@@ -408,6 +425,9 @@ final class BestPhotosModel {
 
     /// Closes the screen. The run stays in Recent Runs with what was done so far; nothing is deleted.
     func close() {
+        // A count still running must not start a run on a closed screen.
+        countTask?.cancel()
+        countTask = nil
         if started { saveNow() }
         saveTask?.cancel()
         saveTask = nil

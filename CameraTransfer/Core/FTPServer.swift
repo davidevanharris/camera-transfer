@@ -478,8 +478,10 @@ final class FTPControlConnection: @unchecked Sendable {
     }
 
     private func connectActive(host: String, port: UInt16) {
-        if transferInProgress {
-            abortDataTransfer()
+        // As for PASV: a STOR still waiting for its data connection must not start on the new one. The session
+        // already took this PORT's active mode, so that stays.
+        if transferInProgress || pendingTransfer != nil {
+            abortDataTransfer(keepingDataMode: true)
         }
         resetDataChannel()
         guard let nwPort = NWEndpoint.Port(rawValue: port) else { return }
@@ -623,7 +625,7 @@ final class FTPControlConnection: @unchecked Sendable {
     }
 
     /// Silently abandons any transfer in progress (ABOR, new PASV/PORT, or connection closing).
-    private func abortDataTransfer() {
+    private func abortDataTransfer(keepingDataMode: Bool = false) {
         transferGeneration += 1
         let hadTransfer = transferInProgress || pendingTransfer != nil
         transferInProgress = false
@@ -631,7 +633,7 @@ final class FTPControlConnection: @unchecked Sendable {
         closeFileHandle()
         resetDataChannel()
         if hadTransfer {
-            session.transferAborted()
+            session.transferAborted(keepingDataMode: keepingDataMode)
         }
     }
 

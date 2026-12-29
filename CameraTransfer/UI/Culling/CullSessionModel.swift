@@ -146,6 +146,9 @@ final class CullSessionModel {
     private(set) var reopenedFrames: Set<CullContentID> = []
     /// Bursts the person finished this session with frames left undecided (`finishBurst`).
     private(set) var finishedFrames: Set<CullContentID> = []
+    /// Member ids `finishBurst` recorded as reviewed this session: an undo that makes the burst new again takes
+    /// them back, so Import does not count those files as reviewed.
+    @ObservationIgnored private var recordedReviewed: Set<CullContentID> = []
     var loadedCount = 0
     /// How many photos the listing will read, when known up front (Apple Photos); 0 otherwise.
     var loadedTotal = 0
@@ -882,6 +885,7 @@ final class CullSessionModel {
         reviewedEarlier = []
         reopenedFrames = []
         finishedFrames = []
+        recordedReviewed = []
         favorites = []
         pendingFavorites = [:]
         favoritesLoadedAt = nil
@@ -936,6 +940,7 @@ final class CullSessionModel {
         reviewedEarlier = CullReviewedEarlier.items(loaded, decisions: decisions, index: decisionStore.reviewHistory?.index())
         reopenedFrames = []
         finishedFrames = []
+        recordedReviewed = []
         progressTotal = loaded.count
         progressDone = 0
         appendLog("\(loaded.count) shots (\(loaded.reduce(0) { $0 + $1.files.count }) files); \(decisions.count) already decided; \(reviewedEarlier.count) reviewed earlier")
@@ -2115,7 +2120,9 @@ extension CullSessionModel {
         let undecided = burst.frameIDs.filter { decision($0) == .undecided }
         finishedFrames.formUnion(burst.frameIDs)
         guard !undecided.isEmpty, let history = decisionStore.reviewHistory else { return }
-        history.recordReviewed(undecided.flatMap { item($0)?.memberIDs ?? [$0] })
+        let members = undecided.flatMap { item($0)?.memberIDs ?? [$0] }
+        history.recordReviewed(members)
+        recordedReviewed.formUnion(members)
     }
 
     /// After an undo: a burst finished by leaving it once decided is new again when the undo left it with no
@@ -2125,6 +2132,11 @@ extension CullSessionModel {
         for burst in bursts where burst.frameIDs.contains(where: { finishedFrames.contains($0) })
             && !CullReviewedEarlier.wasStarted(decisions: burst.frameIDs.map { decision($0) }) {
             finishedFrames.subtract(burst.frameIDs)
+            // The "reviewed" lines `finishBurst` wrote for its undecided frames are taken back too.
+            let members = burst.frameIDs.flatMap { item($0)?.memberIDs ?? [$0] }.filter { recordedReviewed.contains($0) }
+            guard !members.isEmpty else { continue }
+            recordedReviewed.subtract(members)
+            decisionStore.reviewHistory?.record(.undecided, for: members)
         }
     }
 

@@ -42,6 +42,9 @@ final class UndoCenter {
     /// ("Photos did not take them out of the album…"): it was only announced to VoiceOver, so a refusal
     /// by Photos showed nothing at all.
     private(set) var outcomeNote: String?
+    /// Whether the banner draws anything (an offer or an outcome note): the room it needs at the bottom
+    /// is reserved for both, so the note never covers a screen's bottom buttons.
+    var reservesBottomRoom: Bool { current != nil || outcomeNote != nil }
     /// How long the outcome stays (tests use 0 and call `clearOutcomeNote`).
     @ObservationIgnored var outcomeNoteDuration: TimeInterval = 4
     @ObservationIgnored private var noteTimer: Task<Void, Never>?

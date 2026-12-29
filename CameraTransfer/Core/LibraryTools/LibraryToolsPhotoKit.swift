@@ -351,6 +351,24 @@ enum LTIndexer {
         return manifest
     }
 
+    /// The photos whose prints and subject must go after an update, and the months that hold them. A changed
+    /// picture (edited, resized, re-dated) needs new ones. A touched photo with no old record to compare with
+    /// is dropped too: the app may have ended after an earlier run of these same changes removed the record
+    /// (a new photo has nothing to drop).
+    static func staleAnalysis(touched: Set<String>, fresh: [LTAsset], old: [String: LTAsset]) -> (Set<String>, [String]) {
+        var stale = touched.subtracting(Set(fresh.map(\.id)))
+        var months = Set(old.values.map { LTShardKey.key(for: $0.created) })
+        for record in fresh {
+            if let previous = old[record.id] {
+                if !previous.samePicture(as: record) { stale.insert(record.id) }
+            } else {
+                stale.insert(record.id)
+                months.insert(LTShardKey.key(for: record.created))
+            }
+        }
+        return (stale, months.sorted())
+    }
+
     private static func incremental(since token: PHPersistentChangeToken, store: LTIndexStore,
                                     manifest start: LTIndexStore.Manifest, control: LTRunControl) throws -> LTIndexStore.Manifest {
         var manifest = start
@@ -385,15 +403,8 @@ enum LTIndexer {
             }
             try control.check()
             let old = store.remove(deleted.union(touched), dropAnalysisOf: deleted, manifest: &manifest)
-            // A changed picture (edited, resized, re-dated) needs new prints and a new subject.
-            let freshIDs = Set(fresh.map(\.id))
-            var stale = touched.subtracting(freshIDs)
-            for record in fresh {
-                if let previous = old[record.id], !previous.samePicture(as: record) {
-                    stale.insert(record.id)
-                }
-            }
-            store.dropAnalysis(of: stale, in: Array(Set(old.values.map { LTShardKey.key(for: $0.created) })))
+            let (stale, months) = staleAnalysis(touched: touched, fresh: fresh, old: old)
+            store.dropAnalysis(of: stale, in: months)
             store.insert(fresh, manifest: &manifest)
         }
         manifest.token = LTPhotoKit.archive(newToken)

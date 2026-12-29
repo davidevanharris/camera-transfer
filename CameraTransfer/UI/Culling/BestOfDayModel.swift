@@ -75,6 +75,8 @@ final class BestOfDayModel {
     @ObservationIgnored private let gridImages = NSCache<NSString, UIImage>()
     @ObservationIgnored private var videoScope: VideoScope?
     @ObservationIgnored private var videoTask: Task<Void, Never>?
+    /// Which video run owns `videoTask`: an old cancelled run ending after a restart must not clear the new one.
+    @ObservationIgnored private var videoGeneration = 0
     @ObservationIgnored private var watchTask: Task<Void, Never>?
     @ObservationIgnored private var gazeTask: Task<Void, Never>?
     @ObservationIgnored private var videoIndex: [CullContentID: Int] = [:]
@@ -205,6 +207,14 @@ final class BestOfDayModel {
         videoScope = .folder(folder, day)
         session.start(FileCullSource(folder: folder))
         watch()
+    }
+
+    /// A card, folder or import session opened here, not a day of the Best Photos queue: the overnight queue
+    /// must not replace it.
+    var holdsNonDaySession: Bool {
+        guard session.hasSession else { return false }
+        if case .photos(.day)? = videoScope { return false }
+        return true
     }
 
     func close() {
@@ -476,6 +486,8 @@ final class BestOfDayModel {
     private func startVideos() {
         guard settings.videoShare != .none, !stoppedByUser, let scope = videoScope, videoTask == nil else { return }
         isAnalysingVideos = true
+        videoGeneration += 1
+        let generation = videoGeneration
         videoTask = Task { [weak self] in
             let found: [BestVideoItem] = await Task.detached(priority: .userInitiated) { () -> [BestVideoItem] in
                 switch scope {
@@ -487,14 +499,16 @@ final class BestOfDayModel {
             self.videos = found
             self.videoIndex = Dictionary(found.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
             self.videoFavorites = Set(found.filter(\.favorite).map(\.id))
-            await self.analyseVideos(found)
+            await self.analyseVideos(found, generation: generation)
         }
     }
 
-    private func analyseVideos(_ list: [BestVideoItem]) async {
+    private func analyseVideos(_ list: [BestVideoItem], generation: Int) async {
         defer {
-            isAnalysingVideos = false
-            videoTask = nil
+            if videoGeneration == generation {
+                isAnalysingVideos = false
+                videoTask = nil
+            }
         }
         guard !list.isEmpty else { return }
         let work = pausedVideoWork ?? BackgroundWork(kind: .cullingAnalysis)
@@ -598,8 +612,12 @@ final class BestOfDayModel {
     /// others stop (and start again when their video is opened), so a few long videos opened in turn never
     /// analyse all at once.
     func clipFinder(for video: BestVideoItem) -> ClipFinderModel {
-        for (id, other) in clipFinders where id != video.id { other.stop() }
-        if let existing = clipFinders[video.id] { return existing }
+        for (id, other) in clipFinders where id != video.id { other.stopForOther() }
+        if let existing = clipFinders[video.id] {
+            // Stopped only because another video was opened: it goes on (after this view update).
+            if existing.stoppedForOther { Task { @MainActor in existing.resumeIfStoppedForOther() } }
+            return existing
+        }
         let finder = ClipFinderModel(video: video)
         clipFinders[video.id] = finder
         return finder

@@ -100,11 +100,46 @@ final class Review1228FixesTests: XCTestCase {
         XCTAssertEqual(LibraryAnalysisStore(directory: directory).counts().rows, 12)
     }
 
+    // MARK: night-library-12: with limited access only the photos the app can see are shown
+
+    func testLimitedAccessResultsLeaveOutPhotosTheAppCannotSee() async {
+        let library = LAFakeLibrary(laStubs(years: [2024, 2025], perYear: 4))
+        let store = LibraryAnalysisStore(directory: directory)
+        let engine = LibraryAnalysisEngine(library: library, analyzer: LAFakeAnalyzer(), store: store,
+                                           runStore: LibraryAnalysisRunStore(directory: directory),
+                                           conditions: LAFakeConditions(), clock: LAFakeClock())
+        engine.calendar = LATestCalendar.utc
+        _ = await engine.run(stop: LAStopFlag())
+        let all = LAResults.load(store: store, calendar: LATestCalendar.utc)
+        let visible: Set<String> = ["p2024-0"]
+        let limited = LAResults.load(store: store, calendar: LATestCalendar.utc, visible: visible)
+        XCTAssertGreaterThan(all.stats.photos, limited.stats.photos)
+        XCTAssertLessThanOrEqual(limited.stats.photos, 1)
+        XCTAssertTrue(limited.favorites.allSatisfy { visible.contains($0.id) }, "no grey tiles for hidden photos")
+        XCTAssertTrue(limited.slides.allSatisfy { visible.contains($0.id) })
+    }
+
     // MARK: night-library-10: Library Tools month not replaced after a failed read
 
     private func asset(_ id: String, month: Int) -> LTAsset {
         let created = Int64(LATestCalendar.utc.date(from: DateComponents(year: 2024, month: month, day: 10))!.timeIntervalSince1970)
         return LTAsset(id: id, kind: .photo, created: created, width: 4000, height: 3000)
+    }
+
+    /// night-library-11: the app ended after an update removed the old records and before it saved the new
+    /// token; the replayed update finds no old record. Its prints and subject go too, so an edited photo
+    /// never keeps the old picture's ones.
+    func testATouchedPhotoWithNoOldRecordLosesItsAnalysis() {
+        let kept = asset("KEPT", month: 3)
+        let before = asset("RESIZED", month: 5)
+        let replayed = asset("REPLAYED", month: 7)
+        let old = ["KEPT": kept, "RESIZED": before]
+        let resized = LTAsset(id: "RESIZED", kind: .photo, created: before.created, width: 2000, height: 1500)
+        let (stale, months) = LTIndexer.staleAnalysis(touched: ["KEPT", "RESIZED", "REPLAYED", "GONE"],
+                                                       fresh: [kept, resized, replayed], old: old)
+        XCTAssertEqual(stale, ["RESIZED", "REPLAYED", "GONE"], "the unchanged photo keeps its analysis")
+        XCTAssertTrue(months.contains(LTShardKey.key(for: replayed.created)), "the replayed photo's month is cleaned")
+        XCTAssertTrue(months.contains(LTShardKey.key(for: kept.created)))
     }
 
     func testLibraryToolsMonthIsNotReplacedWhenItCannotBeRead() throws {

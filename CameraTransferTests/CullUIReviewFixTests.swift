@@ -137,6 +137,26 @@ final class CullUIReviewFixTests: XCTestCase {
         XCTAssertEqual(model.nextBurstNeedingReview(after: nil), a.id)
     }
 
+    /// rv-cullui F4: the "reviewed" lines Next Burst wrote for the undecided frames go too, so Import does not
+    /// count those files as reviewed after the only decision was undone.
+    func testUndoAfterNextBurstTakesBackTheReviewedRecord() async {
+        let history = ReviewHistoryStore(directory: folder.appendingPathComponent("history"), legacyDecisionsURL: nil)
+        let model = makeModel(decisionStore: CullDecisionStore(directory: folder, reviewHistory: history))
+        let items = burst("A", frames: 4, minutes: 0)
+        await start(model, items)
+        guard let a = burstState(model, containing: "A0") else { return XCTFail("no burst") }
+        model.setDecision(.keep, for: a.frameIDs[0])
+        model.finishBurstIfStarted(a.id)                        // Next Burst
+        func verdict(_ item: CullItem) -> ReviewVerdict? {
+            history.index().verdict(filename: item.name + ".JPG", size: 100, captureDate: item.captureDate)
+        }
+        XCTAssertEqual(verdict(items[2]), .reviewed, "set-up: the undecided frames were recorded as reviewed")
+        model.undo()
+        XCTAssertTrue(model.needsReview(a))
+        XCTAssertNil(verdict(items[2]), "no longer recorded as reviewed")
+        XCTAssertNil(verdict(items[0]), "the undone keep is cleared too")
+    }
+
     func testUndoKeepsABurstFinishedWhileItStillHasADecision() async {
         let model = makeModel()
         await start(model, burst("A", frames: 4, minutes: 0))

@@ -37,6 +37,10 @@ final class ClipFinderModel {
     private(set) var shareFiles: [URL] = []
 
     @ObservationIgnored private var task: Task<Void, Never>?
+    /// Stopped because another video was opened (not the person's Stop): opening this one again goes on.
+    @ObservationIgnored private(set) var stoppedForOther = false
+    /// Opened again while that stop was still landing: it starts again once the stop has.
+    @ObservationIgnored private var resumeAfterStop = false
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private let cache: ClipCache
     @ObservationIgnored var analyzer = ClipAnalyzer()
@@ -77,7 +81,7 @@ final class ClipFinderModel {
             self.task = nil
             if let cached {
                 self.apply(cached)
-            } else if !Task.isCancelled {
+            } else if !Task.isCancelled || self.takeResume() {
                 self.measure()
             }
         }
@@ -123,7 +127,11 @@ final class ClipFinderModel {
                 self.apply(analysis)
             case .failure(let error):
                 if error is CancellationError || Task.isCancelled {
-                    self.phase = .stopped
+                    if self.takeResume() {
+                        self.measure()
+                    } else {
+                        self.phase = .stopped
+                    }
                 } else {
                     self.phase = .failed(PlainError.line("Nothing was changed. Try again.", detail: error.localizedDescription))
                 }
@@ -131,8 +139,37 @@ final class ClipFinderModel {
         }
     }
 
+    /// The person's Stop.
     func stop() {
+        stoppedForOther = false
+        resumeAfterStop = false
         task?.cancel()
+    }
+
+    /// Another video was opened: this one stops, and goes on when it is opened again.
+    func stopForOther() {
+        guard task != nil else { return }
+        stoppedForOther = true
+        resumeAfterStop = false
+        task?.cancel()
+    }
+
+    /// Opened again after `stopForOther`: goes on, now or once the stop has landed.
+    func resumeIfStoppedForOther() {
+        guard stoppedForOther else { return }
+        if task != nil {
+            resumeAfterStop = true
+        } else {
+            stoppedForOther = false
+            if phase == .stopped || phase == .idle { restart() }
+        }
+    }
+
+    private func takeResume() -> Bool {
+        guard resumeAfterStop else { return false }
+        resumeAfterStop = false
+        stoppedForOther = false
+        return true
     }
 
     /// Measure again (after Stop or a failure).

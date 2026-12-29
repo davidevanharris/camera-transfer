@@ -199,7 +199,7 @@ struct SettingsSheet: View {
         // out above it (`ShellStackInset`: the SwiftUI inset alone does not reach them).
         .safeAreaInset(edge: .bottom, spacing: 0) {
             UndoBanner(center: .shared).padding(.bottom, Spacing.s)
-                .background { ShellStackInset(reserves: UndoCenter.shared.current != nil).accessibilityHidden(true) }
+                .background { ShellStackInset(reserves: UndoCenter.shared.reservesBottomRoom).accessibilityHidden(true) }
         }
     }
 }

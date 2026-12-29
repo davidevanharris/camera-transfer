@@ -163,7 +163,7 @@ final class DJIBLE {
     @ObservationIgnored private var writeCharacteristic: CBCharacteristic?
     @ObservationIgnored private var notifyCharacteristic: CBCharacteristic?
     @ObservationIgnored private var streams: [CBUUID: DJIFrameStream] = [:]
-    @ObservationIgnored private var poweredOnWaiters: [CheckedContinuation<Void, Error>] = []
+    @ObservationIgnored private var poweredOnWaiters = BLEPoweredOnWaiters()
     @ObservationIgnored private var scanWaiter: (token: Int, continuation: CheckedContinuation<CBPeripheral, Error>)?
     @ObservationIgnored private var connectWaiter: (token: Int, continuation: CheckedContinuation<Void, Error>)?
     @ObservationIgnored private var servicesWaiter: (token: Int, continuation: CheckedContinuation<Void, Error>)?
@@ -422,15 +422,14 @@ final class DJIBLE {
         case .unsupported: throw DJIBLEError.unsupported
         default: break
         }
+        // Each waiter owns its timeout: an earlier caller's timer never fails a later caller.
+        let token = poweredOnWaiters.makeToken()
         Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: 10_000_000_000)
-            guard let self, !self.poweredOnWaiters.isEmpty else { return }
-            let waiters = self.poweredOnWaiters
-            self.poweredOnWaiters = []
-            waiters.forEach { $0.resume(throwing: DJIBLEError.timeout("starting Bluetooth")) }
+            _ = self?.poweredOnWaiters.timeOut(token, with: DJIBLEError.timeout("starting Bluetooth"))
         }
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            poweredOnWaiters.append(continuation)
+            poweredOnWaiters.add(continuation, token: token)
         }
     }
 
@@ -695,15 +694,11 @@ final class DJIBLE {
         switch state {
         case .poweredOn:
             bleLog("Bluetooth on")
-            let waiters = poweredOnWaiters
-            poweredOnWaiters = []
-            waiters.forEach { $0.resume() }
+            poweredOnWaiters.resumeAll()
         case .poweredOff, .unauthorized, .unsupported:
             let error: DJIBLEError = state == .poweredOff ? .bluetoothOff : (state == .unauthorized ? .unauthorized : .unsupported)
             bleLog("Bluetooth unavailable: \(error.errorDescription ?? "")")
-            let waiters = poweredOnWaiters
-            poweredOnWaiters = []
-            waiters.forEach { $0.resume(throwing: error) }
+            poweredOnWaiters.failAll(error)
             linkWentDown(reason: error.errorDescription ?? "Bluetooth unavailable")
             stage = .failed(error.errorDescription ?? "Bluetooth unavailable")
         default:

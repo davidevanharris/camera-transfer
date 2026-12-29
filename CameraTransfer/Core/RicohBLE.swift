@@ -282,6 +282,15 @@ enum RicohWaiterSlot {
                                              failDisplaced: (Waiter) -> Void) {
         DJIWaiterSlot.store(waiter, for: key, in: &waiters, failDisplaced: failDisplaced)
     }
+
+    /// Removes the waiter for `key` only if it is the one `matches` names (by token): a late cancel of an old
+    /// read never takes a newer read of the same characteristic.
+    static func take<Key: Hashable, Waiter>(_ key: Key, from waiters: inout [Key: Waiter],
+                                            if matches: (Waiter) -> Bool) -> Waiter? {
+        guard let waiter = waiters[key], matches(waiter) else { return nil }
+        waiters[key] = nil
+        return waiter
+    }
 }
 
 /// One run at a time: a caller that comes while one runs waits for that run and gets its result
@@ -365,7 +374,7 @@ final class RicohBLE {
     @ObservationIgnored private var peripheralsByID: [UUID: CBPeripheral] = [:]
     @ObservationIgnored private var characteristics: [CBUUID: CBCharacteristic] = [:]
     @ObservationIgnored private var servicesByCharacteristic: [CBUUID: CBUUID] = [:]
-    @ObservationIgnored private var poweredOnWaiters: [CheckedContinuation<Void, Error>] = []
+    @ObservationIgnored private var poweredOnWaiters = BLEPoweredOnWaiters()
     @ObservationIgnored private var scanWaiter: Pending<CBPeripheral>?
     @ObservationIgnored private var connectWaiter: Pending<Void>?
     @ObservationIgnored private var servicesWaiter: Pending<Void>?
@@ -742,14 +751,13 @@ final class RicohBLE {
         default:
             break
         }
+        // Each waiter owns its timeout: an earlier caller's timer never fails a later caller.
+        let token = poweredOnWaiters.makeToken()
         after(10) { [weak self] in
-            guard let self, !self.poweredOnWaiters.isEmpty else { return }
-            let waiters = self.poweredOnWaiters
-            self.poweredOnWaiters = []
-            waiters.forEach { $0.resume(throwing: RicohBLEError.timeout("starting Bluetooth")) }
+            _ = self?.poweredOnWaiters.timeOut(token, with: RicohBLEError.timeout("starting Bluetooth"))
         }
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            poweredOnWaiters.append(continuation)
+            poweredOnWaiters.add(continuation, token: token)
         }
     }
 
@@ -999,29 +1007,39 @@ final class RicohBLE {
     }
 
     /// A read that the caller's task can cancel (the pairing wait).
+    /// The cancel handler fails only this read's own waiter (by token), never a newer read of the same
+    /// characteristic, and a read cancelled before it starts never reaches the camera.
     private func readCancellable(_ uuid: CBUUID, timeout: Double) async throws -> Data {
-        try await withTaskCancellationHandler {
-            try await read(uuid, timeout: timeout)
+        let token = makeToken()
+        return try await withTaskCancellationHandler {
+            try Task.checkCancellation()
+            return try await read(uuid, timeout: timeout, token: token)
         } onCancel: {
             Task { @MainActor [weak self] in
-                guard let self, let waiter = self.readWaiters.removeValue(forKey: uuid) else { return }
+                guard let self,
+                      let waiter = RicohWaiterSlot.take(uuid, from: &self.readWaiters, if: { $0.token == token })
+                else { return }
                 waiter.continuation.resume(throwing: CancellationError())
             }
         }
     }
 
-    private func read(_ uuid: CBUUID, timeout: Double = 8) async throws -> Data {
+    private func read(_ uuid: CBUUID, timeout: Double = 8, token givenToken: Int? = nil) async throws -> Data {
         guard let peripheral, peripheral.state == .connected else { throw RicohBLEError.disconnected }
         guard let characteristic = characteristics[uuid] else {
             throw RicohBLEError.characteristicMissing(uuid.uuidString)
         }
-        let token = makeToken()
+        let token = givenToken ?? makeToken()
         after(timeout) { [weak self] in
             guard let self, let waiter = self.readWaiters[uuid], waiter.token == token else { return }
             self.readWaiters[uuid] = nil
             waiter.continuation.resume(throwing: RicohBLEError.timeout("reading \(uuid.uuidString)"))
         }
         return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Data, Error>) in
+            if givenToken != nil, Task.isCancelled {
+                continuation.resume(throwing: CancellationError())
+                return
+            }
             RicohWaiterSlot.store(Pending(token: token, continuation: continuation), for: uuid, in: &readWaiters) {
                 $0.continuation.resume(throwing: RicohBLEError.timeout("reading \(uuid.uuidString)"))
             }
@@ -1075,17 +1093,13 @@ final class RicohBLE {
         switch state {
         case .poweredOn:
             appendLog("Bluetooth on")
-            let waiters = poweredOnWaiters
-            poweredOnWaiters = []
-            waiters.forEach { $0.resume() }
+            poweredOnWaiters.resumeAll()
             if keepConnected, isPaired, let peripheral, peripheral.state != .connected {
                 central?.connect(peripheral, options: nil)
             }
         case .poweredOff, .unauthorized, .unsupported:
             let error: RicohBLEError = state == .poweredOff ? .bluetoothOff : (state == .unauthorized ? .unauthorized : .unsupported)
-            let waiters = poweredOnWaiters
-            poweredOnWaiters = []
-            waiters.forEach { $0.resume(throwing: error) }
+            poweredOnWaiters.failAll(error)
             failAllPending(error)
             isConnected = false
             CameraBatteryStore.shared.setLink(.bluetooth, connected: false, camera: .ricoh)

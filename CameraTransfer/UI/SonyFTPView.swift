@@ -31,6 +31,8 @@ final class FTPServerController {
     var photosAdded = 0
 
     @ObservationIgnored private var server: FTPServer?
+    /// Files Photos confirmed while the app runs: a resend after the copy was removed is not added twice.
+    @ObservationIgnored private var delivered = DeliveredFileRecord()
     /// Raised for each server started: events of a server stopped since (the policy stops and restarts the
     /// listener, iOS ends it while the app is suspended) arrive late and must not change the new one's state.
     @ObservationIgnored private(set) var serverGeneration = 0
@@ -232,10 +234,24 @@ final class FTPServerController {
             // Size, modification date and content hash of exactly what is handed to Photos, so the app's
             // copy is removed only if the file at this path is still that one afterwards.
             let recorded = await Task.detached(priority: .utility) { ExportedFileIdentity.read(url) }.value
+            // The camera sent again a file Photos already confirmed (it missed the 226 after auto mode had
+            // removed the first copy): not added a second time.
+            if let recorded, self.delivered.contains(name: url.lastPathComponent, identity: recorded) {
+                self.append("\(url.lastPathComponent) is already in Photos; the camera sent it again.", isFile: false)
+                if !AutoTransferSettings.keepCopy() {
+                    let current = await Task.detached(priority: .utility) { ExportedFileIdentity.read(url) }.value
+                    if case .delete = AutoAddDeletion.decide(name: url.lastPathComponent, recorded: recorded,
+                                                             current: current, photosConfirmed: true) {
+                        try? LibraryStore.shared.deleteFile(at: url)
+                    }
+                }
+                return
+            }
             do {
                 let result = try await PhotoExporter.export([url], camera: .sony)
                 if result.confirmed > 0 && result.failures.isEmpty {
                     self.photosAdded += 1
+                    if let recorded { self.delivered.insert(name: url.lastPathComponent, identity: recorded) }
                     self.append("Added \(url.lastPathComponent) to Photos.", isFile: true)
                     // Only a copy Photos confirmed by reading it back, and still the same file, is removed.
                     if !AutoTransferSettings.keepCopy() {

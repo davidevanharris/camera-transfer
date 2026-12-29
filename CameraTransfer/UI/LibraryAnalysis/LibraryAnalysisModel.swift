@@ -81,11 +81,16 @@ struct LAResults: Equatable, Sendable {
     var slides: [LASuggestion] = []
 
     /// Reads the store (two passes for the numbers, two short queries for the grids). Off the main thread.
-    static func load(store: LibraryAnalysisStore, calendar: Calendar = .current) -> LAResults {
+    /// `visible`: with limited access, the photos the app can see; rows kept for the others (on purpose, so
+    /// they are not analysed again) are left out of the numbers and the suggestions.
+    static func load(store: LibraryAnalysisStore, calendar: Calendar = .current, visible: Set<String>? = nil) -> LAResults {
         var results = LAResults()
-        results.stats = LAStatsBuilder.build(calendar: calendar) { body in store.enumerateDone(body) }
-        results.favorites = LASuggestions.favorites(store.favoriteCandidates(limit: 3000), calendar: calendar)
-        results.slides = LASuggestions.slides(store.slideCandidates(limit: 1000), calendar: calendar)
+        let shows: (LARecord) -> Bool = { record in visible?.contains(record.id) ?? true }
+        results.stats = LAStatsBuilder.build(calendar: calendar) { body in
+            store.enumerateDone { record in if shows(record) { body(record) } }
+        }
+        results.favorites = LASuggestions.favorites(store.favoriteCandidates(limit: 3000).filter(shows), calendar: calendar)
+        results.slides = LASuggestions.slides(store.slideCandidates(limit: 1000).filter(shows), calendar: calendar)
         return results
     }
 }
@@ -116,6 +121,8 @@ final class LibraryAnalysisModel {
     @ObservationIgnored private var lastResultsLoad: Date?
     @ObservationIgnored private var resultsGeneration = 0
     @ObservationIgnored private var background: BackgroundWork?
+    /// Raised by Start Over and by each progress report: a count read before them is not shown.
+    @ObservationIgnored private var progressGeneration = 0
     /// The driver of a paused run (its Live Activity stays on the Lock Screen until the run goes on).
     @ObservationIgnored private var pausedBackground: BackgroundWork?
     @ObservationIgnored private var activeWatcher: Task<Void, Never>?
@@ -170,12 +177,19 @@ final class LibraryAnalysisModel {
         // Counted off the main thread: the first use of the store opens and checks it (all of the file).
         let store = runner.store
         let saved = state
+        let generation = progressGeneration
         Task {
             let counts = await Task.detached(priority: .userInitiated) { store.counts() }.value
-            // A run that reported its own progress meanwhile is newer.
+            // A run that reported its own progress meanwhile, or a Start Over, is newer.
+            guard generation == self.progressGeneration else { return }
             guard self.progress.lastUpdate == nil || self.progress.lastUpdate == saved.lastUpdate else { return }
             self.progress = LAProgress(analysed: counts.analysed, total: max(saved.total, counts.analysed),
                                        notOnDevice: counts.notOnDevice, failed: counts.failed, lastUpdate: saved.lastUpdate)
+            // A run resumed before the count landed shows its total on the Live Activity now.
+            if self.progress.total > 0 {
+                self.background?.report(done: self.progress.analysed, of: self.progress.total, verb: "Analyzed",
+                                        subtitle: LibraryAnalysisWording.progressLine(self.progress))
+            }
         }
         reloadResults()
         // Opened after iOS stopped it, or after the app was closed mid-run: it goes on, as the screen says.
@@ -228,6 +242,10 @@ final class LibraryAnalysisModel {
         guard !isSample, let runner, !runner.isRunning else { return }
         runner.startOver()
         state = runner.runStore.load()
+        // A count or results load still in flight is from before Start Over.
+        progressGeneration &+= 1
+        resultsGeneration &+= 1
+        isLoadingResults = false
         progress = LAProgress()
         results = LAResults()
         favorited = []
@@ -302,6 +320,7 @@ final class LibraryAnalysisModel {
     // MARK: Internals
 
     private func received(_ progress: LAProgress) {
+        progressGeneration &+= 1
         self.progress = progress
         if let runner { isRunning = runner.isRunning }
         background?.report(done: progress.analysed, of: progress.total, verb: "Analyzed",
@@ -365,7 +384,10 @@ final class LibraryAnalysisModel {
         resultsGeneration += 1
         let generation = resultsGeneration
         Task {
-            let loaded = await Task.detached(priority: .utility) { LAResults.load(store: store) }.value
+            let limited = access == .limited
+            let loaded = await Task.detached(priority: .utility) {
+                LAResults.load(store: store, visible: limited ? LAPhotoAccess.visibleIdentifiers() : nil)
+            }.value
             guard generation == self.resultsGeneration else { return }
             self.results = loaded
             self.isLoadingResults = false
