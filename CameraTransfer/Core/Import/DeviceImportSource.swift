@@ -927,23 +927,34 @@ enum DeviceFileMatch {
 #if canImport(ImageCaptureCore)
 
 /// Tracks a download's Progress (KVO) and cancellation across threads.
-private final class DownloadBox: @unchecked Sendable {
+final class DownloadBox: @unchecked Sendable {
     private let lock = NSLock()
     private var progress: Progress?
     private var observation: NSKeyValueObservation?
     private var isCancelled = false
     private var done = false
 
+    /// Calls into Progress only after unlocking: a cancel the download answers on this thread calls `finish()`,
+    /// which takes the same lock (with it held, the card import hung).
     func attach(_ progress: Progress?, onFraction: @escaping (Double) -> Void) {
         lock.lock()
-        defer { lock.unlock() }
         self.progress = progress
-        if isCancelled { progress?.cancel() }
-        if !done {
-            observation = progress?.observe(\.fractionCompleted, options: [.new]) { progress, _ in
-                onFraction(progress.fractionCompleted)
-            }
+        let cancelNow = isCancelled
+        let observeNow = !done
+        lock.unlock()
+        if cancelNow { progress?.cancel() }
+        guard observeNow, let progress else { return }
+        let made = progress.observe(\.fractionCompleted, options: [.new]) { progress, _ in
+            onFraction(progress.fractionCompleted)
         }
+        lock.lock()
+        if done {
+            lock.unlock()
+            made.invalidate()
+            return
+        }
+        observation = made
+        lock.unlock()
     }
 
     func cancel() {
