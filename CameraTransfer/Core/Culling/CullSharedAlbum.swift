@@ -121,10 +121,13 @@ enum CullShareExport {
         options.deliveryMode = .highQualityFormat
         options.isNetworkAccessAllowed = allowNetwork
         options.isSynchronous = false
-        return await withCheckedContinuation { (continuation: CheckedContinuation<ImageData?, Never>) in
-            PHImageManager.default().requestImageDataAndOrientation(for: asset, options: options) { data, uti, _, _ in
-                continuation.resume(returning: data.map { ImageData(data: $0, uti: uti) })
+        // Cancellable, and nil after 120 s without download progress instead of waiting forever.
+        return await PhotosRequestDeadline.run(stall: PhotosRequestDeadline.photoStall, timedOut: nil, cancelled: nil) { finish, progress in
+            options.progressHandler = { _, _, _, _ in progress() }
+            let id = PHImageManager.default().requestImageDataAndOrientation(for: asset, options: options) { data, uti, _, _ in
+                finish(data.map { ImageData(data: $0, uti: uti) })
             }
+            return { PHImageManager.default().cancelImageRequest(id) }
         }
     }
 }

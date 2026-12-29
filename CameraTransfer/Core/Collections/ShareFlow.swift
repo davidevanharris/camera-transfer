@@ -391,10 +391,12 @@ enum ShareCopies {
         options.version = .current
         options.deliveryMode = .highQualityFormat
         options.isNetworkAccessAllowed = false
-        return await withCheckedContinuation { (continuation: CheckedContinuation<ImageData?, Never>) in
-            PHImageManager.default().requestImageDataAndOrientation(for: asset, options: options) { data, uti, _, _ in
-                continuation.resume(returning: data.map { ImageData(data: $0, uti: uti) })
+        // Cancellable, and nil after 120 s instead of waiting forever.
+        return await PhotosRequestDeadline.run(stall: PhotosRequestDeadline.photoStall, timedOut: nil, cancelled: nil) { finish, _ in
+            let id = PHImageManager.default().requestImageDataAndOrientation(for: asset, options: options) { data, uti, _, _ in
+                finish(data.map { ImageData(data: $0, uti: uti) })
             }
+            return { PHImageManager.default().cancelImageRequest(id) }
         }
     }
 
@@ -403,10 +405,12 @@ enum ShareCopies {
         options.isNetworkAccessAllowed = false
         options.version = .current
         options.deliveryMode = .highQualityFormat
-        return await withCheckedContinuation { (continuation: CheckedContinuation<AVAsset?, Never>) in
-            PHImageManager.default().requestAVAsset(forVideo: asset, options: options) { avAsset, _, _ in
-                continuation.resume(returning: avAsset)
+        // Cancellable, and nil after 300 s instead of waiting forever.
+        return await PhotosRequestDeadline.run(stall: PhotosRequestDeadline.largeStall, timedOut: nil, cancelled: nil) { finish, _ in
+            let id = PHImageManager.default().requestAVAsset(forVideo: asset, options: options) { avAsset, _, _ in
+                finish(avAsset)
             }
+            return { PHImageManager.default().cancelImageRequest(id) }
         }
     }
 

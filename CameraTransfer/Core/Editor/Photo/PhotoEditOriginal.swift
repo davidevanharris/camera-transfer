@@ -237,18 +237,21 @@ final class PhotoEditOriginal: @unchecked Sendable {
         // Offline unless the user allowed iCloud originals in the app's settings.
         options.isNetworkAccessAllowed = PhotoAccess.allowsICloudDownloads()
         options.canHandleAdjustmentData = { PhotoEditPhotosFormat.canOpen($0) }
-        return try await withCheckedThrowingContinuation { continuation in
-            asset.requestContentEditingInput(with: options) { input, info in
+        // Cancellable, and fails after 120 s without progress instead of waiting forever.
+        return try await PhotosRequestDeadline.runThrowing(stall: PhotosRequestDeadline.photoStall) { finish, progress in
+            options.progressHandler = { _, _ in progress() }
+            let id = asset.requestContentEditingInput(with: options) { input, info in
                 if let input {
-                    continuation.resume(returning: input)
+                    finish(.success(input))
                 } else if (info[PHContentEditingInputResultIsInCloudKey] as? Bool) == true {
-                    continuation.resume(throwing: PhotoEditOpenError.inICloudOnly)
+                    finish(.failure(PhotoEditOpenError.inICloudOnly))
                 } else if let error = info[PHContentEditingInputErrorKey] as? Error {
-                    continuation.resume(throwing: error)
+                    finish(.failure(error))
                 } else {
-                    continuation.resume(throwing: PhotoEditOpenError.unreadable("The photo"))
+                    finish(.failure(PhotoEditOpenError.unreadable("The photo")))
                 }
             }
+            return { asset.cancelContentEditingInputRequest(id) }
         }
     }
 
@@ -345,12 +348,16 @@ final class PhotoEditOriginal: @unchecked Sendable {
         options.isNetworkAccessAllowed = PhotoAccess.allowsICloudDownloads()
         options.deliveryMode = .highQualityFormat
         options.version = .current
-        return await withCheckedContinuation { continuation in
-            PHImageManager.default().requestImageDataAndOrientation(for: asset, options: options) { data, uti, _, _ in
-                guard let data else { return continuation.resume(returning: .failure(.notOnDevice)) }
+        // Cancellable, and "not on device" after 120 s without progress instead of waiting forever.
+        return await PhotosRequestDeadline.run(stall: PhotosRequestDeadline.photoStall, timedOut: .failure(.notOnDevice),
+                                               cancelled: .failure(.notOnDevice)) { finish, progress in
+            options.progressHandler = { _, _, _, _ in progress() }
+            let id = PHImageManager.default().requestImageDataAndOrientation(for: asset, options: options) { data, uti, _, _ in
+                guard let data else { return finish(.failure(.notOnDevice)) }
                 let ext = uti.flatMap { UTType($0)?.preferredFilenameExtension } ?? "heic"
-                continuation.resume(returning: .success((data, ext)))
+                finish(.success((data, ext)))
             }
+            return { PHImageManager.default().cancelImageRequest(id) }
         }
     }
 
@@ -425,11 +432,8 @@ extension PhotoEditOriginal {
         let url = dir.appendingPathComponent(PhotoEditPairFiles.fileName(resource.originalFilename))
         let options = PHAssetResourceRequestOptions()
         options.isNetworkAccessAllowed = PhotoAccess.allowsICloudDownloads()
-        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            PHAssetResourceManager.default().writeData(for: resource, toFile: url, options: options) { error in
-                if let error { continuation.resume(throwing: error) } else { continuation.resume() }
-            }
-        }
+        // Cancellable, and fails after 300 s without progress instead of waiting forever.
+        try await PhotosRequestDeadline.writeResource(resource, to: url, options: options)
         return url
     }
 }
