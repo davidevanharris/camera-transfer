@@ -15,8 +15,9 @@ import UIKit
 //
 // All model calls run on the identifier's own serial queue (`run`, `prepareInBackground`), one at a time for the
 // whole app, never on the main actor. Preparing (first use: unpack, compile) and loading is its own step before a
-// pass; an identification never prepares the model. The model is let go when a pass ends, on memory warnings and
-// pressure, and in the background.
+// pass; an identification never prepares the model. In front it runs on the Neural Engine (`ModelCompute`), loaded
+// once and kept between passes; it is let go on memory warnings and pressure, and when the app goes to the background
+// (`NeuralEngineModels`), where it is never loaded: identification waits for the app to be in front.
 
 /// Where the compiled model lives.
 enum SpeciesModelStore {
@@ -141,10 +142,14 @@ final class SpeciesIdentifier: @unchecked Sendable {
     /// never while waiting for `lock`, so the main thread never waits for a model load. Order: `lock`, then
     /// `stateLock`.
     private let stateLock = NSLock()
-    private var model: MLModel? {
-        didSet { stateLock.withLock { loadedStorage = model != nil } }
+    /// The loaded model (Neural Engine and CPU), under `lock`.
+    private var slot: ModelSlot<MLModel> {
+        didSet { stateLock.withLock { loadedStorage = slot.model != nil } }
     }
+    private var model: MLModel? { slot.model }
     private var loadedStorage = false
+    /// Whether the app is in the background now (tests pass their own).
+    private let isBackground: @Sendable () -> Bool
     private var animals: SpeciesIndex?
     private var plants: SpeciesIndex?
     /// Set when preparing or loading failed; cleared at the start of the next pass (`prepare`), so it is tried once more.
@@ -167,10 +172,30 @@ final class SpeciesIdentifier: @unchecked Sendable {
     /// Seconds the last load took (unpack and compile included the first time).
     var loadSeconds: Double? { stateLock.withLock { loadSecondsStorage } }
 
-    init() { loadOverride = nil }
+    /// The name the model is counted and registered under.
+    static let computeName = "species"
+
+    init(isBackground: @escaping @Sendable () -> Bool = { ModelCompute.backgroundNow }, counter: CoreMLLoadCounter = .shared) {
+        loadOverride = nil
+        self.isBackground = isBackground
+        slot = ModelSlot(name: Self.computeName, counter: counter)
+        registerNeuralEngineRelease()
+    }
 
     /// Tests: `load` stands in for preparing and loading the model.
-    init(loadOverride: @escaping (() -> Bool) -> String?) { self.loadOverride = loadOverride }
+    init(loadOverride: @escaping (() -> Bool) -> String?,
+         isBackground: @escaping @Sendable () -> Bool = { ModelCompute.backgroundNow }) {
+        self.loadOverride = loadOverride
+        self.isBackground = isBackground
+        slot = ModelSlot(name: Self.computeName)
+        registerNeuralEngineRelease()
+    }
+
+    /// When another model loads on the Neural Engine, or the app goes to the background, the model is let go on the
+    /// species queue (never waiting on the caller's thread).
+    private func registerNeuralEngineRelease() {
+        slot.registry.register(Self.computeName) { [weak self] in self?.unloadInBackground() }
+    }
 
     private func url(_ file: String) -> URL? {
         let name = (file as NSString).deletingPathExtension
@@ -224,22 +249,23 @@ final class SpeciesIdentifier: @unchecked Sendable {
     }
 
     /// Loads the compiled model on the Neural Engine (with the CPU for what it cannot run). No CPU-only fallback: on
-    /// the CPU it needs about 1 GB and seconds per photo, so a device where this fails has no species identification.
+    /// the CPU it needs about 1 GB and seconds per photo, so a device where this fails has no species identification
+    /// (and in the background, where every model is CPU only, it is not loaded at all: `prepare`).
     private func loadModelLocked(_ compiled: URL) -> MLModel? {
-        let configuration = MLModelConfiguration()
-        configuration.computeUnits = .cpuAndNeuralEngine
-        guard let model = try? MLModel(contentsOf: compiled, configuration: configuration) else { return nil }
-        CoreMLLoadCounter.shared.recordLoad("species")
-        return model
+        let units = ModelCompute.units(for: .species, background: false)
+        return try? slot.load(units: units) { try MLModel(contentsOf: compiled, configuration: ModelCompute.configuration(units)) }
     }
 
     /// Prepares (first use: space check, unpack, compile) and loads the model, checking `isCancelled` between the
     /// steps. Blocking; runs on the species queue (`prepareInBackground`). A failure from an earlier pass is tried
-    /// once more. Returns nil when ready, else the line to show.
+    /// once more. Returns nil when ready, else the line to show. In the background it loads nothing and returns
+    /// "cancelled" (the pass waits for the app to be in front): the Neural Engine copy is not allowed there, and the
+    /// CPU one would take about 1 GB.
     func prepare(isCancelled: () -> Bool = { false }) -> String? {
         dispatchPrecondition(condition: .notOnQueue(.main))
         lock.lock()
         defer { lock.unlock() }
+        if isBackground() { return "cancelled" }
         if model != nil { return nil }
         loadFailed = false
         stateLock.withLock { failureStorage = nil }
@@ -269,11 +295,15 @@ final class SpeciesIdentifier: @unchecked Sendable {
                 return failure
             }
             if isCancelled() { return "cancelled" }
-            if let loaded = loadModelLocked(compiled) {
-                model = loaded
+            if loadModelLocked(compiled) != nil {
+                // The app left while the model loaded: let it go now (the background release may have come first).
+                if isBackground() {
+                    slot.release()
+                    return "cancelled"
+                }
                 let seconds = Date().timeIntervalSince(started)
                 stateLock.withLock {
-                    computeUnitsStorage = "Neural Engine and CPU"
+                    computeUnitsStorage = ModelCompute.label(.cpuAndNeuralEngine)
                     loadSecondsStorage = seconds
                 }
                 return nil
@@ -307,7 +337,7 @@ final class SpeciesIdentifier: @unchecked Sendable {
     /// actor, as `unloadInBackground` does.
     func unload() {
         lock.lock()
-        model = nil
+        slot.release()
         lock.unlock()
     }
 
@@ -321,22 +351,19 @@ final class SpeciesIdentifier: @unchecked Sendable {
         stateLock.withLock { activePasses += 1 }
     }
 
-    /// A species pass ended: when no other pass runs, the model is let go.
+    /// A species pass ended. The model stays loaded for the next pass (loading it again each time was churn on the
+    /// Neural Engine); it goes on a memory warning or when the app goes to the background.
     func endPass() {
-        let idle = stateLock.withLock { () -> Bool in
-            activePasses = max(0, activePasses - 1)
-            return activePasses == 0
-        }
-        if idle { unloadInBackground() }
+        stateLock.withLock { activePasses = max(0, activePasses - 1) }
     }
 
     /// Claims a frame for identification; false when another screen is identifying it now.
     func claim(_ key: String) -> Bool { stateLock.withLock { pending.claim(key) } }
     func release(_ key: String) { stateLock.withLock { pending.release(key) } }
 
-    /// Unload on a memory warning, on the system's memory-pressure event and when the app goes to the background with
-    /// no pass running. Registered at the first preparation. Takes only `stateLock`, as the observers do: the
-    /// background observer runs on the main thread while a load may hold the model lock.
+    /// Unload on a memory warning and on the system's memory-pressure event. Registered at the first preparation.
+    /// (Going to the background lets the model go through `NeuralEngineModels`.) Takes only `stateLock`, as the
+    /// observers do: a memory warning comes on the main thread while a load may hold the model lock.
     private func listen() {
         stateLock.lock()
         defer { stateLock.unlock() }
@@ -345,19 +372,16 @@ final class SpeciesIdentifier: @unchecked Sendable {
         observers.append(center.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: nil) { [weak self] _ in
             self?.unloadInBackground()
         })
-        observers.append(center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: nil) { [weak self] _ in
-            self?.handleEnteredBackground()
-        })
         let source = DispatchSource.makeMemoryPressureSource(eventMask: [.warning, .critical], queue: .global(qos: .utility))
         source.setEventHandler { [weak self] in self?.unloadInBackground() }
         source.resume()
         pressureSource = source
     }
 
-    /// The app went to the background (main thread): lets the model go when no pass runs. Never waits for the
-    /// model lock.
+    /// The app went to the background (main thread): lets the Neural Engine model go, also while a pass runs (the
+    /// pass stops at its next photo in the background). Never waits for the model lock.
     func handleEnteredBackground() {
-        if stateLock.withLock({ activePasses == 0 }) { unloadInBackground() }
+        unloadInBackground()
     }
 
     /// Loads everything now (benchmark); true when it is ready. Blocking; off the main actor.

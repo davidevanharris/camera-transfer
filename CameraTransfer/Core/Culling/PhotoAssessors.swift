@@ -57,15 +57,17 @@ struct AssessmentModelInfo: Identifiable, Hashable, Sendable {
 final class AssessmentModel: @unchecked Sendable {
     let info: AssessmentModelInfo
     private let lock = NSLock()
-    private var model: MLModel?
+    /// The loaded model, kept for the whole launch (one copy, loaded once).
+    private var slot: ModelSlot<MLModel>
     private var loadFailed = false
     /// Why loading failed (for the log and Tuning), nil when loaded or not tried.
     private(set) var failure: String?
-    /// Compute units that loaded ("all", or "CPU only" after a fallback).
+    /// Compute units that loaded ("CPU only").
     private(set) var computeUnits: String?
 
-    init(info: AssessmentModelInfo) {
+    init(info: AssessmentModelInfo, counter: CoreMLLoadCounter = .shared) {
         self.info = info
+        slot = ModelSlot(name: info.resource, counter: counter)
     }
 
     /// The compiled model in the app bundle.
@@ -76,26 +78,20 @@ final class AssessmentModel: @unchecked Sendable {
 
     var isAvailable: Bool { bundleURL != nil }
 
-    /// Loads on first use: all compute units, else CPU only. Nil when the model is missing or fails.
+    /// Loads on first use, on the CPU only (`ModelCompute`: a small model, and the Neural Engine's address space is
+    /// what ran out in the crashes; never the GPU, which ends an app in the background). Nil when the model is
+    /// missing or fails.
     private func loadedLocked() -> MLModel? {
-        if let model { return model }
         guard !loadFailed else { return nil }
         guard let url = bundleURL else {
             loadFailed = true
             failure = "not in this build"
             return nil
         }
-        // Never the GPU: these run in the overnight and background analysis, and GPU work from an app that is
-        // not on screen ends it at once. The Neural Engine and CPU are allowed in the background.
-        for (units, label) in [(MLComputeUnits.cpuAndNeuralEngine, "CPU and Neural Engine"), (.cpuOnly, "CPU only")] {
-            let configuration = MLModelConfiguration()
-            configuration.computeUnits = units
-            if let loaded = try? MLModel(contentsOf: url, configuration: configuration) {
-                CoreMLLoadCounter.shared.recordLoad(info.resource)
-                model = loaded
-                computeUnits = label
-                return loaded
-            }
+        let units = ModelCompute.units(for: .nima)
+        if let loaded = try? slot.load(units: units, { try MLModel(contentsOf: url, configuration: ModelCompute.configuration(units)) }) {
+            computeUnits = ModelCompute.label(units)
+            return loaded
         }
         loadFailed = true
         failure = "could not be loaded"
@@ -146,7 +142,7 @@ final class AssessmentModels: @unchecked Sendable {
     private(set) var lastWarmUp: [String: Double?] = [:]
 
     init(infos: [AssessmentModelInfo] = AssessmentModelInfo.all) {
-        models = infos.map(AssessmentModel.init(info:))
+        models = infos.map { AssessmentModel(info: $0) }
     }
 
     func isEnabled(_ info: AssessmentModelInfo, defaults: UserDefaults = .standard) -> Bool {

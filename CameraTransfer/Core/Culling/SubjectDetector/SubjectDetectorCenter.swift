@@ -81,8 +81,9 @@ extension SubjectDetectionProviding {
 }
 
 /// Picks the detector the setting asks for, falls back to Built-in for the rest of a run when the model cannot be
-/// used (not in this build, will not load, short of memory, keeps failing), and says so once per run. Lets the
-/// models go at pass end, on memory warnings and pressure and in the background.
+/// used (not in this build, will not load, short of memory, keeps failing), and says so once per run. A model is
+/// loaded once (on the CPU only, `ModelCompute`) and kept across runs and trips to the background: it is let go only
+/// on memory warnings and pressure and after a fallback (loading and unloading it again was churn).
 final class SubjectDetectorCenter: SubjectDetectionProviding, @unchecked Sendable {
     static let shared: SubjectDetectorCenter = {
         let center = SubjectDetectorCenter()
@@ -276,11 +277,11 @@ final class SubjectDetectorCenter: SubjectDetectionProviding, @unchecked Sendabl
         }
     }
 
-    /// An analysis run ended: the models are let go when no other run is going on. Returns the fallback line to show
-    /// once for the run, or nil.
+    /// An analysis run ended. The model stays loaded for the next run (it is on the CPU only and small). Returns the
+    /// fallback line to show once for the run, or nil.
     @discardableResult
     func endPass() -> String? {
-        let (idle, line) = lock.withLock { () -> (Bool, String?) in
+        lock.withLock { () -> String? in
             activePasses = max(0, activePasses - 1)
             var line: String?
             if let fallback, !noticeShown {
@@ -288,10 +289,8 @@ final class SubjectDetectorCenter: SubjectDetectionProviding, @unchecked Sendabl
                 line = fallback.why.line(for: fallback.choice)
             }
             if activePasses == 0 { lastRunNoticeStorage = fallback.map { $0.why.line(for: $0.choice) } }
-            return (activePasses == 0, line)
+            return line
         }
-        if idle { unloadAll() }
-        return line
     }
 
     /// The fallback line of the last finished run, nil when it used the chosen detector (shown in the setting).
@@ -304,19 +303,22 @@ final class SubjectDetectorCenter: SubjectDetectionProviding, @unchecked Sendabl
         for choice in SubjectDetectorChoice.allCases where choice != .builtIn { unloadModel(choice) }
     }
 
-    /// Unload on memory warnings, on the memory-pressure event, and in the background when no run is going on.
-    private func observeSystemEvents() {
+    /// Unload on memory warnings and on the memory-pressure event only. Not in the background: the model runs on the
+    /// CPU there too, and unloading it only meant loading it again for the next (overnight) run.
+    func observeSystemEvents() {
+        guard observers.isEmpty else { return }
         let center = NotificationCenter.default
         observers.append(center.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: nil) { [weak self] _ in
             self?.unloadAll()
-        })
-        observers.append(center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: nil) { [weak self] _ in
-            guard let self else { return }
-            if self.lock.withLock({ self.activePasses == 0 }) { self.unloadAll() }
         })
         let source = DispatchSource.makeMemoryPressureSource(eventMask: [.warning, .critical], queue: .global(qos: .utility))
         source.setEventHandler { [weak self] in self?.unloadAll() }
         source.resume()
         pressureSource = source
+    }
+
+    deinit {
+        observers.forEach { NotificationCenter.default.removeObserver($0) }
+        pressureSource?.cancel()
     }
 }

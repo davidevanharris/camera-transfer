@@ -32,6 +32,8 @@ struct CullPipeline: Sendable {
     /// Use a saved Built-in result for a photo the default model has not analysed (`CullItem.reusesBuiltInResults`).
     /// The overnight run turns it off: it is the run that gives those photos the model's result.
     var reusesBuiltInResults = true
+    /// Photos that ended the app (tests replace it).
+    var crashLoop: AnalysisCrashLoop = .shared
 
     static var defaultConcurrency: Int {
         AnalysisLoad.currentConcurrency()
@@ -162,17 +164,40 @@ struct CullPipeline: Sendable {
         var pending = CullAnalysisBatch(done: done, total: total)
         var lastDelivery = Date()
 
+        let crashLoop = self.crashLoop
+        let trail = AnalysisTrail.shared
         let work: @Sendable (CullItem) async -> (CullContentID, Result<FrameAnalysis, Error>) = { item in
             if Task.isCancelled { return (item.id, .failure(CancellationError())) }
+            // A photo whose analysis ended the app twice (AnalysisCrashLoop) is marked as not analysable for this
+            // app version, so it is not tried first again on every run.
+            if crashLoop.shouldGiveUp(analysisKey: item.analysisKey) {
+                cache.storeFailure(AnalysisCrashLoop.failureReason, forKey: item.analysisKey)
+                crashLoop.markGivenUp(analysisKey: item.analysisKey)
+                return (item.id, .failure(CullImageError.unreadable(AnalysisCrashLoop.failureReason)))
+            }
+            let photoHash = AnalysisCrashLoop.hash(item.analysisKey)
             do {
                 // One permit of the app-wide limit for the decode and the analysis, given back only when
                 // both have ended (see `AnalysisGate`). The decoded image goes out of scope with it.
                 let analysis = try await AnalysisGate.shared.run {
-                    let image = try await source.image(for: item, maxPixelSize: config.workingSize, purpose: .analysis)
+                    // The read is noted in the trail too (with the photo's hash), until the image is here.
+                    let slot = trail.begin(photoHash: photoHash)
+                    if let slot { trail.note(source.kind == .photos ? .photosRead : .decode, slot: slot) }
+                    let loaded: CullLoadedImage
+                    do {
+                        loaded = try await source.image(for: item, maxPixelSize: config.workingSize, purpose: .analysis)
+                    } catch {
+                        if let slot { trail.end(slot) }
+                        throw error
+                    }
+                    if let slot { trail.end(slot) }
+                    let image = loaded
                     try Task.checkCancellation()
                     // Vision and Core ML run on Dispatch threads, so the cooperative pool stays free for
                     // the photos on screen.
-                    return try await CullBlockingWork.run(.analysis) { try analyzer.analyze(image, config: config) }
+                    return try await CullBlockingWork.run(.analysis) {
+                        try trail.run(photoHash: photoHash) { try analyzer.analyze(image, config: config) }
+                    }
                 }
                 // Saved under the key of the detector that made it (a fallback result under Built-in's key).
                 cache.store(analysis, forKey: item.analysisKey)

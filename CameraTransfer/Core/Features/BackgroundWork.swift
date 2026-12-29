@@ -903,6 +903,13 @@ enum BackgroundCompute {
             BackgroundCompute.set(background: false)
             RunBreadcrumbStore.shared.sceneChanged(.foreground)
         }
+        // Active means in front. At launch the state read above can say background (the scene is not connected yet
+        // when the app delegate starts this), and the first activation posts no willEnterForeground: without this
+        // the app stayed "in the background" until it had left and come back once (CPU-only, one photo at a time,
+        // no species identification).
+        center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: nil) { _ in
+            BackgroundCompute.set(background: false)
+        }
     }
 }
 

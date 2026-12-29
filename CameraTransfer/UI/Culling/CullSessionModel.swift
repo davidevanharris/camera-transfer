@@ -1040,8 +1040,8 @@ final class CullSessionModel {
 
         var pipeline = CullPipeline(source: source, analyzer: analyzer, cache: cache, config: config)
         pipeline.keepOrder = true
-        // Cull Settings › Subject detector: a model is loaded on first use in this run and let go when it ends, before
-        // the species pass below, so the two models are never in memory together because of this screen.
+        // Cull Settings › Subject detector: a model is loaded on first use (on the CPU only) and kept for later runs;
+        // it is let go on memory warnings (ModelCompute).
         SubjectDetectorCenter.shared.beginPass()
         await pipeline.run(items: list) { [weak self] batch in
             await self?.receive(batch, from: source, generation: generation)

@@ -21,6 +21,8 @@ final class AnalysisTrailTests: XCTestCase {
         let trail = AnalysisTrail(url: folder.appendingPathComponent(name))
         trail.isBackground = { background }
         trail.availableMB = { memory }
+        trail.addressSpace = { nil }
+        trail.modelLoads = { 0 }
         return trail
     }
 

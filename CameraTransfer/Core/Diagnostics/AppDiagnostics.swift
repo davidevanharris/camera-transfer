@@ -49,6 +49,15 @@ enum AppDiagnostics {
         watchdog.start()
     }
 
+    /// A background task launched (or woke) the app: the marker says so, so a launch that never finished starting
+    /// is reported as a background one, with the task's name ("overnight analysis").
+    nonisolated static func noteBackgroundTask(_ name: String) {
+        LastRunMarkerStore.shared.update { marker in
+            if marker.scene == .launching { marker.launchedInBackground = true }
+            if marker.launchTask == nil { marker.launchTask = name }
+        }
+    }
+
     /// Updates the marker with what is running now; `scene` when it changed.
     static func refresh(scene: AppScene? = nil, change: ((inout LastRunMarker) -> Void)? = nil) {
         let running = runningKinds()
@@ -56,6 +65,8 @@ enum AppDiagnostics {
         let memory = AnalysisLoad.availableMemoryMB().map { Int($0.rounded()) }
         let thermal = thermalName(ProcessInfo.processInfo.thermalState)
         let lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+        // First seen while still launching: in front or not.
+        let launchedInBackground = UIApplication.shared.applicationState == .background
         LastRunMarkerStore.shared.update { marker in
             if let scene { marker.scene = scene }
             marker.updatedAt = Date()
@@ -64,6 +75,11 @@ enum AppDiagnostics {
             marker.availableMemoryMB = memory
             marker.thermal = thermal
             marker.lowPower = lowPower
+            if let mapped = AddressSpaceGate.shared.lastSnapshot?.mappedMB { marker.mappedMB = mapped }
+            // First seen while still launching: in front or not (read on the main thread only).
+            if marker.launchedInBackground == nil, marker.scene == .launching {
+                marker.launchedInBackground = launchedInBackground
+            }
             change?(&marker)
         }
     }

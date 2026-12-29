@@ -610,7 +610,7 @@ final class SubjectDetectorSelectionTests: XCTestCase {
         XCTAssertNotNil(center.endPass())
     }
 
-    func testPassEndUnloadsWhenIdle() {
+    func testPassEndKeepsTheModelLoaded() {
         let unloads = UnloadCounter()
         let center = makeCenter([:], available: [], unloads: unloads)
         center.beginPass()
@@ -618,7 +618,7 @@ final class SubjectDetectorSelectionTests: XCTestCase {
         center.endPass()
         XCTAssertEqual(unloads.count, 0, "another run is still going")
         center.endPass()
-        XCTAssertEqual(unloads.count, 1, "the model let go")
+        XCTAssertEqual(unloads.count, 0, "kept for the next run: loading it again each run was churn")
     }
 
     func testWarmUpLoadsOnlyTheChosenModel() {

@@ -43,6 +43,13 @@ struct LastRunMarker: Codable, Equatable, Sendable {
     var frozenSince: Date?
     /// iOS said the app is ending (willTerminate): rare, but certain when it happens.
     var endedNormally: Bool = false
+    /// The launch was in the background (a background task started the app, or it was not in front when first
+    /// seen); nil when not known yet.
+    var launchedInBackground: Bool?
+    /// The background task that launched the app ("overnight analysis"), when one did.
+    var launchTask: String?
+    /// Address space mapped (MB) at the last check of the analysis gate, when known.
+    var mappedMB: Int?
 }
 
 /// What is known about this launch, to compare with the marker.
@@ -130,6 +137,12 @@ enum PreviousExitDecision {
             let what = jobs.map { " while \($0) was running" } ?? ""
             return PreviousExit(kind: .behindSystemScreen, endedAround: at,
                                 line: "The app was closed\(what) behind the app switcher or a system screen: closed by you, or by iOS.\(context)")
+        case .launching where previous.launchedInBackground == true:
+            // A launch in the background that never finished starting (iOS gives it ten seconds; a busy device can
+            // use them up before any of the app's own work).
+            let task = previous.launchTask.map { " for the \($0)" } ?? ""
+            return PreviousExit(kind: .backgroundIdle, endedAround: at,
+                                line: "The app was closed by iOS while it was starting in the background\(task). This can happen when the device is busy; nothing was lost.\(context)")
         case .active, .launching:
             let what = jobs.map { " while \($0) was running in the foreground" } ?? " in the foreground"
             let cause = likelyOutOfMemory(previous)
