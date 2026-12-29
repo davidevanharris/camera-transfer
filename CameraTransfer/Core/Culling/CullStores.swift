@@ -20,7 +20,7 @@ struct CullFailureMark: Codable, Hashable, Sendable {
 /// failed write keeps the lines and tries again at the next flush. Photos and files are never touched.
 final class CullAnalysisCache: @unchecked Sendable {
     static let shared: CullAnalysisCache = {
-        let cache = CullAnalysisCache()
+        let cache = CullAnalysisCache(revisionDefaults: .standard)
         cache.observeSystemEvents()
         return cache
     }()
@@ -102,7 +102,10 @@ final class CullAnalysisCache: @unchecked Sendable {
          appender: (@Sendable (URL, Data) throws -> Void)? = nil,
          timer: (@Sendable (TimeInterval, @escaping @Sendable () -> Void) -> Void)? = nil,
          beforeDecode: (@Sendable () -> Void)? = nil,
-         beforeCompactionSwap: (@Sendable () -> Void)? = nil) {
+         beforeCompactionSwap: (@Sendable () -> Void)? = nil,
+         revisionDefaults: UserDefaults? = nil) {
+        self.revisionDefaults = revisionDefaults
+        revisionBase = revisionDefaults?.integer(forKey: Self.revisionKey) ?? 0
         self.beforeDecode = beforeDecode
         self.beforeCompactionSwap = beforeCompactionSwap
         let base = directory ?? CullStorage.directory
@@ -170,13 +173,21 @@ final class CullAnalysisCache: @unchecked Sendable {
     }
 
     /// Changes whenever an analysis is stored (results sync writes its analyses again only then). Never reads the
-    /// analyses.
+    /// analyses. With `revisionDefaults` it goes on across launches (saved each time stored lines reach the file),
+    /// so results sync does not read every analysis back to send them again after each launch.
     var revision: Int {
         lock.lock()
         defer { lock.unlock() }
-        return storedCount
+        return revisionBase &+ storedCount
     }
     private var storedCount = 0
+    private var revisionBase = 0
+    private let revisionDefaults: UserDefaults?
+    static let revisionKey = "cullAnalysis.revision"
+
+    private func saveRevisionLocked() {
+        revisionDefaults?.set(revisionBase &+ storedCount, forKey: Self.revisionKey)
+    }
 
     /// Number of failure marks for this app version.
     var failureCount: Int {
@@ -230,6 +241,8 @@ final class CullAnalysisCache: @unchecked Sendable {
     func clear() {
         lock.lock()
         defer { lock.unlock() }
+        storedCount &+= 1
+        saveRevisionLocked()
         entries = [:]
         staleEntries = [:]
         failureMarks = [:]
@@ -400,6 +413,7 @@ final class CullAnalysisCache: @unchecked Sendable {
         do {
             try appender(fileURL, blob)
             lineCount += pending.count
+            saveRevisionLocked()
             compactedLines?.append(contentsOf: pending)
             pending = []
             pendingSince = nil
@@ -977,8 +991,20 @@ final class CullDecisionStore: @unchecked Sendable {
             self.endTask = endTask
         }
 
+        /// iOS called the expiry handler before `beginBackgroundTask` returned (the app had no background time
+        /// left): `end` came before `start`, so `start` hands the identifier back at once. Before, it was stored and
+        /// held until the write finished, long after iOS had ended it, and iOS ends the app for that.
+        private var endedBeforeStart = false
+        private var started = false
+
         func start(_ id: UIBackgroundTaskIdentifier) {
             lock.lock()
+            started = true
+            guard !endedBeforeStart else {
+                lock.unlock()
+                if id != .invalid { endTask(id) }
+                return
+            }
             identifier = id
             lock.unlock()
         }
@@ -992,6 +1018,7 @@ final class CullDecisionStore: @unchecked Sendable {
                 return
             }
             lock.lock()
+            if !started { endedBeforeStart = true }
             let ending = identifier
             identifier = .invalid
             lock.unlock()

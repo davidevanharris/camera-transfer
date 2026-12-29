@@ -93,6 +93,16 @@ final class ResultsSyncCoordinator {
     @ObservationIgnored private var changedAccount: Data?
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
     @ObservationIgnored private var started = false
+    /// Launched in the background (overnight analysis, Library Analysis, Bluetooth): the first merge and write wait
+    /// for the app to be in front, instead of reading every device's results beside the background work.
+    @ObservationIgnored private var turnOnWhenActive = false
+    @ObservationIgnored private let isAppInBackground: @MainActor () -> Bool
+    /// Back in the app: one merge at most every `mergeInterval` seconds, `mergeDelay` seconds after the return (not
+    /// at the same instant as every other screen's resume). Control Center or a banner is a return too.
+    let mergeDelay: TimeInterval
+    let mergeInterval: TimeInterval
+    @ObservationIgnored private var lastMergeAt: Date?
+    @ObservationIgnored private var pendingMerge: ResultsSyncCancellable?
 
     init(engine: ResultsSyncEngine = ResultsLocalEngine.shared,
          makeTransport: @escaping () -> ResultsSyncTransport? = { ResultsSyncCoordinator.defaultTransport() },
@@ -101,7 +111,13 @@ final class ResultsSyncCoordinator {
          enabled: @escaping () -> Bool = { ResultsSyncFeature.isEnabled() },
          now: @escaping () -> Date = { Date() },
          keepAlive: @escaping @MainActor () -> CullDecisionStore.KeepAliveEnd = ResultsSyncCoordinator.applicationKeepAlive,
-         writtenDefaults: UserDefaults = .standard) {
+         writtenDefaults: UserDefaults = .standard,
+         isAppInBackground: @escaping @MainActor () -> Bool = ResultsSyncCoordinator.applicationIsInBackground,
+         mergeDelay: TimeInterval = 3,
+         mergeInterval: TimeInterval = 300) {
+        self.isAppInBackground = isAppInBackground
+        self.mergeDelay = mergeDelay
+        self.mergeInterval = mergeInterval
         self.engine = engine
         self.makeTransport = makeTransport
         self.scheduler = scheduler
@@ -137,6 +153,14 @@ final class ResultsSyncCoordinator {
         #endif
     }
 
+    static func applicationIsInBackground() -> Bool {
+        #if canImport(UIKit)
+        return UIApplication.shared.applicationState == .background
+        #else
+        return false
+        #endif
+    }
+
     /// The transport automatic sync uses: iCloud documents, only when the feature is ready.
     nonisolated static func defaultTransport() -> ResultsSyncTransport? {
         ResultsSyncFeature.transportReady ? ResultsSyncICloudTransport() : nil
@@ -149,7 +173,12 @@ final class ResultsSyncCoordinator {
         guard !started else { return }
         started = true
         if observeApp { observeSystem(center) }
-        if enabled() { turnedOn() }
+        guard enabled() else { return }
+        if isAppInBackground() {
+            turnOnWhenActive = true
+        } else {
+            turnedOn()
+        }
     }
 
     /// The switch changed (the caller stored the choice).
@@ -174,18 +203,53 @@ final class ResultsSyncCoordinator {
         enqueue { await $0.mergeRemote() }
     }
 
-    /// Leaving the screen: what waits is written now, analyses too, under a background-task assertion so
-    /// iOS lets the write finish.
+    /// The app is in front again (didBecomeActive). Launched in the background: the first merge and write run now.
+    /// Otherwise a merge, then what changed here (analyses included), `mergeDelay` seconds later, and not again
+    /// within `mergeInterval` seconds: each merge reads every other device's results, and doing that at every return
+    /// (also after Control Center) on top of the screens' own resumes made a memory peak.
+    func appReturned() {
+        guard enabled() else { return }
+        if turnOnWhenActive {
+            turnOnWhenActive = false
+            turnedOn()
+            return
+        }
+        if let last = lastMergeAt, now().timeIntervalSince(last) < mergeInterval { return }
+        guard pendingMerge == nil else { return }
+        pendingMerge = scheduler.schedule(after: mergeDelay) { [weak self] in
+            guard let self else { return }
+            self.pendingMerge = nil
+            self.lastMergeAt = self.now()
+            self.enqueue { coordinator in
+                await coordinator.mergeRemote()
+                await coordinator.write(parts: coordinator.partsToWrite())
+            }
+        }
+    }
+
+    /// Leaving the screen: the marks that wait are written now, under a background-task assertion so iOS lets the
+    /// write finish. Never the analyses: building them reads every analysis on this device back into memory
+    /// (undoing the analysis cache's release at didEnterBackground), and a large app in the background is the first
+    /// one iOS ends. They go while the app is in front (`appReturned`, `turnedOn`).
     func appEnteredBackground() {
         guard enabled() else { return }
         pendingWrite?.cancel()
         pendingWrite = nil
+        pendingMerge?.cancel()
+        pendingMerge = nil
         let end = keepAlive()
-        enqueue({ await $0.write(parts: $0.partsToWrite()) }, finally: end)
+        enqueue({ await $0.write(parts: [.marks]) }, finally: end)
     }
 
-    /// The analysis revision the analyses were last written at (`ResultsSyncEngine.analysisRevision`).
-    @ObservationIgnored private var analysesWrittenAt: Int?
+    /// The analysis revision the analyses were last written at (`ResultsSyncEngine.analysisRevision`), kept across
+    /// launches with the written digests, so a launch does not read every analysis back to find nothing changed.
+    static let analysesWrittenKey = "resultsSync.analysesWrittenAt"
+    private var analysesWrittenAt: Int? {
+        get { writtenDefaults.object(forKey: Self.analysesWrittenKey) as? Int }
+        set {
+            if let newValue { writtenDefaults.set(newValue, forKey: Self.analysesWrittenKey) } else { writtenDefaults.removeObject(forKey: Self.analysesWrittenKey) }
+        }
+    }
 
     /// Analyses only when one was stored since they were last written: building them reads every analysis on this
     /// device into memory, and doing that each time the app left the screen kept it large in the background, where
@@ -245,6 +309,7 @@ final class ResultsSyncCoordinator {
         }
         // Not "Off" beside a switch that is on while the first merge waits its turn.
         status = .working
+        lastMergeAt = now()
         enqueue { coordinator in
             await coordinator.mergeRemote()
             await coordinator.write(parts: coordinator.partsToWrite())
@@ -254,6 +319,9 @@ final class ResultsSyncCoordinator {
     private func turnedOff() {
         pendingWrite?.cancel()
         pendingWrite = nil
+        pendingMerge?.cancel()
+        pendingMerge = nil
+        turnOnWhenActive = false
         transport?.stopObserving()
         transport = nil
         lastWritten = [:]
@@ -376,7 +444,7 @@ final class ResultsSyncCoordinator {
         })
         #if canImport(UIKit)
         observers.append(center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in self?.appBecameActive() }
+            MainActor.assumeIsolated { self?.appReturned() }
         })
         // At once, inside the notification (the block runs on the main queue): the background time must be begun
         // before didEnterBackground returns. After a hop to a later turn of the main actor iOS could suspend the
