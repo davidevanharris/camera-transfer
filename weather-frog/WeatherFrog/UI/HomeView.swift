@@ -315,7 +315,8 @@ struct HomeView: View {
                     .padding(.horizontal, 16)
               }
               .background(GeometryReader { g in Color.clear.preference(key: HeaderWordsHeightKey.self, value: g.size.height) })
-              .onPreferenceChange(HeaderWordsHeightKey.self) { headerWordsHeight = $0 }
+              // Only a real change: writing the same height again (or a hair's difference) redraws the whole screen for nothing.
+              .onPreferenceChange(HeaderWordsHeightKey.self) { if abs($0 - headerWordsHeight) > 0.5 { headerWordsHeight = $0 } }
               .zIndex(1)   // in front of the landscape when it slides up, for the eye and for touches
 
                 // One landscape a day, the same for everyone, with one to three of its animals.

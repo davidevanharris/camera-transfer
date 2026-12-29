@@ -17,16 +17,30 @@ enum GeoLibrary {
     private static let lock = NSLock()
     private static var kept: [String: GeoCountry] = [:]
     private static var missing: Set<String> = []
+    /// Held while a country file is read, so the file is only ever read once: a tap that asks for a country the
+    /// prewarm is already reading waits for that reading to finish instead of reading the whole file a second time.
+    private static let reading = NSLock()
+
+    /// What is already known about a code: the country, or that it has no file. Nil when it has not been read yet.
+    private static func known(_ code: String) -> (country: GeoCountry?, settled: Bool) {
+        lock.lock()
+        defer { lock.unlock() }
+        if let country = kept[code] { return (country, true) }
+        return (nil, missing.contains(code))
+    }
 
     /// geo-<iso2>.json, else the template when its iso2 matches; kept in memory once read.
     static func country(_ iso2: String) -> GeoCountry? {
         let code = iso2.lowercased().trimmingCharacters(in: .whitespaces)
         guard !code.isEmpty else { return nil }
-        lock.lock()
-        if let known = kept[code] { lock.unlock(); return known }
-        let alreadyMissing = missing.contains(code)
-        lock.unlock()
-        if alreadyMissing { return nil }
+        let first = known(code)
+        if first.settled { return first.country }
+
+        reading.lock()
+        defer { reading.unlock() }
+        // Another thread may have read it while this one waited.
+        let second = known(code)
+        if second.settled { return second.country }
 
         var found: GeoCountry?
         if let data = bundled("geo-" + code), let country = decodeCountry(data), country.iso2 == code {

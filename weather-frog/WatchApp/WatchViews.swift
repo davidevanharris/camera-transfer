@@ -159,7 +159,7 @@ struct NowPage: View {
                     }
                     AttributionText()
                 } else {
-                    WatchStatusView()
+                    WatchStatusView(isShowing: isShowing)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -271,13 +271,15 @@ enum WatchPictures {
 /// Shown until there is a forecast: looking for a place, no place, loading or an error.
 struct WatchStatusView: View {
     @Environment(WatchModel.self) private var model
+    /// True while the page this sits on is the one on screen, so the waiting frog only moves when it can be seen.
+    var isShowing: Bool = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             switch model.placeState {
             case .looking:
                 HStack(spacing: 8) {
-                    FrogBuddy(size: 28)
+                    FrogBuddy(size: 28, animated: isShowing)
                     ProgressView()
                         .tint(.white)
                 }
@@ -309,7 +311,7 @@ struct WatchStatusView: View {
                     }
                 } else {
                     HStack(spacing: 8) {
-                        FrogBuddy(size: 28)
+                        FrogBuddy(size: 28, animated: isShowing)
                         ProgressView()
                             .tint(.white)
                     }
@@ -378,7 +380,7 @@ struct WearPage: View {
                         .padding(.horizontal, 4)
                     AttributionText()
                 } else {
-                    WatchStatusView()
+                    WatchStatusView(isShowing: isShowing)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -464,7 +466,7 @@ struct HoursPage: View {
                     }
                     AttributionText()
                 } else {
-                    WatchStatusView()
+                    WatchStatusView(isShowing: isShowing)
                 }
                 // What used to be the About page: where the place and units come from, and what the first page is.
                 AboutNotes()
@@ -490,7 +492,8 @@ private struct HourRow: View {
     var trigger: Bool = false
 
     var body: some View {
-        let chance = Int(hour.precipProbability.rounded())
+        // A missing or broken number counts as no chance (turning "not a number" into a whole number would crash).
+        let chance = hour.precipProbability.isFinite ? Int(min(100, max(0, hour.precipProbability)).rounded()) : 0
         Group {
             if stacked {
                 // Very large text: two lines, so nothing is squeezed or cut off.

@@ -52,7 +52,9 @@ struct LearnView: View {
             // Read the Geography files once, off the main thread, while the child is on this screen: the first
             // world map and the first country page (Panama's file is the biggest) then open without a pause.
             // Nothing is fetched: these are files in the app.
-            await Task.detached(priority: .utility) {
+            // Not a low priority: the child may tap Geography at once, and the main thread then waits for this
+            // same reading to finish rather than starting its own.
+            await Task.detached(priority: .userInitiated) {
                 GeoLibrary.prewarm()
             }.value
         }

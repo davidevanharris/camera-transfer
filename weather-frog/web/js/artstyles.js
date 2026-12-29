@@ -79,13 +79,22 @@ export function applyArtStyle(id, { night = false } = {}) {
     land.appendChild(sheet);
   }
   if (sheet) {
-    sheet.style.cssText = `position:absolute;left:0;width:100%;top:${pic ? pic.style.top || "0px" : "0px"};height:${pic ? pic.style.height || "100%" : "100%"};pointer-events:none;z-index:6;` +
+    sheet.style.cssText = `position:absolute;left:0;width:100%;top:${pic ? pic.style.top || "0px" : "0px"};height:${pic ? pic.style.height || "100%" : "100%"};pointer-events:none;z-index:5;` +
       `background:${GRAIN};mix-blend-mode:multiply;opacity:${night ? st.paper * 0.45 : st.paper};display:${st.paper ? "block" : "none"}`;
     // The picture's sky is see-through (the app's own sky shows there), so the paper is cut to the picture's shape.
-    const src = pic && pic.getAttribute("src");
-    if (src) { const m = `url("${src}")`; sheet.style.webkitMaskImage = m; sheet.style.maskImage = m; sheet.style.webkitMaskSize = "100% 100%"; sheet.style.maskSize = "100% 100%"; }
+    cutPaper(sheet, pic);
+    // The picture can change after this (a second try, or the drawn landscape in place of a lifelike one that failed):
+    // the paper is cut again to whatever picture did load, so it is never left masked by one that did not.
+    if (pic && !pic.dataset.wfPaperWired) { pic.dataset.wfPaperWired = "1"; pic.addEventListener("load", () => { const sh = document.getElementById("wfPaper"); if (sh) cutPaper(sh, pic); }); }
   }
   return st;
+}
+function cutPaper(sheet, pic) {
+  const src = pic && pic.getAttribute("src");
+  if (!src) return;
+  const m = `url("${src}")`;
+  if (sheet.style.maskImage === m || sheet.style.webkitMaskImage === m) return;
+  sheet.style.webkitMaskImage = m; sheet.style.maskImage = m; sheet.style.webkitMaskSize = "100% 100%"; sheet.style.maskSize = "100% 100%";
 }
 // Called for every pose that is drawn: moves the surface on to its next seed when the style's surface boils.
 export function boilArtStyle(id, night) {

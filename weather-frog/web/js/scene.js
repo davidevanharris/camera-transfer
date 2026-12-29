@@ -258,13 +258,18 @@ function build() {
     return `<button type="button" class="spot" data-spot="${n}" style="left:${left.toFixed(1)}px;top:${top.toFixed(1)}px;width:${w.toFixed(1)}px;height:${Math.max(44, bottom - top).toFixed(1)}px"><span class="spotname">${esc(spotLabel(s.name))}</span></button>`;
   }).join("");
   const words = RESTING_WORDS[restCell(sc.mood)];
-  const dpr = Math.min(3, window.devicePixelRatio || 1);
+  // The canvas has as many pixels as the screen, up to 3 for each point. A very large scene (a whole tall phone
+  // screen at 3, a big tablet) is held to about three million pixels, never below 2 for each point: fewer pixels to
+  // clear and send to the screen every frame, with no blur the eye can find.
+  let dpr = Math.min(3, window.devicePixelRatio || 1);
+  if (dpr > 2 && L.W * L.H * dpr * dpr > 3.2e6) dpr = Math.max(2, Math.sqrt(3.2e6 / (L.W * L.H)));
   document.getElementById("animals").innerHTML = `<canvas id="critterCanvas" aria-hidden="true" width="${Math.round(L.W * dpr)}" height="${Math.round(L.H * dpr)}" style="width:${L.W}px;height:${L.H}px"></canvas>` +
     sc.members.map((a) => {
       const w = sc.set === "photo" && PHOTOS.animals.includes(a.id) ? RESTING_WORDS[0] : words;   // a lifelike animal wears no hat
       return `<button type="button" class="critter" data-id="${a.id}" data-kind="${esc(a.kind)}" data-wx="${sc.mood}" aria-haspopup="dialog" aria-label="${esc(a.s.common)}, ${esc(w)}. Learn more"></button>`;
     }).join("");
-  sc.canvas = document.getElementById("critterCanvas"); sc.dpr = dpr;
+  sc.canvas = document.getElementById("critterCanvas"); sc.dpr = dpr; sc.ctx = null;
+  if (sc.mood === "foggy") sc.canvas.style.opacity = "0.86";   // in fog the animals are a little faint, as one picture
   // At night the animals dim a little with the landscape, so they do not look pasted on.
   applyArtStyle(S.art, { night: sc.night });
   // In the app the name tags are a key that stays put under the caption: a tiny picture of each animal beside its
@@ -291,13 +296,16 @@ function build() {
 export function draw(force) {
   if (!sc || !sc.layout || !sc.els.length || !sc.canvas) return;
   if (still() || gentle()) seekEnd(sc.world);   // hide and seek: with the scene kept still nobody stays out of sight
-  const L = sc.layout, ctx = sc.canvas.getContext("2d"), info = sc.world.info();
-  ctx.setTransform(sc.dpr, 0, 0, sc.dpr, 0, 0);
-  ctx.clearRect(0, 0, L.W, L.H);
-  if (sc.mood === "foggy") ctx.globalAlpha = 0.86;
-  sc.world.draw(ctx);
-  ctx.globalAlpha = 1;
-  sc.glow = thunderShow(ctx, sc, L, still() || gentle(), toast);   // a storm's one soft brightening, over the whole picture
+  // (A canvas that cannot give a drawing context, as when the device is out of memory, still has its buttons and tags placed.)
+  const L = sc.layout, ctx = sc.ctx || (sc.ctx = sc.canvas.getContext("2d")), info = sc.world.info();
+  if (ctx) {
+    ctx.setTransform(sc.dpr, 0, 0, sc.dpr, 0, 0);
+    ctx.clearRect(0, 0, L.W, L.H);
+    ctx.globalAlpha = 1;   // fog thins the whole canvas (its opacity, set in build), never each part: parts drawn faint one by one show darker patches where they overlap at the joints
+    sc.world.draw(ctx);
+    ctx.globalAlpha = 1;
+    sc.glow = thunderShow(ctx, sc, L, still() || gentle(), toast);   // a storm's one soft brightening, over the whole picture
+  }
   let moved = force;
   info.forEach((f, i) => {
     const e = sc.els[i]; if (!e || !e.el.isConnected) return;

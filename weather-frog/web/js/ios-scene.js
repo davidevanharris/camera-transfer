@@ -36,10 +36,12 @@ const report = (where, err, fatal) => {
   try { console.error("[scene] " + text); } catch (e) { /* no console */ }
 };
 let last = null;
+let builtW = 0, builtH = 0;   // the view's size when the scene was last built
 function show() {
   if (!last) return;
   const { landscape, animals } = dayPlan(last.day);
   setScene({ day: last.day, land: landscape, list: animals, mood: last.mood, night: !!last.night, W: window.innerWidth, H: window.innerHeight, wide: true, fromTop: !last.stage, bottomPad: last.bottomPad, topPad: last.topPad, tagsAbove: !last.stage });   // a quiz strip (stage) shows the ground: the picture sits on the bottom
+  builtW = window.innerWidth; builtH = window.innerHeight;   // only once the scene has been built without an error
 }
 // Builds the scene, and never lets an error escape: a scene that cannot be built keeps the last good one (scene.js).
 // Answers false when it failed.
@@ -106,7 +108,10 @@ window.WFScene = {
 // Turning the device sends a run of resize events: build the scene once when they stop. (A plain timer, since some
 // web views stop giving animation frames.)
 let resizeTimer = 0;
-window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (showSafely("resize")) tellShown(); }, 60); });
+window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => {
+  if (sceneNow() && window.innerWidth === builtW && window.innerHeight === builtH) return;   // the same size again: nothing to build
+  if (showSafely("resize")) tellShown();
+}, 60); });
 document.addEventListener("click", (e) => {
   const target = e.target && e.target.closest ? e.target : null;
   if (!target) return;

@@ -90,10 +90,12 @@ enum GeoMapSupport {
     /// way if a field is declared optional or not.
     static func opt<T>(_ value: T?) -> T? { value }
 
-    /// A `GeoLonLat` built through its JSON form, so it works whatever initialisers `GeoModels.swift` keeps.
+    /// A `GeoLonLat` from two numbers; nil when either is not a number.
     static func lonLat(_ lon: Double, _ lat: Double) -> GeoLonLat? {
-        guard lon.isFinite, lat.isFinite, let data = "[\(lon),\(lat)]".data(using: .utf8) else { return nil }
-        return try? JSONDecoder().decode(GeoLonLat.self, from: data)
+        // Built directly: this runs many times on every map frame (the map's box, the grid lines), and a JSON
+        // decoder for each point was far too slow for that.
+        guard lon.isFinite, lat.isFinite else { return nil }
+        return GeoLonLat(lon: lon, lat: lat)
     }
 
     /// Projected rectangle (x to the east, y to the south) of `[west, south, east, north]` bounds.

@@ -156,6 +156,11 @@ struct SkyBackdrop: View {
         let shown = sky
         // Dimmed: a faint still picture of the weather, under a darker scrim.
         let amount = dimmed ? detail * 0.35 : detail
+        // Rain, snow, storms and wind move fast and need about 20 frames a second. Sun rays, stars, clouds and fog
+        // drift slowly (and are the blurred, costly ones to draw), so about 15 looks the same and saves battery.
+        let fast = shown.kind == .rain || shown.kind == .drizzle || shown.kind == .storm || shown.kind == .snow
+            || shown.windiness > 0.05
+        let interval = fast ? 1.0 / 20.0 : 1.0 / 15.0
         ZStack {
             ZStack {
                 LinearGradient(colors: [shown.top, shown.bottom], startPoint: .top, endPoint: .bottom)
@@ -166,7 +171,7 @@ struct SkyBackdrop: View {
             .id(shown.mood)
             .transition(.opacity)
 
-            TimelineView(.animation(minimumInterval: 1.0 / 20.0, paused: !moving)) { context in
+            TimelineView(.animation(minimumInterval: interval, paused: !moving)) { context in
                 Canvas { canvas, size in
                     WeatherPainter.paint(sky: shown, in: &canvas, size: size,
                                          time: moving ? WatchMotion.clock(context.date) : 0,

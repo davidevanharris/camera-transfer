@@ -114,21 +114,23 @@ enum MapField {
     /// Missing points are left out of the blend; nil when all four are missing.
     static func sample(_ field: GridField, x: Double, y: Double) -> Double? {
         guard field.columns > 1, field.rows > 1, field.values.count == field.columns * field.rows else { return nil }
+        guard x.isFinite, y.isFinite else { return nil }   // `Int(_:)` of a number that is not one stops the app
         let fx = min(max(x, 0), 1) * Double(field.columns - 1)
         let fy = min(max(y, 0), 1) * Double(field.rows - 1)
         let x0 = min(Int(fx), field.columns - 2), y0 = min(Int(fy), field.rows - 2)
         let tx = fx - Double(x0), ty = fy - Double(y0)
-        let corners: [(Int, Int, Double)] = [
-            (x0, y0, (1 - tx) * (1 - ty)), (x0 + 1, y0, tx * (1 - ty)),
-            (x0, y0 + 1, (1 - tx) * ty), (x0 + 1, y0 + 1, tx * ty),
-        ]
+        // No list of corners is built here: this runs for every pixel of the layer's picture (some 19,000 times).
         var total = 0.0, weight = 0.0
-        for (cx, cy, w) in corners {
-            if let value = field.values[cy * field.columns + cx] {
+        func add(_ cx: Int, _ cy: Int, _ w: Double) {
+            if let value = field.values[cy * field.columns + cx], value.isFinite {
                 total += value * w
                 weight += w
             }
         }
+        add(x0, y0, (1 - tx) * (1 - ty))
+        add(x0 + 1, y0, tx * (1 - ty))
+        add(x0, y0 + 1, (1 - tx) * ty)
+        add(x0 + 1, y0 + 1, tx * ty)
         return weight > 0.0001 ? total / weight : nil
     }
 

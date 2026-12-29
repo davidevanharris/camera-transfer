@@ -25,6 +25,29 @@ final class LanguageSpeaker {
     }
 }
 
+/// Gets Language Animals ready before it is opened: reads the language files and finds the chosen language's
+/// voice away from the main thread, once. Both are slow the first time, and used to make the screen wait.
+/// Nothing here speaks, listens or leaves the device.
+enum LanguageWarmUp {
+    private static let lock = NSLock()
+    private static var started = false
+
+    static func start() {
+        lock.lock()
+        let first = !started
+        started = true
+        lock.unlock()
+        guard first else { return }
+        DispatchQueue.global(qos: .userInitiated).async {
+            // Read once and kept (LanguageLibrary); the screen waits for this same read if it opens first.
+            let packs = LanguageLibrary.packs
+            if let pack = LanguageLibrary.pack(code: LanguageWordsStore().chosenLanguage, in: packs) {
+                _ = LanguageSpeaker.voice(for: pack)
+            }
+        }
+    }
+}
+
 /// The four parts of Language Animals.
 enum LanguageSection: String, CaseIterable, Identifiable {
     case today, words, match, mine
@@ -63,8 +86,14 @@ struct LanguageAnimalsView: View {
     @State private var learned: [String] = []
     @State private var voice: AVSpeechSynthesisVoice?
     @State private var speaker = LanguageSpeaker()
-    private let packs = LanguageLibrary.packs
+    /// Read once and kept. Asked for when the screen is drawn, not when it is made: the screen is made as soon
+    /// as the Learn page shows its door to it, and reading 23 language files there held that page up.
+    private var packs: [LanguagePack] { LanguageLibrary.packs }
     private let store = LanguageWordsStore()
+
+    init() {
+        LanguageWarmUp.start()
+    }
 
     private var mood: FrogMood? {
         guard let weather = model.selectedWeather else { return nil }
@@ -794,10 +823,27 @@ struct LanguageMatchSection: View {
     /// The space between two choices.
     private static let gap: CGFloat = 10
 
+    /// The question on screen, kept so that it is worked out once for each new word and not again on every
+    /// redraw (the stage above redraws this card many times a second while the animals move).
+    private final class QuestionMemo {
+        var key = ""
+        var question: LanguageMatchQuestion?
+    }
+    @State private var memo = QuestionMemo()
+
+    private func currentQuestion() -> LanguageMatchQuestion? {
+        let key = "\(pack.code)|\(pack.words.count)|\(seed)|\(lastAnswer ?? "")"
+        if memo.key == key { return memo.question }
+        let made = LanguagePack.matchQuestion(from: pack.words, seed: seed, avoiding: lastAnswer, hasPicture: Self.canShow)
+        memo.key = key
+        memo.question = made
+        return made
+    }
+
     var body: some View {
         Card(title: "Match it", symbol: "questionmark.circle.fill") {
             LangStageView(stage: stage, mood: mood, night: night, reduceMotion: stageReduceMotion)   // right answers make the animals do things
-            if let question = LanguagePack.matchQuestion(from: pack.words, seed: seed, avoiding: lastAnswer, hasPicture: Self.canShow) {
+            if let question = currentQuestion() {
                 Text("Which picture is it?")
                     .font(.headline)
                     .fixedSize(horizontal: false, vertical: true)

@@ -3467,17 +3467,27 @@ ${[0, 1, 2].map((i) => `
       land.appendChild(sheet);
     }
     if (sheet) {
-      sheet.style.cssText = `position:absolute;left:0;width:100%;top:${pic ? pic.style.top || "0px" : "0px"};height:${pic ? pic.style.height || "100%" : "100%"};pointer-events:none;z-index:6;background:${GRAIN};mix-blend-mode:multiply;opacity:${night ? st2.paper * 0.45 : st2.paper};display:${st2.paper ? "block" : "none"}`;
-      const src = pic && pic.getAttribute("src");
-      if (src) {
-        const m = `url("${src}")`;
-        sheet.style.webkitMaskImage = m;
-        sheet.style.maskImage = m;
-        sheet.style.webkitMaskSize = "100% 100%";
-        sheet.style.maskSize = "100% 100%";
+      sheet.style.cssText = `position:absolute;left:0;width:100%;top:${pic ? pic.style.top || "0px" : "0px"};height:${pic ? pic.style.height || "100%" : "100%"};pointer-events:none;z-index:5;background:${GRAIN};mix-blend-mode:multiply;opacity:${night ? st2.paper * 0.45 : st2.paper};display:${st2.paper ? "block" : "none"}`;
+      cutPaper(sheet, pic);
+      if (pic && !pic.dataset.wfPaperWired) {
+        pic.dataset.wfPaperWired = "1";
+        pic.addEventListener("load", () => {
+          const sh = document.getElementById("wfPaper");
+          if (sh) cutPaper(sh, pic);
+        });
       }
     }
     return st2;
+  }
+  function cutPaper(sheet, pic) {
+    const src = pic && pic.getAttribute("src");
+    if (!src) return;
+    const m = `url("${src}")`;
+    if (sheet.style.maskImage === m || sheet.style.webkitMaskImage === m) return;
+    sheet.style.webkitMaskImage = m;
+    sheet.style.maskImage = m;
+    sheet.style.webkitMaskSize = "100% 100%";
+    sheet.style.maskSize = "100% 100%";
   }
   function boilArtStyle(id, night) {
     const st2 = artStyle(id);
@@ -5101,10 +5111,36 @@ ${[0, 1, 2].map((i) => `
       if (typeof Image !== "undefined") {
         const im = new Image();
         im.onload = () => {
-          p.ok = true;
-          if (onPicture) onPicture();
+          let told = false;
+          const done2 = () => {
+            if (told) return;
+            told = true;
+            p.ok = true;
+            if (onPicture) onPicture();
+          };
+          try {
+            if (typeof im.decode === "function" && typeof setTimeout === "function") {
+              im.decode().then(done2, done2);
+              setTimeout(done2, 500);
+            } else done2();
+          } catch (e) {
+            done2();
+          }
         };
+        let tries = 0;
         im.onerror = () => {
+          if (tries < 3 && typeof setTimeout === "function") {
+            const wait = [500, 1500, 4e3][tries++];
+            setTimeout(() => {
+              try {
+                im.src = src;
+              } catch (e) {
+                p.failed = true;
+                if (onPicture) onPicture();
+              }
+            }, wait);
+            return;
+          }
           p.failed = true;
           if (onPicture) onPicture();
         };
@@ -5256,6 +5292,19 @@ ${[0, 1, 2].map((i) => `
       dx = bx - ax;
       dy = by - ay;
       d = max;
+    }
+    const min = Math.abs(a - b) * 1.02 + 1e-3;
+    if (d < min) {
+      if (d < 1e-4) {
+        dx = 0;
+        dy = 1;
+        d = 1;
+      }
+      bx = ax + dx / d * min;
+      by = ay + dy / d * min;
+      dx = bx - ax;
+      dy = by - ay;
+      d = min;
     }
     const along = (a * a - b * b + d * d) / (2 * d), off = Math.sqrt(Math.max(0, a * a - along * along));
     const px = ax + dx / d * along, py = ay + dy / d * along, ox = -dy / d * off, oy = dx / d * off;
@@ -5579,6 +5628,7 @@ ${[0, 1, 2].map((i) => `
       this.hb = this.H;
       this.hf = this.H;
       this.bob = 0;
+      this.lie = ch.asleep;
       this.head = { x: 0, v: 0 };
       this.tail = { x: 0, v: 0 };
       this.wag = 0;
@@ -5594,7 +5644,7 @@ ${[0, 1, 2].map((i) => `
       this.fit = sloth ? 0.66 : 0.8;
     }
     update(dt) {
-      const ch = this.ch, K = this.K, k = ch.k, L = this.L, lie = ch.asleep, feet = this.feet;
+      const ch = this.ch, K = this.K, k = ch.k, L = this.L, lie = this.lie = approach(this.lie, ch.asleep, 14, dt), feet = this.feet;
       const ground = !ch.airborne, vabs = Math.abs(ch.vx), moving = ground && vabs > ch.pace * 0.05, sp = clamp5(vabs / (ch.pace + 1e-6), 0, 1);
       const F2 = K.fast, T = K.stot, lps = vabs / (k * L + 1e-6), quick = !!F2 && moving && lps > F2.from;
       this.fast = approach(this.fast, quick ? 1 : 0, 5, dt);
@@ -5765,7 +5815,7 @@ ${[0, 1, 2].map((i) => `
     }
     // Where the neck joins the head and how the head is turned: the head stays nearly level as the body pitches.
     headPose(f) {
-      const lie = this.ch.asleep, n = this.at(f, this.bw * this.nx, -this.bh * lerp2(this.ny, 0.24, lie));
+      const lie = this.lie, n = this.at(f, this.bw * this.nx, -this.bh * lerp2(this.ny, 0.24, lie));
       n.y += lie * this.bh * 0.16 + this.graze * this.grazeDrop * this.bh;
       n.rot = f.rot * 0.3 + this.head.x;
       return n;
@@ -5801,7 +5851,7 @@ ${[0, 1, 2].map((i) => `
         ay = lerp2(ay, y, w2);
         th = lerp2(th, t2, w2);
       };
-      const lie = ch.asleep, up = this.up, sit = smooth(Math.min(1, ch.sit * 2)) * (Math.abs(ch.vx) > ch.pace * 0.05 ? 0 : 1);
+      const lie = this.lie, up = this.up, sit = smooth(Math.min(1, ch.sit * 2)) * (Math.abs(ch.vx) > ch.pace * 0.05 ? 0 : 1);
       if (!front && sit > 0.01) mix(sit * (1 - up), hip.x + L * 0.34, depth - a, 0);
       if (up > 0.01) {
         if (front) {
@@ -5821,6 +5871,16 @@ ${[0, 1, 2].map((i) => `
       if (i === 0 && ch.armWave && !ch.airborne) {
         const aw = stageArm(ch);
         if (aw) mix(aw.w, hip.x + L * aw.x, hip.y - L * aw.y, -0.6);
+      }
+      {
+        const lo = Math.abs(g.t - g.s) * ls * 1.05 + 1, qx = ax - hip.x, qy = ay - hip.y, qd = Math.hypot(qx, qy);
+        if (qd < lo) {
+          if (qd < 1e-3) ay = hip.y + lo;
+          else {
+            ax = hip.x + qx / qd * lo;
+            ay = hip.y + qy / qd * lo;
+          }
+        }
       }
       let kn = reach(hip.x, hip.y, ax, ay, g.t * ls, g.s * ls, front ? K.elbow : K.knee);
       if (kn.jy > depth - g.kr * ls * 0.5) kn = reach(hip.x, hip.y, ax, ay, g.t * ls, g.s * ls, front ? -K.elbow : -K.knee);
@@ -5925,6 +5985,8 @@ ${[0, 1, 2].map((i) => `
       this.swallow = 0;
       this.nod0 = 0;
       this.ready = false;
+      this.strA = 0;
+      this.hand = { x: 0, y: 0 };
       this.settle = { x: 0, v: 0 };
       this.natural = this.bh * 0.95 + this.sitH;
       this.fit = 0.66;
@@ -6032,8 +6094,9 @@ ${[0, 1, 2].map((i) => `
           hp.y -= bh * 0.03;
         }
         let ax = (o.x - ch.x) * ch.facing / k, ay = gy - this.footH * 0.3 - o.lift, rot = o.u < 1 ? Math.asin(Math.min(1, o.lift / (this.lf * 0.9))) * (1 - 1.5 * smooth((o.u - 0.25) / 0.6)) : 0, flip = 1, over = false;
-        if (j === 1 && ch.stretch > 0 && !air && !(st2.wave && special)) {
-          const a = Math.sin(Math.PI * Math.min(1, ch.stretch / 0.9));
+        if (j === 1) this.strA = approach(this.strA, ch.stretch > 0 && !air && !(st2.wave && special) ? Math.sin(Math.PI * Math.min(1, ch.stretch / 0.9)) : 0, air ? 60 : 24, dt);
+        if (j === 1 && this.strA > 2e-3) {
+          const a = this.strA;
           ax -= L * 0.8 * a;
           ay -= this.footH * 0.35 * a;
           flip = 1 - 2 * smooth(a * 1.4);
@@ -6092,6 +6155,7 @@ ${[0, 1, 2].map((i) => `
         const ar = this.arms[j], o = this.ft[j], sh = this.at(f, bw * 0.2, bh * 0.22);
         if (j) sh.x += bw * 0.07;
         let hx = (o.x - ch.x) * ch.facing / k, hy = gy - la * 0.03 - o.lift;
+        const hx0 = hx, hy0 = hy;
         if (j === 0 && !air) {
           if (this.waveA > 2e-3) {
             const a = ch.t * 8.5;
@@ -6108,6 +6172,13 @@ ${[0, 1, 2].map((i) => `
               hy -= la * 0.7 * a;
             }
           }
+        }
+        if (j === 0) {
+          const e = this.hand;
+          e.x = approach(e.x, hx - hx0, 30, dt);
+          e.y = approach(e.y, hy - hy0, 30, dt);
+          hx = hx0 + e.x;
+          hy = hy0 + e.y;
         }
         if (lifted && !ar.off) {
           ar.ox = hx - sh.x;
@@ -6413,7 +6484,7 @@ ${[0, 1, 2].map((i) => `
       spring(this.tail, flying ? -this.pitch.x * 0.5 - 0.22 * Math.cos(TAU4 * (u - K.D * 0.6)) * (0.5 + 0.5 * this.effort) - 0.5 * this.reach : Math.sin(ch.t * 2.1 + ch.seedPhase) * 0.06 + ch.wind * 0.2 + dip * 0.5 + this.peckAmt * 0.25 - this.lurch.x * 0.05 - upright * 0.6, 60, 9, dt);
       spring(this.sway, ch.wind * 0.22 + Math.sin(ch.t * 1.1 + ch.seedPhase) * 0.04, 22, 2.2, dt);
       this.alt = approach(this.alt, ch.y, 9, dt);
-      this.lagY = (ch.y - this.alt) / k + (flying && this.push > 0 && this.airT < 0.2 ? this.hipH * 0.3 * Math.sin(Math.PI * this.airT / 0.2) : 0);
+      this.lagY = (ch.y - this.alt) / k * (ch.y < this.alt ? clamp5(ch.y / (ch.size * 0.35), 0, 1) : 1) + (flying && this.push > 0 && this.airT < 0.2 ? this.hipH * 0.3 * Math.sin(Math.PI * this.airT / 0.2) : 0);
       if (flying && this.push > 0) {
         const hx = (ch.x - this.plantX) * ch.facing / k, hy = ch.y / k - this.lagY + this.hip;
         if (this.push >= 1 && (Math.hypot(hx, hy) > (this.boneA + this.boneB) * 0.97 || this.airT > 0.3)) this.push = 0.99;
@@ -6437,8 +6508,8 @@ ${[0, 1, 2].map((i) => `
       }
       const hipY = this.bh * 0.3, rot = this.pitch.x + (this.whack || 0);
       f.rot = rot;
-      f.x = (ch.airborne ? 0 : this.lurch.x * this.bw * 0.035 + this.peckAmt * this.bw * 0.16) + hipY * Math.sin(rot);
-      f.y = -this.hip - this.hopY - hipY * Math.cos(rot) + beat2 + this.lagY;
+      f.x = this.lurch.x * this.bw * 0.035 + this.peckAmt * this.bw * 0.16 + hipY * Math.sin(rot);
+      f.y = -this.hip - this.hopY - hipY * Math.cos(rot) + beat2 * clamp5(ch.y / (ch.size * 0.35), 0, 1) + this.lagY;
       return f;
     }
     // The top of the head, turned with the body, so a hat sits on the head and nods with it.
@@ -6463,7 +6534,7 @@ ${[0, 1, 2].map((i) => `
       const tx = wx - Math.sin(a2) * m2 * len * 0.6 * l2, ty = wy - Math.cos(a2) * m2 * len * 0.6 * l2;
       ctx.save();
       if (flip < 0) ctx.scale(1, -1);
-      this.bent(ctx, name, [[0, 0], [wx, wy], [tx, ty]], { cap: 0.04, up: true, wide: this.wingScale * (far ? 0.92 : 1) * chord, px: this.ch.life && this.bat ? 0.9 : 0.8, alpha });
+      this.bent(ctx, name, [[0, 0], [wx, wy], [tx, ty]], { cap: 0.04, up: true, wide: this.wingScale * (far ? 0.92 : 1) * chord, px: this.bat ? this.ch.rig.wingRoot || (/painted/.test(this.ch.id) ? 0.5 : this.ch.life ? 0.9 : 0.8) : 0.8, alpha });
       ctx.restore();
     }
     // A wing in flight: an extended, forward-reaching downstroke; an upstroke with the wrist folded and the wing
@@ -6496,7 +6567,7 @@ ${[0, 1, 2].map((i) => `
         ctx.translate(f.x, f.y);
         ctx.rotate(f.rot);
         const flying = air2 || hang < 0.9;
-        if (flying && P2.leg && hang < 0.5) this.put(ctx, "leg", -this.bw * 0.36, this.bh * 0.12, -Math.PI / 2 + 0.25 + 0.2 * Math.sin(this.flap - 1), P2.leg[2] / 2, P2.leg[3] * 0.95, K.flutter && !ch.life ? 0.36 : 0.5, K.flutter && !ch.life ? 0.36 : 0.5);
+        if (flying && P2.leg && hang < 0.5) this.put(ctx, "leg", -this.bw * 0.3, this.bh * 0.16, -Math.PI / 2 + 0.25 + 0.2 * Math.sin(this.flap - 1), P2.leg[2] / 2, P2.leg[3] * 0.95, K.flutter && !ch.life ? 0.36 : 0.5, K.flutter && !ch.life ? 0.36 : 0.5);
         if (flying && o > 0.2) {
           ctx.save();
           ctx.translate(this.bw * 0.07, -this.bh * 0.18);
@@ -6540,13 +6611,13 @@ ${[0, 1, 2].map((i) => `
         let fx, fy;
         if (air) {
           const tx = hx + (-0.62 * c - 0.2 * s) * L, ty = hy + (-0.62 * s + 0.2 * c) * L;
-          const lx = hx + (0.1 + 0.3 * this.reach) * L, ly = hy + 0.9 * L;
+          const d = ch.y / ch.k - hy, lx = hx + (0.1 + 0.3 * this.reach) * L * clamp5((d - 0.93 * L) / (0.4 * L), 0, 1), ly = hy + Math.min(d, (0.9 + 0.09 * clamp5(1 - (d - 0.99 * L) / (0.3 * L), 0, 1)) * L);
           fx = lerp2(tx, lx, g);
           fy = lerp2(ty, ly, g);
           if (this.push > 0) {
             const p = smooth(this.push);
-            fx = lerp2(fx, (this.plantX - ch.x) * ch.facing / ch.k + dx, p);
-            fy = lerp2(fy, ch.y / ch.k, p);
+            fx = lerp2(fx, this.rel(i), p);
+            fy = lerp2(fy, ch.y / ch.k - this.feet[i].lift, p);
           }
         } else {
           fx = this.rel(i);
@@ -7911,6 +7982,28 @@ ${[0, 1, 2].map((i) => `
     petal: { g: 1.4, up: 1.9, spread: 2.2, life: 1.6, sway: 0.6, drag: 1.6, cols: ["#f7a8c0", "#ffd3de", "#f6c15c", "#ffffff"] },
     star: { g: -0.5, up: 1.5, spread: 2, life: 1.3, drag: 2.2, cols: ["#ffe27a", "#fff3b8", "#ffd04d"] }
   };
+  var propBlends = typeof WeakMap === "function" ? /* @__PURE__ */ new WeakMap() : null;
+  function propBlend(ctx, light, deep, box) {
+    let map = propBlends && propBlends.get(ctx);
+    if (propBlends && !map) {
+      map = /* @__PURE__ */ new Map();
+      try {
+        propBlends.set(ctx, map);
+      } catch (e) {
+        map = null;
+      }
+    }
+    const key = map ? light + deep + box[0] + "," + box[1] + "," + box[2] + "," + box[3] : "";
+    let g = map ? map.get(key) : null;
+    if (!g) {
+      g = ctx.createLinearGradient(box[0], box[1], box[2], box[3]);
+      g.addColorStop(0, light);
+      g.addColorStop(1, deep);
+      if (map) map.set(key, g);
+    }
+    return g;
+  }
+  var PROP_BOX = [-20, -22, 20, 6];
   function drawProp(ctx, kind, x, y, rot, s, alpha) {
     ctx.save();
     ctx.translate(x, y);
@@ -7919,10 +8012,8 @@ ${[0, 1, 2].map((i) => `
     ctx.globalAlpha *= alpha;
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
-    const paint = (light, deep, make, box = [-20, -22, 20, 6]) => {
-      const g = ctx.createLinearGradient(box[0], box[1], box[2], box[3]);
-      g.addColorStop(0, light);
-      g.addColorStop(1, deep);
+    const paint = (light, deep, make, box = PROP_BOX) => {
+      const g = propBlend(ctx, light, deep, box);
       ctx.beginPath();
       make();
       ctx.fillStyle = g;
@@ -8417,8 +8508,9 @@ ${[0, 1, 2].map((i) => `
     const l = Math.hypot(q[0], q[1], q[2], q[3]) || 1;
     return [q[0] / l, q[1] / l, q[2] / l, q[3] / l];
   }
-  function m4rigid(q, pivot, t) {
-    const x = q[0], y = q[1], z = q[2], w = q[3], m = new Float32Array(16);
+  function m4rigid(q, pivot, t, out) {
+    const x = q[0], y = q[1], z = q[2], w = q[3], m = out || new Float32Array(16);
+    m[3] = m[7] = m[11] = 0;
     m[0] = 1 - 2 * (y * y + z * z);
     m[1] = 2 * (x * y + w * z);
     m[2] = 2 * (x * z - w * y);
@@ -8496,7 +8588,27 @@ ${[0, 1, 2].map((i) => `
         return;
       }
       const img = new Image();
-      img.onload = () => resolve(img.width > 0 && img.height > 0 ? img : null);
+      img.onload = () => {
+        if (!(img.width > 0 && img.height > 0)) {
+          resolve(null);
+          return;
+        }
+        let done2 = false;
+        const finish2 = () => {
+          if (!done2) {
+            done2 = true;
+            resolve(img);
+          }
+        };
+        try {
+          if (typeof img.decode === "function" && typeof setTimeout === "function") {
+            img.decode().then(finish2, finish2);
+            setTimeout(finish2, 1500);
+          } else finish2();
+        } catch (e) {
+          finish2();
+        }
+      };
       img.onerror = () => resolve(null);
       img.src = url;
     });
@@ -8508,19 +8620,24 @@ ${[0, 1, 2].map((i) => `
       if (!r.ok) throw new Error("w3d: could not load " + url + " (" + r.status + ")");
       return r;
     };
+    const mesh = get(base + "bin").then((r) => r.arrayBuffer());
+    mesh.catch(() => {
+    });
     const meta = await (await get(base + "json")).json();
-    const buffer = await (await get(base + "bin")).arrayBuffer();
     const file = meta && meta.texture && typeof meta.texture.file === "string" && /^[A-Za-z0-9.-]+$/.test(meta.texture.file) ? meta.texture.file : null;
-    return parseW3D(meta, buffer, file ? await loadPicture(folder + file) : null);
+    const picture2 = file ? loadPicture(folder + file) : null;
+    return parseW3D(meta, await mesh, await picture2);
   }
   function restPose(model) {
     return model.bones.map(() => ({ q: [0, 0, 0, 1], t: [0, 0, 0] }));
   }
+  var LOCAL = new Float32Array(16);
+  var NO_TURN = [0, 0, 0, 1];
   function boneMatrices(model, pose, out) {
     const bones = model.bones, n = bones.length;
     out = out || new Float32Array(n * 16);
     for (let i = 0; i < n; i++) {
-      const b = bones[i], p = pose && pose[i], local = m4rigid(p && p.q ? p.q : [0, 0, 0, 1], b.head, p && p.t);
+      const b = bones[i], p = pose && pose[i], local = m4rigid(p && p.q ? p.q : NO_TURN, b.head, p && p.t, LOCAL);
       if (b.parent >= 0) m4mulInto(out, i * 16, out, b.parent * 16, local, 0);
       else out.set(local, i * 16);
     }
@@ -8628,6 +8745,53 @@ void main() {
     const rgb2 = h < 1 ? [v, x, 0] : h < 2 ? [x, v, 0] : h < 3 ? [0, v, x] : h < 4 ? [0, x, v] : h < 5 ? [x, 0, v] : [v, 0, x];
     return rgb2.map((c) => Math.round(lo + c * (255 - lo) / 255));
   }
+  var PROGRAMS = typeof WeakMap === "function" ? /* @__PURE__ */ new WeakMap() : null;
+  function programFor(gl, nb, swell) {
+    const key = nb + (swell ? "s" : "p"), share = PROGRAMS && typeof gl.isProgram === "function";
+    let kept = share ? PROGRAMS.get(gl) : null;
+    if (share && !kept) PROGRAMS.set(gl, kept = /* @__PURE__ */ new Map());
+    const had = kept && kept.get(key);
+    if (had) {
+      if (gl.isProgram(had.program)) return had;
+      kept.delete(key);
+    }
+    const shaders = [];
+    let prog = null;
+    try {
+      const shader = (type, src) => {
+        const s = gl.createShader(type);
+        if (!s) throw new Error("mesh3d: no shader could be made (is the graphics context lost?)");
+        shaders.push(s);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error("mesh3d: shader did not compile: " + gl.getShaderInfoLog(s));
+        return s;
+      };
+      prog = gl.createProgram();
+      if (!prog) throw new Error("mesh3d: no program could be made (is the graphics context lost?)");
+      gl.attachShader(prog, shader(gl.VERTEX_SHADER, "#define NB " + nb + "\n#define SWELL " + (swell ? 1 : 0) + "\n" + VERTEX_SHADER));
+      gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FRAGMENT_SHADER));
+      ATTRIBUTES.forEach((name, slot) => gl.bindAttribLocation(prog, slot, name));
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error("mesh3d: shaders did not link: " + gl.getProgramInfoLog(prog));
+      const made = { program: prog, shaders, uniform: {}, uSwell: null, locs: {} };
+      for (const name of ["uBones[0]", "uView", "uKeyDir", "uKeyCol", "uSky", "uGround", "uEye", "uRim", "uTex", "uUseTex", "uGrain", "uUnder", "uOcc"]) {
+        made.uniform[name] = gl.getUniformLocation(prog, name);
+        if (!made.uniform[name]) throw new Error("mesh3d: shader value " + name + " not found");
+      }
+      made.uSwell = swell ? gl.getUniformLocation(prog, "uSwell[0]") : null;
+      for (const name of ATTRIBUTES) made.locs[name] = gl.getAttribLocation(prog, name);
+      if (kept) kept.set(key, made);
+      return made;
+    } catch (e) {
+      try {
+        if (prog) gl.deleteProgram(prog);
+        for (const s of shaders) gl.deleteShader(s);
+      } catch (e2) {
+      }
+      throw e;
+    }
+  }
   var Mesh3D = class {
     // canvas: the canvas to draw on (it gets its own WebGL context). model: from loadW3D / parseW3D.
     constructor(canvas, model) {
@@ -8640,7 +8804,6 @@ void main() {
       this.texture = null;
       this.indexBuf = null;
       this.program = null;
-      this.shaders = [];
       const opts = { alpha: true, premultipliedAlpha: true, antialias: true, depth: true, preserveDrawingBuffer: true };
       const gl = this.gl = canvas.getContext("webgl", opts) || canvas.getContext("experimental-webgl", opts);
       if (!gl) throw new Error("mesh3d: this device could not start WebGL");
@@ -8656,29 +8819,10 @@ void main() {
       const nb = model.bones.length, room = gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS) || 128;
       if (nb * 4 + 8 > room) throw new Error("mesh3d: too many bones (" + nb + ") for this device");
       this.swellOK = nb * 5 + 10 <= room;
-      const shader = (type, src) => {
-        const s = gl.createShader(type);
-        if (!s) throw new Error("mesh3d: no shader could be made (is the graphics context lost?)");
-        this.shaders.push(s);
-        gl.shaderSource(s, src);
-        gl.compileShader(s);
-        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error("mesh3d: shader did not compile: " + gl.getShaderInfoLog(s));
-        return s;
-      };
-      const prog = this.program = gl.createProgram();
-      if (!prog) throw new Error("mesh3d: no program could be made (is the graphics context lost?)");
-      gl.attachShader(prog, shader(gl.VERTEX_SHADER, "#define NB " + nb + "\n#define SWELL " + (this.swellOK ? 1 : 0) + "\n" + VERTEX_SHADER));
-      gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FRAGMENT_SHADER));
-      ATTRIBUTES.forEach((name, slot) => gl.bindAttribLocation(prog, slot, name));
-      gl.linkProgram(prog);
-      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error("mesh3d: shaders did not link: " + gl.getProgramInfoLog(prog));
+      const made = programFor(gl, nb, this.swellOK), prog = this.program = made.program;
       gl.useProgram(prog);
-      this.uniform = {};
-      for (const name of ["uBones[0]", "uView", "uKeyDir", "uKeyCol", "uSky", "uGround", "uEye", "uRim", "uTex", "uUseTex", "uGrain", "uUnder", "uOcc"]) {
-        this.uniform[name] = gl.getUniformLocation(prog, name);
-        if (!this.uniform[name]) throw new Error("mesh3d: shader value " + name + " not found");
-      }
-      this.uSwell = this.swellOK ? gl.getUniformLocation(prog, "uSwell[0]") : null;
+      this.uniform = made.uniform;
+      this.uSwell = made.uSwell;
       if (!this.uSwell) this.swellOK = false;
       this.swell = new Float32Array(nb);
       this.breathShare = model.bones.map((b) => BREATH_SHARE[b.name] || 0);
@@ -8689,8 +8833,8 @@ void main() {
         ["aJnt", model.joints, 4, gl.UNSIGNED_BYTE, false],
         ["aWgt", model.weights, 4, gl.UNSIGNED_BYTE, true]
       ]) {
-        const loc = gl.getAttribLocation(prog, name);
-        if (loc < 0) throw new Error("mesh3d: shader input " + name + " not found");
+        const loc = made.locs[name];
+        if (!(loc >= 0)) throw new Error("mesh3d: shader input " + name + " not found");
         const buf = gl.createBuffer();
         if (!buf) throw new Error("mesh3d: no buffer could be made (is the graphics context lost?)");
         this.attribs.push({ name, loc, buf, size, type, norm });
@@ -8698,7 +8842,7 @@ void main() {
         gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
       }
       this.boneColours = null;
-      this.uvLoc = gl.getAttribLocation(prog, "aUV");
+      this.uvLoc = made.locs.aUV;
       this.uvBuf = null;
       this.skinned = false;
       this.texture = gl.createTexture();
@@ -8877,13 +9021,10 @@ void main() {
         if (this.uvBuf) gl.deleteBuffer(this.uvBuf);
         if (this.texture) gl.deleteTexture(this.texture);
         if (this.indexBuf) gl.deleteBuffer(this.indexBuf);
-        if (this.program) gl.deleteProgram(this.program);
-        for (const s of this.shaders) gl.deleteShader(s);
       } catch (e) {
       }
       this.attribs = [];
       this.boneColours = this.uvBuf = this.texture = this.indexBuf = this.program = null;
-      this.shaders = [];
     }
   };
   var walkerLag = 0.22;
@@ -9132,8 +9273,9 @@ void main() {
   }
   function strideAt(model, speed, gait) {
     const info = gaitInfo(model, gait), sp = clamp6((speed > 0 ? speed : 0) / info.naturalSpeed, 0, 1);
-    return info.gait.stride * info.legLength * (0.62 + 0.38 * sp);
+    return info.gait.stride * info.legLength * (0.62 + 0.38 * sp) * stepShare(speed, info.naturalSpeed);
   }
+  var stepShare = (speed, natural) => Math.sqrt(clamp6((speed > 0 ? speed : 0) / (0.3 * natural), 0, 1));
   function solveLeg(pose, leg, ex, ey, footTurn, K) {
     const a1 = leg.a1, a2 = leg.a2;
     let d = Math.hypot(ex, ey) || 1e-6;
@@ -9168,7 +9310,7 @@ void main() {
     const S2 = K.stride * L * (0.62 + 0.38 * sp);
     const ph = frac(opts.phase != null ? opts.phase : speed > 0 ? time * speed / S2 : 0);
     const go = smooth2(clamp6(speed / (0.3 * info.naturalSpeed), 0, 1));
-    const half = S2 * K.duty * 0.5;
+    const half = S2 * K.duty * 0.5, step = stepShare(speed, info.naturalSpeed);
     const feet = rig.legs.map((leg, i) => {
       const p = frac(ph + K.off[i]), H = standHeight(rig, K, leg.front), reach2 = leg.front ? rig.reachFront : rig.reachHind;
       const low = Math.sqrt(Math.max(H * H * 0.25, H * H - half * half * K.vault));
@@ -9189,7 +9331,7 @@ void main() {
         want = lerp3(lerp3(K.heel, leg.front ? K.curl : K.curlHind, smooth2(u / 0.3)), -K.toe, smooth2((u - 0.55) / 0.45));
       }
       if (leg.front) dx += K.biasFront * half;
-      return { dx: dx * go, lift: lift * go, want: want * go, arc: arc * go, ar: arc, h: lerp3(H, h, go), w };
+      return { dx: dx * step, lift: lift * go, want: want * go, arc: arc * go, ar: arc, h: lerp3(H, h, go), w };
     });
     const reachDown = (i) => {
       const leg = rig.legs[i], r = (leg.a1 + leg.a2) * 0.97, dx = leg.offX + feet[i].dx;
@@ -9596,7 +9738,19 @@ void main() {
       });
       pose = mixPose(pose, hold, paws);
     }
-    return air > 0.5 ? pose : clearGround(model, pose, rig);
+    return air > 0.5 ? pose : restOnGround(model, clearGround(model, pose, rig), rig);
+  }
+  function restOnGround(model, pose, rig) {
+    const b = quickBounds(model, pose);
+    if (!(b.min[1] < GROUND_IN) || b.lowIndex < 0 || rig.pelvis == null) return pose;
+    const W = model.weights, J = model.joints, i = b.lowIndex;
+    let k = 0;
+    for (let j = 1; j < 4; j++) if (W[i * 4 + j] > W[i * 4 + k]) k = j;
+    const bone = J[i * 4 + k], limit = bone === rig.pelvis || bone === rig.spine || bone === rig.chest ? -0.03 : GROUND_IN;
+    if (!(b.min[1] < limit - 1e-3)) return pose;
+    const root = pose[rig.pelvis], lift = Math.min(0.08, limit - b.min[1]);
+    root.t = [root.t[0], root.t[1] + lift, root.t[2]];
+    return pose;
   }
   function quickBounds(model, pose) {
     let pick = model.boundCorners;
@@ -9623,28 +9777,32 @@ void main() {
       pick = model.boundCorners = Int32Array.from(new Set(Array.from(who).filter((i) => i >= 0)));
     }
     const m = boneMatrices(model, pose), P2 = model.positions, J = model.joints, W = model.weights;
-    const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
-    let low = [0, Infinity, 0], lowIndex = -1;
+    let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity, lx = 0, ly = Infinity, lz = 0, lowIndex = -1;
     for (let c = 0; c < pick.length; c++) {
-      const i = pick[c], x = P2[i * 3], y = P2[i * 3 + 1], z = P2[i * 3 + 2], out = [0, 0, 0];
+      const i = pick[c], x = P2[i * 3], y = P2[i * 3 + 1], z = P2[i * 3 + 2];
+      let ox = 0, oy = 0, oz = 0;
       for (let k = 0; k < 4; k++) {
         const w = W[i * 4 + k] / 255;
         if (!w) continue;
         const o = J[i * 4 + k] * 16;
-        out[0] += w * (m[o] * x + m[o + 4] * y + m[o + 8] * z + m[o + 12]);
-        out[1] += w * (m[o + 1] * x + m[o + 5] * y + m[o + 9] * z + m[o + 13]);
-        out[2] += w * (m[o + 2] * x + m[o + 6] * y + m[o + 10] * z + m[o + 14]);
+        ox += w * (m[o] * x + m[o + 4] * y + m[o + 8] * z + m[o + 12]);
+        oy += w * (m[o + 1] * x + m[o + 5] * y + m[o + 9] * z + m[o + 13]);
+        oz += w * (m[o + 2] * x + m[o + 6] * y + m[o + 10] * z + m[o + 14]);
       }
-      for (let a = 0; a < 3; a++) {
-        if (out[a] < min[a]) min[a] = out[a];
-        if (out[a] > max[a]) max[a] = out[a];
-      }
-      if (out[1] < low[1]) {
-        low = out;
+      if (ox < x0) x0 = ox;
+      if (ox > x1) x1 = ox;
+      if (oy < y0) y0 = oy;
+      if (oy > y1) y1 = oy;
+      if (oz < z0) z0 = oz;
+      if (oz > z1) z1 = oz;
+      if (oy < ly) {
+        lx = ox;
+        ly = oy;
+        lz = oz;
         lowIndex = i;
       }
     }
-    return { min, max, low, lowIndex };
+    return { min: [x0, y0, z0], max: [x1, y1, z1], low: [lx, ly, lz], lowIndex };
   }
   var GROUND_IN = -0.012;
   function clearGround(model, pose, rig) {
@@ -9727,8 +9885,19 @@ void main() {
           if (!w) return;
           waiting.delete(meta.id);
           try {
-            const raw = atob(text), bytes = new Uint8Array(raw.length);
-            for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+            let bytes = null;
+            if (typeof Uint8Array.fromBase64 === "function") {
+              try {
+                bytes = Uint8Array.fromBase64(text);
+              } catch (e) {
+                bytes = null;
+              }
+            }
+            if (!bytes) {
+              const raw = atob(text);
+              bytes = new Uint8Array(raw.length);
+              for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+            }
             const finish2 = (pic) => {
               try {
                 w.resolve(parseW3D(meta, bytes.buffer, pic));
@@ -9839,7 +10008,8 @@ void main() {
       let shown = target;
       if (plan !== "bat" && this.last && this.pose && this.last.length === target.length) {
         if (dt > 0) {
-          const turnMax = 0.3 + 8 * dt, moveMax = 0.03 + 0.6 * dt;
+          const pace = (plan === "walker" || plan === "hopper") && this.speed > 0 ? this.speed / Math.max(1e-4, strideAt(model, this.speed, gaitFor(model))) : 0;
+          const turnMax = 0.3 + (8 + 10 * Math.min(3, pace)) * dt, moveMax = 0.03 + 0.6 * dt;
           let jump = false;
           for (let i = 0; i < target.length && !jump; i++) {
             const a = this.last[i], b = target[i];
@@ -9857,7 +10027,10 @@ void main() {
             if (left < 2e-3) this.off = null;
           }
         }
-        if (this.off) shown = target.map((p, i) => ({ q: quatMul(this.off[i].q, p.q), t: [p.t[0] + this.off[i].t[0], p.t[1] + this.off[i].t[1], p.t[2] + this.off[i].t[2]] }));
+        if (this.off) {
+          shown = target.map((p, i) => ({ q: quatMul(this.off[i].q, p.q), t: [p.t[0] + this.off[i].t[0], p.t[1] + this.off[i].t[1], p.t[2] + this.off[i].t[2]] }));
+          if ((plan === "walker" || plan === "hopper") && model.rig && !(num(st2.air, 0) > 0.5)) restOnGround(model, shown, model.rig);
+        }
       }
       this.last = target;
       this.pose = shown;
@@ -9871,6 +10044,7 @@ void main() {
   var SIZES = [256, 384, 512, 768, 1024];
   var LIVE = 6;
   var IDLE = 1800;
+  var ON_SHOW = 60;
   var LOST_WAIT = 3e3;
   var LOAD_WAIT = 45e3;
   var Solid3D = class {
@@ -10067,7 +10241,7 @@ void main() {
         e.mesh.dispose();
         e.mesh = null;
       }
-      const still2 = live.filter((e) => e.mesh).sort((a, b) => a.lastUse - b.lastUse);
+      const still2 = live.filter((e) => e.mesh && this.tick - e.lastUse > ON_SHOW).sort((a, b) => a.lastUse - b.lastUse);
       while (still2.length >= LIVE) {
         const e = still2.shift();
         e.mesh.dispose();
@@ -10098,7 +10272,6 @@ void main() {
         if (!e.mesh || e.mesh.disposed) {
           this.sweep(e);
           e.mesh = new Mesh3D(this.canvas, e.model);
-          e.checked = false;
         } else if (this.tick % 240 === 0) this.sweep(e);
         const mesh = e.mesh;
         e.lastUse = this.tick;
@@ -10715,13 +10888,16 @@ void main() {
       return `<button type="button" class="spot" data-spot="${n2}" style="left:${left.toFixed(1)}px;top:${top.toFixed(1)}px;width:${w.toFixed(1)}px;height:${Math.max(44, bottom - top).toFixed(1)}px"><span class="spotname">${esc(spotLabel(s.name))}</span></button>`;
     }).join("");
     const words = RESTING_WORDS[restCell(sc.mood)];
-    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    let dpr = Math.min(3, window.devicePixelRatio || 1);
+    if (dpr > 2 && L.W * L.H * dpr * dpr > 32e5) dpr = Math.max(2, Math.sqrt(32e5 / (L.W * L.H)));
     document.getElementById("animals").innerHTML = `<canvas id="critterCanvas" aria-hidden="true" width="${Math.round(L.W * dpr)}" height="${Math.round(L.H * dpr)}" style="width:${L.W}px;height:${L.H}px"></canvas>` + sc.members.map((a) => {
       const w = sc.set === "photo" && PHOTOS.animals.includes(a.id) ? RESTING_WORDS[0] : words;
       return `<button type="button" class="critter" data-id="${a.id}" data-kind="${esc(a.kind)}" data-wx="${sc.mood}" aria-haspopup="dialog" aria-label="${esc(a.s.common)}, ${esc(w)}. Learn more"></button>`;
     }).join("");
     sc.canvas = document.getElementById("critterCanvas");
     sc.dpr = dpr;
+    sc.ctx = null;
+    if (sc.mood === "foggy") sc.canvas.style.opacity = "0.86";
     applyArtStyle(S.art, { night: sc.night });
     const legend = !!sc.args.tagsAbove, n = sc.members.length || 1, base = typeof window !== "undefined" && window.WF_SPRITES != null ? window.WF_SPRITES : "sprites/";
     const keyW = legend ? Math.floor((L.W - 12 - 6 * (n - 1)) / n) : 0;
@@ -10744,13 +10920,15 @@ void main() {
   function draw(force) {
     if (!sc || !sc.layout || !sc.els.length || !sc.canvas) return;
     if (still() || gentle()) seekEnd(sc.world);
-    const L = sc.layout, ctx = sc.canvas.getContext("2d"), info = sc.world.info();
-    ctx.setTransform(sc.dpr, 0, 0, sc.dpr, 0, 0);
-    ctx.clearRect(0, 0, L.W, L.H);
-    if (sc.mood === "foggy") ctx.globalAlpha = 0.86;
-    sc.world.draw(ctx);
-    ctx.globalAlpha = 1;
-    sc.glow = thunderShow(ctx, sc, L, still() || gentle(), toast);
+    const L = sc.layout, ctx = sc.ctx || (sc.ctx = sc.canvas.getContext("2d")), info = sc.world.info();
+    if (ctx) {
+      ctx.setTransform(sc.dpr, 0, 0, sc.dpr, 0, 0);
+      ctx.clearRect(0, 0, L.W, L.H);
+      ctx.globalAlpha = 1;
+      sc.world.draw(ctx);
+      ctx.globalAlpha = 1;
+      sc.glow = thunderShow(ctx, sc, L, still() || gentle(), toast);
+    }
     let moved = force;
     info.forEach((f, i) => {
       const e = sc.els[i];
@@ -11099,10 +11277,14 @@ void main() {
     }
   };
   var last2 = null;
+  var builtW = 0;
+  var builtH = 0;
   function show() {
     if (!last2) return;
     const { landscape, animals } = dayPlan(last2.day);
     setScene({ day: last2.day, land: landscape, list: animals, mood: last2.mood, night: !!last2.night, W: window.innerWidth, H: window.innerHeight, wide: true, fromTop: !last2.stage, bottomPad: last2.bottomPad, topPad: last2.topPad, tagsAbove: !last2.stage });
+    builtW = window.innerWidth;
+    builtH = window.innerHeight;
   }
   function showSafely(where) {
     try {
@@ -11206,6 +11388,7 @@ void main() {
   window.addEventListener("resize", () => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
+      if (sceneNow() && window.innerWidth === builtW && window.innerHeight === builtH) return;
       if (showSafely("resize")) tellShown();
     }, 60);
   });
