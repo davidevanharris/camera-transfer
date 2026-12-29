@@ -342,7 +342,8 @@ final class StreamingFileDownload: LocalSessionDelegate, URLSessionDataDelegate,
                 lock.lock()
                 self.handle = handle
                 written = offset
-                answeredTotal = range?.total ?? length.map { offset + $0 }
+                // A camera's Content-Length can be anything; a sum past Int64 stops the app, so it counts as unknown.
+                answeredTotal = range?.total ?? length.flatMap { offset.addingReportingOverflow($0).overflow ? nil : offset + $0 }
                 total = answeredTotal ?? expectedSize
                 lock.unlock()
             case 200...299:

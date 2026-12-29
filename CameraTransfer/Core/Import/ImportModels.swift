@@ -240,7 +240,10 @@ struct ContentIdentity: Codable, Hashable, Sendable {
     /// hours (up to 14) within that tolerance: different sources may interpret the camera's
     /// zone-less clock in different time zones.
     static func timesAgree(_ lhs: Int64, _ rhs: Int64, tolerance: Int64 = 1) -> Bool {
-        let difference = abs(lhs - rhs)
+        // Times decoded from a saved index can be anything: a difference past Int64 stops the app.
+        let (raw, overflow) = lhs.subtractingReportingOverflow(rhs)
+        guard !overflow, raw != .min else { return false }
+        let difference = abs(raw)
         if difference <= tolerance { return true }
         guard difference <= 14 * 3600 + tolerance else { return false }
         let remainder = difference % 3600

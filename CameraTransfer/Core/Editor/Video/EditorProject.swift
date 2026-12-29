@@ -895,8 +895,9 @@ struct EditorProjectSettings: Hashable, Sendable, Codable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        renderWidth = try c.decodeIfPresent(Int.self, forKey: .renderWidth) ?? 1920
-        renderHeight = try c.decodeIfPresent(Int.self, forKey: .renderHeight) ?? 1080
+        // Held to a sane range: a damaged size reached `Int(_:)` at export and stopped the app.
+        renderWidth = try min(max(c.decodeIfPresent(Int.self, forKey: .renderWidth) ?? 1920, 16), 16_384)
+        renderHeight = try min(max(c.decodeIfPresent(Int.self, forKey: .renderHeight) ?? 1080, 16), 16_384)
         frameRate = try c.decodeIfPresent(EditorFrameRate.self, forKey: .frameRate) ?? .fps30
         dynamicRange = try c.decodeIfPresent(EditorDynamicRange.self, forKey: .dynamicRange) ?? .sdr
         useProxies = try c.decodeIfPresent(Bool.self, forKey: .useProxies) ?? true

@@ -593,7 +593,8 @@ extension BestOfDaySettings {
         editedBoost = try c.decodeIfPresent(Double.self, forKey: .editedBoost) ?? editedBoost
         let savedLength = try c.decodeIfPresent(Int.self, forKey: .listLength)
         // The old default (20) becomes the new one (100); other saved lengths are kept.
-        if let savedLength, savedLength != 20 || c.contains(.peopleBalance) { listLength = savedLength }
+        // Held to a sane range: a damaged value near Int.max made `Int(_:)` of its share stop the app.
+        if let savedLength, savedLength != 20 || c.contains(.peopleBalance) { listLength = min(max(0, savedLength), 10_000) }
         perSceneCap = try c.decodeIfPresent(Int.self, forKey: .perSceneCap) ?? perSceneCap
         sceneDistance = try c.decodeIfPresent(Double.self, forKey: .sceneDistance) ?? sceneDistance
         spreadPenalty = try c.decodeIfPresent(Double.self, forKey: .spreadPenalty) ?? spreadPenalty
