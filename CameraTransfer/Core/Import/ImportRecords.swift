@@ -82,22 +82,58 @@ struct LegacyCardImportProvider: ImportedItemProvider {
         return keys.contains(key) ? .legacyCardImport : nil
     }
 
-    /// Every camera's history (the old flow kept one per camera). The app's own files are read once per run: nothing
-    /// writes them any more, and reading and decoding every camera's file each time the import screen rebuilt its
-    /// "already imported" check ran on the main thread.
+    /// Every camera's history (the old flow kept one per camera). The app's own files are read once per run (see
+    /// `LegacyCardImportCache`); a given `directory` is read each time.
     static func loadAll(directory: URL? = nil) -> LegacyCardImportProvider {
-        guard let directory else { return live }
-        return read(directory: directory)
+        guard let directory else { return LegacyCardImportCache.live.provider() }
+        return read(directory: directory).provider
     }
 
-    private static let live = read(directory: nil)
-
-    private static func read(directory: URL?) -> LegacyCardImportProvider {
+    /// Every camera's file in `directory` (nil: the app's own). `complete` is false when a file is there but could
+    /// not be read (a phone not unlocked since it started): its keys are then missing from `provider`.
+    static func read(directory: URL?, readFile: (URL) -> ChangeLog.Snapshot = ChangeLog.readSnapshot)
+        -> (provider: LegacyCardImportProvider, complete: Bool) {
         var keys: Set<String> = []
+        var complete = true
         for camera in CameraModel.allCases {
-            keys.formUnion(CardImportHistory(camera: camera, directory: directory).importedKeys())
+            switch readFile(CardImportHistory(camera: camera, directory: directory).fileURL) {
+            case .missing:
+                break
+            case .unreadable:
+                complete = false
+            case .data(let data):
+                // A damaged file reads the same later: no keys, as before.
+                if let list = try? JSONDecoder().decode([String].self, from: data) { keys.formUnion(list) }
+            }
         }
-        return LegacyCardImportProvider(keys: keys)
+        return (LegacyCardImportProvider(keys: keys), complete)
+    }
+}
+
+/// The old card import's records, read once per run: nothing writes them any more, and reading and decoding every
+/// camera's file each time the import screen rebuilt its "already imported" check ran on the main thread. Only a
+/// read that saw every file (or found it missing) is kept: one made before the phone was first unlocked is tried
+/// again at the next use, or the old imports would look new for the whole run and be imported again.
+final class LegacyCardImportCache: @unchecked Sendable {
+    static let live = LegacyCardImportCache(directory: nil)
+
+    let directory: URL?
+    private let readFile: (URL) -> ChangeLog.Snapshot
+    private let lock = NSLock()
+    private var cached: LegacyCardImportProvider?
+
+    init(directory: URL?, readFile: @escaping (URL) -> ChangeLog.Snapshot = ChangeLog.readSnapshot) {
+        self.directory = directory
+        self.readFile = readFile
+    }
+
+    func provider() -> LegacyCardImportProvider {
+        lock.lock()
+        defer { lock.unlock() }
+        if let cached { return cached }
+        let read = LegacyCardImportProvider.read(directory: directory, readFile: readFile)
+        if read.complete { cached = read.provider }
+        return read.provider
     }
 }
 
