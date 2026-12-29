@@ -1016,13 +1016,13 @@ final class CullDecisionStore: @unchecked Sendable {
         var all = loadLocked()
         let current = all
         all.merge(snapshot) { _, old in old }
-        if let reviewHistory {
-            // Only the shots put back (a shot decided since keeps its newer decision).
-            var putBack: [CullDecision: [CullContentID]] = [:]
+        // Only the shots put back (a shot decided since keeps its newer decision). Recorded after unlocking:
+        // the history posts a change notification, and observers must not run under this lock.
+        var putBack: [CullDecision: [CullContentID]] = [:]
+        if reviewHistory != nil {
             for (key, decision) in snapshot where current[key] == nil {
                 putBack[decision, default: []].append(CullContentID(rawValue: key))
             }
-            for (decision, ids) in putBack { reviewHistory.record(decision, for: ids) }
         }
         var changed: [CullContentID: CullDecision] = [:]
         for (key, decision) in snapshot where current[key] != decision { changed[CullContentID(rawValue: key)] = decision }
@@ -1031,6 +1031,9 @@ final class CullDecisionStore: @unchecked Sendable {
         // Also in the log: when the whole file cannot be written now, the marks put back are not lost with the app.
         if !changed.isEmpty { queueAppend(changed) }
         lock.unlock()
+        if let reviewHistory {
+            for (decision, ids) in putBack { reviewHistory.record(decision, for: ids) }
+        }
         // The whole file after the writes already queued, on the write queue: waiting for it here held the main
         // thread (Undo in Cull Settings) for every queued write and an encode of every decision.
         writeQueue.async { [weak self] in _ = self?.writeSnapshotOnQueue() }
