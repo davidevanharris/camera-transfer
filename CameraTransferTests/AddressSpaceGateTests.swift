@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 @testable import CameraTransfer
 
 /// The device crash reports show the app out of address space (the Neural Engine had reserved 3 to 5 GB of it) with
@@ -16,7 +17,8 @@ final class AddressSpaceGateTests: XCTestCase {
         XCTAssertEqual(AddressSpace.limitBytes(span: nil), 6_800 << 20, "below the 7.3 GB of the earliest failure")
         XCTAssertEqual(AddressSpace.limitBytes(span: 63 << 30), 6_800 << 20)
         XCTAssertEqual(AddressSpace.limitBytes(span: 8 << 30), (8 << 30) - (2_560 << 20), "a lower ceiling lowers it")
-        XCTAssertEqual(AddressSpace.limitBytes(span: 1 << 30), 3 << 30, "never below 3 GB")
+        XCTAssertEqual(AddressSpace.limitBytes(span: 4 << 30), 3 << 30, "never below 3 GB")
+        XCTAssertEqual(AddressSpace.limitBytes(span: 1 << 30), 6_800 << 20, "a span smaller than the margin says nothing")
         XCTAssertFalse(AddressSpace.isNearlyFull(nil), "unknown counts as enough")
         XCTAssertFalse(AddressSpace.isNearlyFull(snapshot(mappedMB: 5_000)))
         XCTAssertTrue(AddressSpace.isNearlyFull(snapshot(mappedMB: 7_300)), "the earliest failure in the reports")
@@ -191,6 +193,18 @@ final class AddressSpaceGateTests: XCTestCase {
         let again = FakeAnalyzer()
         await CullPipeline(source: FakeCullSource(items: items), analyzer: again, cache: cache, config: CullConfig()).run(items: items) { _ in }
         XCTAssertEqual(again.calls, 0)
+    }
+
+    // MARK: In front
+
+    /// The test host is in front, so the app's background flag must say so. It used to stay "background" from
+    /// launch until the app had left and come back once (the first activation posts no willEnterForeground), which
+    /// made a foreground app run CPU-only, one photo at a time, without species identification.
+    func testTheAppIsNotTakenForBackgroundAfterLaunch() async throws {
+        try await Task.sleep(nanoseconds: 200_000_000)
+        let state = await MainActor.run { UIApplication.shared.applicationState }
+        try XCTSkipIf(state == .background, "the test host itself is in the background")
+        XCTAssertFalse(BackgroundCompute.isBackground)
     }
 
     // MARK: Previous exit
