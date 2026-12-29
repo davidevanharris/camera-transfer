@@ -345,6 +345,13 @@ final class EditorExporter: @unchecked Sendable {
             try? FileManager.default.removeItem(at: partialURL)
             throw EditorExportError.failed(Self.explain(message))
         }
+        // The writer can fail between the check above and here (the video hardware taken away as the app leaves):
+        // AVAssetWriter raises an exception, ending the app, when a writer that is not writing is asked to finish.
+        guard writer.status == .writing else {
+            reader.cancelReading()
+            try? FileManager.default.removeItem(at: partialURL)
+            throw EditorExportError.failed(Self.explain(writer.error?.localizedDescription ?? "the file could not be finished."))
+        }
         await writer.finishWriting()
         guard writer.status == .completed else {
             try? FileManager.default.removeItem(at: partialURL)
