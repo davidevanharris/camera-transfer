@@ -176,9 +176,35 @@ enum PhotoEditExporter {
 
     /// Writes the final image. Throws when Core Image cannot write the format.
     /// `credit`: creator, copyright and watermark for new copies only (empty for Save to Original).
+    /// `context` nil: the GPU while the app is in front, drawn again on the processor when the app left the screen
+    /// meanwhile (`drawnSafely`), so no failed, black or partial file goes to Photos or Files.
     static func write(_ input: CIImage, originalProperties: [String: Any], to url: URL, options: PhotoEditExportOptions,
-                      credit: CreatorCredit = CreatorCredit(),
-                      context: CIContext = PhotoEditRenderService.shared.exportContext) throws {
+                      credit: CreatorCredit = CreatorCredit(), context: CIContext? = nil) throws {
+        let draw: (CIContext) throws -> Void = { try writeOnce(input, originalProperties: originalProperties, to: url, options: options,
+                                                               credit: credit, context: $0) }
+        if let context { return try draw(context) }
+        let service = PhotoEditRenderService.shared
+        try drawnSafely(gpu: service.gpuSaveContext, processor: service.processorSaveContext, draw)
+    }
+
+    /// Runs `draw` with the GPU context while the app is in front. When the app left the screen while it drew (iOS
+    /// refuses or cuts short GPU work from an app that is not on screen: an error, or a black or partial image
+    /// without one), the result is not trusted: it is drawn again, whole, on the processor, which works in the
+    /// background. A failure with the app still in front is the real failure.
+    static func drawnSafely(gpu: CIContext, processor: CIContext, _ draw: (CIContext) throws -> Void) throws {
+        if BackgroundCompute.cpuOnly { return try draw(processor) }
+        let mark = BackgroundCompute.departuresSoFar
+        do {
+            try draw(gpu)
+        } catch {
+            guard BackgroundCompute.leftTheApp(since: mark) else { throw error }
+            return try draw(processor)
+        }
+        if BackgroundCompute.leftTheApp(since: mark) { try draw(processor) }
+    }
+
+    private static func writeOnce(_ input: CIImage, originalProperties: [String: Any], to url: URL, options: PhotoEditExportOptions,
+                                  credit: CreatorCredit, context: CIContext) throws {
         var image = PhotoEditRenderer.atOrigin(sized(input, options: options))
         let extent = image.extent.integral
         image = image.cropped(to: extent)

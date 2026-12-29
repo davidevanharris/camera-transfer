@@ -389,4 +389,73 @@ final class LeaveAppPass4Tests: XCTestCase {
         XCTAssertFalse(coordinator.holdsWindDownTime, "handed back once the run (and its clean-up) ended")
         XCTAssertEqual(ended.count, begun.count)
     }
+
+    // MARK: Crash audit, December 2026
+
+    private final class LockedIDs: @unchecked Sendable {
+        private let lock = NSLock()
+        private var values: [Int] = []
+        func add(_ value: Int) { lock.withLock { values.append(value) } }
+        var all: [Int] { lock.withLock { values } }
+    }
+
+    /// With no background time left, iOS calls the expiry handler before beginBackgroundTask returns: the handler's
+    /// end comes before `start`. The identifier is handed back as soon as it is known. Before, it was stored and
+    /// held until the decisions or results write finished, after iOS had ended it.
+    func testAnExpiryBeforeTheTaskIsKnownIsHandedBackAtOnce() {
+        let ended = LockedIDs()
+        let task = CullDecisionStore.KeepAliveTask(endTask: { ended.add($0.rawValue) })
+        task.end()  // the expiry handler, inside beginBackgroundTask
+        task.start(UIBackgroundTaskIdentifier(rawValue: 77))
+        XCTAssertEqual(ended.all, [77], "handed back at once")
+        task.end()  // the write's own end, later
+        XCTAssertEqual(ended.all, [77], "once")
+
+        let normal = CullDecisionStore.KeepAliveTask(endTask: { ended.add($0.rawValue) })
+        normal.start(UIBackgroundTaskIdentifier(rawValue: 78))
+        XCTAssertEqual(ended.all, [77], "an ordinary start holds the time")
+        normal.end()
+        XCTAssertEqual(ended.all, [77, 78])
+    }
+
+    /// A photo save drawn on the GPU while the app left the screen is drawn again, whole, on the processor before
+    /// anything is kept (iOS refuses GPU work in the background: an error, or a black or partial image).
+    func testASaveDrawnOnTheGPUWhileTheAppLeftIsDrawnAgainOnTheProcessor() throws {
+        BackgroundCompute.set(background: false)
+        let gpu = CIContext(options: [.name: "test GPU"])
+        let processor = CIContext(options: [.useSoftwareRenderer: true, .name: "test CPU"])
+        func name(_ context: CIContext) -> String { context === gpu ? "gpu" : "processor" }
+        func leaveAndReturn() {
+            BackgroundCompute.set(background: true)
+            BackgroundCompute.set(background: false)
+        }
+        var used: [String] = []
+        try PhotoEditExporter.drawnSafely(gpu: gpu, processor: processor) { context in
+            used.append(name(context))
+            if context === gpu { leaveAndReturn() }  // no error, but the image cannot be trusted
+        }
+        XCTAssertEqual(used, ["gpu", "processor"])
+
+        used = []
+        try PhotoEditExporter.drawnSafely(gpu: gpu, processor: processor) { context in
+            used.append(name(context))
+            if context === gpu {
+                leaveAndReturn()
+                throw CocoaError(.fileWriteUnknown)  // the GPU refused
+            }
+        }
+        XCTAssertEqual(used, ["gpu", "processor"], "drawn again, not failed")
+
+        used = []
+        try PhotoEditExporter.drawnSafely(gpu: gpu, processor: processor) { used.append(name($0)) }
+        XCTAssertEqual(used, ["gpu"], "in front all along: drawn once")
+        XCTAssertThrowsError(try PhotoEditExporter.drawnSafely(gpu: gpu, processor: processor) { _ in
+            throw CocoaError(.fileWriteUnknown)
+        }, "a failure with the app in front is a real failure")
+
+        BackgroundCompute.set(background: true)
+        used = []
+        try PhotoEditExporter.drawnSafely(gpu: gpu, processor: processor) { used.append(name($0)) }
+        XCTAssertEqual(used, ["processor"], "in the background only the processor")
+    }
 }
