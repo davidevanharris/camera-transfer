@@ -16,6 +16,16 @@ struct BurstEdits: Codable, Equatable, Sendable {
     var intentionalBlur: Set<CullContentID> = []
     /// "Treat as" per group (by first frame): the subject kind you chose instead of the detected one.
     var subjectKinds: [CullContentID: SubjectKind] = [:]
+    /// Stack options and "Treat as" kinds this build does not know (written by a newer one): kept as written and
+    /// written back untouched, so opening the file in an older build never drops them. A choice made here for the
+    /// same group replaces them.
+    var unknownStackOptions: [CullContentID: String] = [:]
+    var unknownSubjectKinds: [CullContentID: String] = [:]
+    /// The file format this build writes. A file of a later format is read but never written over
+    /// (`CullBurstEditStore`): it may hold things this build cannot keep.
+    static let formatVersion = 1
+    /// The format of the file these edits were read from (1 for files written before it was recorded).
+    var fileVersion = BurstEdits.formatVersion
 
     /// Grouping is untouched (stack choices do not change grouping).
     var isEmpty: Bool { joinBefore.isEmpty && breakBefore.isEmpty }
@@ -23,7 +33,7 @@ struct BurstEdits: Codable, Equatable, Sendable {
     init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case joinBefore, breakBefore, forceStack, forceNormal, stackOptions, intentionalBlur, subjectKinds
+        case joinBefore, breakBefore, forceStack, forceNormal, stackOptions, intentionalBlur, subjectKinds, version
     }
 
     init(from decoder: Decoder) throws {
@@ -32,9 +42,34 @@ struct BurstEdits: Codable, Equatable, Sendable {
         breakBefore = try container.decodeIfPresent(Set<CullContentID>.self, forKey: .breakBefore) ?? []
         forceStack = try container.decodeIfPresent(Set<CullContentID>.self, forKey: .forceStack) ?? []
         forceNormal = try container.decodeIfPresent(Set<CullContentID>.self, forKey: .forceNormal) ?? []
-        stackOptions = try container.decodeIfPresent([CullContentID: FocusStackOption].self, forKey: .stackOptions) ?? [:]
+        // Values are read as text, so one case a newer build added never fails the whole file (it used to: the
+        // file then read as empty and the next save wiped every merge, split and stack mark).
+        let options = try container.decodeIfPresent([CullContentID: String].self, forKey: .stackOptions) ?? [:]
+        for (id, raw) in options {
+            if let option = FocusStackOption(rawValue: raw) { stackOptions[id] = option } else { unknownStackOptions[id] = raw }
+        }
         intentionalBlur = try container.decodeIfPresent(Set<CullContentID>.self, forKey: .intentionalBlur) ?? []
-        subjectKinds = (try? container.decodeIfPresent([CullContentID: SubjectKind].self, forKey: .subjectKinds)) ?? [:]
+        let kinds = (try? container.decodeIfPresent([CullContentID: String].self, forKey: .subjectKinds)) ?? [:]
+        for (id, raw) in kinds {
+            if let kind = SubjectKind(rawValue: raw) { subjectKinds[id] = kind } else { unknownSubjectKinds[id] = raw }
+        }
+        fileVersion = (try? container.decodeIfPresent(Int.self, forKey: .version)) ?? 1
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(joinBefore, forKey: .joinBefore)
+        try container.encode(breakBefore, forKey: .breakBefore)
+        try container.encode(forceStack, forKey: .forceStack)
+        try container.encode(forceNormal, forKey: .forceNormal)
+        var options = unknownStackOptions
+        for (id, option) in stackOptions { options[id] = option.rawValue }
+        try container.encode(options, forKey: .stackOptions)
+        try container.encode(intentionalBlur, forKey: .intentionalBlur)
+        var kinds = unknownSubjectKinds
+        for (id, kind) in subjectKinds { kinds[id] = kind.rawValue }
+        try container.encode(kinds, forKey: .subjectKinds)
+        try container.encode(max(fileVersion, Self.formatVersion), forKey: .version)
     }
 
     // Per-group choices (Treat as, stack or normal, stack option) are stored under the frame that was the
@@ -65,7 +100,10 @@ struct BurstEdits: Codable, Equatable, Sendable {
     }
 
     mutating func setSubjectKind(_ kind: SubjectKind?, for frames: [CullContentID]) {
-        for id in frames { subjectKinds[id] = nil }
+        for id in frames {
+            subjectKinds[id] = nil
+            unknownSubjectKinds[id] = nil
+        }
         if let first = frames.first { subjectKinds[first] = kind }
     }
 
@@ -78,7 +116,10 @@ struct BurstEdits: Codable, Equatable, Sendable {
     }
 
     mutating func setStackOption(_ option: FocusStackOption?, for frames: [CullContentID]) {
-        for id in frames { stackOptions[id] = nil }
+        for id in frames {
+            stackOptions[id] = nil
+            unknownStackOptions[id] = nil
+        }
         if let first = frames.first { stackOptions[first] = option }
     }
 
@@ -251,11 +292,35 @@ final class CullBurstEditStore: @unchecked Sendable {
         fileURL = base.appendingPathComponent("burst-edits.json")
     }
 
+    /// The file is never written: it is of a later format, or could not be read (the phone locked since it
+    /// started, a read error). Edits made meanwhile stay in memory for this run.
+    private(set) var writesHeld = false
+
     var edits: BurstEdits {
         lock.lock()
         defer { lock.unlock() }
         if let cached { return cached }
-        let loaded = (try? Data(contentsOf: fileURL)).flatMap { try? JSONDecoder().decode(BurstEdits.self, from: $0) } ?? BurstEdits()
+        var loaded = BurstEdits()
+        writesHeld = false
+        switch ChangeLog.readSnapshot(fileURL) {
+        case .data(let data):
+            if let decoded = try? JSONDecoder().decode(BurstEdits.self, from: data) {
+                loaded = decoded
+                // Written by a newer build: read, but never saved over (it may hold what this build drops).
+                if decoded.fileVersion > BurstEdits.formatVersion { writesHeld = true }
+            } else {
+                // Damaged: set aside for inspection, never silently replaced by an empty list.
+                let aside = fileURL.deletingLastPathComponent()
+                    .appendingPathComponent("burst-edits.unreadable-\(Int(Date().timeIntervalSince1970)).json")
+                try? FileManager.default.moveItem(at: fileURL, to: aside)
+            }
+        case .unreadable:
+            // Left as it is and read again next time (nothing cached).
+            writesHeld = true
+            return loaded
+        case .missing:
+            break
+        }
         cached = loaded
         return loaded
     }
@@ -263,7 +328,9 @@ final class CullBurstEditStore: @unchecked Sendable {
     func save(_ edits: BurstEdits) {
         lock.lock()
         cached = edits
+        let held = writesHeld
         lock.unlock()
+        guard !held else { return }
         do {
             try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
             try JSONEncoder().encode(edits).write(to: fileURL, options: .atomic)

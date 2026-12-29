@@ -6,8 +6,10 @@ import Foundation
 // - Metadata: EXIF SubjectDistance (when the camera writes it) stepping monotonically with the same
 //   exposure (EXIF ExposureTime, FNumber, ISOSpeedRatings, FocalLength); the in-camera stacked result is
 //   recognised by its pixel size differing from the source frames (the camera crops it slightly).
-//   ImageIO exposes an Olympus maker-note dictionary, but Apple documents none of its keys, so the
-//   app does not read focus-bracketing / stacking flags from it (the keys it sees are only logged).
+//   OM SYSTEM / Olympus files are read first from the MakerNote bytes (DriveMode, StackedImage;
+//   `OMCaptureRecordReader`, `OMCameraStack`): ImageIO's Olympus dictionary documents none of its keys.
+//   The SubjectDistance path also needs the framing and the subject to stay put (a subject coming
+//   towards the camera steps the distance too).
 // - Heuristic: a quick sequence with the same framing (feature prints and subject position) and the same
 //   exposure, whose sharpest region (3×3 grid of detail) moves steadily in one direction.
 
@@ -90,10 +92,14 @@ enum FocusStackDetector {
         let (result, certain) = stackedResult(ordered)
         let sources = ordered.filter { $0.id != result }
         guard sources.count >= 2, timesAreClose(sources), exposureIsConstant(sources) else { return nil }
+        // A steady focus-distance step alone is not enough: a subject coming towards the camera (a bird flying in)
+        // steps the distance the same way in an ordinary burst. The framing and the subject must stay put too, so a
+        // set is only labelled once its frames are analysed, and never when the subject moves.
+        guard sources.count >= 3, sameFraming(sources) else { return nil }
         if focusDistanceSteps(sources) {
             return FocusStackSet(sources: sources.map(\.id), result: result, resultCertain: certain, evidence: .metadata)
         }
-        guard sources.count >= 3, sameFraming(sources), focusTravels(sources) else { return nil }
+        guard focusTravels(sources) else { return nil }
         return FocusStackSet(sources: sources.map(\.id), result: result, resultCertain: certain, evidence: .heuristic)
     }
 

@@ -36,10 +36,15 @@ enum CullRegrouper {
             if byID[item.id] == nil { byID[item.id] = item }
         }
         // Exposure brackets get their own group before the manual edits apply (so a split or join still wins).
-        let automatic = BurstGrouper.group(frames, config: config, distance: distance)
-        let brackets = ExposureBracketGrouper.sets(input.items.map(ExposureBracketFrame.init(item:)))
-        let carved = ExposureBracketGrouper.carve(automatic, sets: brackets,
-                                                  startTimes: byID.compactMapValues { $0.captureDate?.timeIntervalSince1970 })
+        // Focus stacks the camera recorded come first: one group however long the pauses between their frames.
+        let startTimes = byID.compactMapValues { $0.captureDate?.timeIntervalSince1970 }
+        let byTime = BurstGrouper.group(frames, config: config, distance: distance)
+        let bracketFrames = input.items.map(ExposureBracketFrame.init(item:))
+        let recorded = OMCameraStack.groups(bracketFrames)
+        let automatic = ExposureBracketGrouper.carve(byTime, sets: recorded, startTimes: startTimes).bursts
+        let inRecorded = Set(recorded.flatMap(\.frameIDs))
+        let brackets = ExposureBracketGrouper.sets(bracketFrames).filter { !$0.frameIDs.contains(where: inRecorded.contains) }
+        let carved = ExposureBracketGrouper.carve(automatic, sets: brackets, startTimes: startTimes)
         let grouped = BurstEditor.apply(carved.bursts, edits: edits)
         let intentional = edits.intentionalBlur
         return grouped.map { burst in

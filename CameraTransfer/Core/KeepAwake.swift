@@ -50,6 +50,15 @@ enum KeepAwake {
         if !active.contains(reason) { begin(reason) }
     }
 
+    /// An owner name for one job: `base` plus a number never given out before, so two jobs of the same kind
+    /// (two finders on one video, a new story's transcription while the old one winds down) never share one.
+    static func jobOwner(_ base: String) -> String {
+        jobCounter += 1
+        return "\(base)#\(jobCounter)"
+    }
+
+    private static var jobCounter = 0
+
     static func end(_ reason: Reason, owner: String) {
         guard owners[reason]?.remove(owner) != nil else { return }
         if owners[reason]?.isEmpty ?? true { end(reason) }

@@ -95,7 +95,8 @@ final class StorySearchModel {
         listenMessage = nil
         listenTask = Task { [weak self] in
             guard let self else { return }
-            KeepAwake.begin(.storyEdit, owner: "story-search")
+            let awake = KeepAwake.jobOwner("story-search")
+            KeepAwake.begin(.storyEdit, owner: awake)
             self.work.begin(title: "Transcribing videos", subtitle: CountText.of(items.count, "video"))
             var outcome = BackgroundWorkOutcome.success
             _ = await StorySpeechLanguages.authorize()
@@ -126,7 +127,7 @@ final class StorySearchModel {
                     self.work.report(done: self.listenDone, of: items.count, verb: "Transcribing")
                 }
             }
-            KeepAwake.end(.storyEdit, owner: "story-search")
+            KeepAwake.end(.storyEdit, owner: awake)
             self.work.finish(outcome)
             await self.reloadTranscripts()
             self.listenTask = nil

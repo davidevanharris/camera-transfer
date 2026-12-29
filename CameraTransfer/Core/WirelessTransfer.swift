@@ -372,13 +372,69 @@ final class WirelessTransfer: @unchecked Sendable {
         return lost.contains(code)
     }
 
+    /// A listing with only a name (Ricoh) cannot tell two shots at one path apart: after the camera's numbering
+    /// restarts (card formatted, Reset numbering), a new R0000001.JPG has the old one's path. Such a copy is used
+    /// again only when this run of the app wrote it within this time (the camera slept before the RAW came).
+    static let namelessReuseWindow: TimeInterval = 30 * 60
+
+    /// Partial copies this run of the app wrote (`partialID` -> when), and those being written right now.
+    nonisolated(unsafe) private static var writtenThisRun: [String: Date] = [:]
+    nonisolated(unsafe) private static var writing: Set<String> = []
+
+    /// A partial's path within its deliveries record (one record per app; tests make their own).
+    private func partialID(_ relative: String) -> String { deliveries.fileURL.path + "|" + relative }
+
+    private static func startWriting(_ path: String, at date: Date = Date()) {
+        claimLock.lock()
+        writing.insert(path)
+        if writtenThisRun.count > 256 {
+            writtenThisRun = writtenThisRun.filter { date.timeIntervalSince($0.value) <= namelessReuseWindow }
+        }
+        writtenThisRun[path] = date
+        claimLock.unlock()
+    }
+
+    private static func stopWriting(_ path: String) {
+        claimLock.lock()
+        writing.remove(path)
+        claimLock.unlock()
+    }
+
+    private static func partialState(_ path: String) -> (writing: Bool, writtenAt: Date?) {
+        claimLock.lock()
+        defer { claimLock.unlock() }
+        return (writing.contains(path), writtenThisRun[path])
+    }
+
+    /// A partial copy's identity is certain when the listing dates the file (the key then holds that date), or
+    /// when this run of the app wrote it a short while ago.
+    static func partialIdentityIsCertain(listedDate: Date?, writtenAt: Date?, now: Date = Date()) -> Bool {
+        if listedDate != nil { return true }
+        guard let writtenAt else { return false }
+        let age = now.timeIntervalSince(writtenAt)
+        return age >= 0 && age <= namelessReuseWindow
+    }
+
     /// A file an earlier, unfinished attempt downloaded and checked (kept in this app), when it is
     /// the same camera file: same path, size and date as listed, and it still checks out (with no
-    /// listed size, only a JPEG: its end marker shows it is whole). Any other copy is removed with its
-    /// record (never delivered; the original is on the camera), so the new download takes its place.
+    /// listed size, only a JPEG: its end marker shows it is whole). A copy that no longer checks out is removed
+    /// with its record (never delivered; the original is on the camera), so the new download takes its place.
+    /// A listing without a date: only a copy this run wrote recently (`partialIdentityIsCertain`).
     private func reusablePartial(_ file: RemotePhoto) -> URL? {
         guard let path = deliveries.partialPath(forKey: AutoTransferKeys.key(file)) else { return nil }
         let url = deliveries.url(forRelativePath: path)
+        let state = WirelessTransfer.partialState(partialID(path))
+        // Another transfer is writing this file now: neither use it nor remove it (the new download goes
+        // beside it).
+        if state.writing { return nil }
+        guard WirelessTransfer.partialIdentityIsCertain(listedDate: file.date, writtenAt: state.writtenAt) else {
+            // Maybe another shot that once had this name: never delivered in place of the camera's file, and
+            // not removed either (its own original may be gone from the camera). Without its record it is
+            // offered under "not added to Photos" (DeliveryRepair); the camera's file is downloaded again.
+            deliveries.removePartial(paths: [path])
+            step("transfer: not reused \(file.filename) (no date in the listing)")
+            return nil
+        }
         let checkable = file.size != nil || ["jpg", "jpeg"].contains((file.filename as NSString).pathExtension.lowercased())
         if checkable, FileManager.default.fileExists(atPath: url.path), validate(url, file) == nil { return url }
         try? FileManager.default.removeItem(at: url)
@@ -408,8 +464,12 @@ final class WirelessTransfer: @unchecked Sendable {
             }
             let destination = AutoTransferKeys.freeDestination(store.destination(for: file, camera: camera))
             let relative = deliveries.relativePath(destination)
-            if let relative { deliveries.addPartial(path: relative, key: AutoTransferKeys.key(file)) }
+            if let relative {
+                deliveries.addPartial(path: relative, key: AutoTransferKeys.key(file))
+                WirelessTransfer.startWriting(partialID(relative))
+            }
             do {
+                defer { if let relative { WirelessTransfer.stopWriting(partialID(relative)) } }
                 try await download(file, destination)
             } catch {
                 if WirelessTransfer.isCancellation(error) {
