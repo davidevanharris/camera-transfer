@@ -118,6 +118,30 @@ final class PhotoEditRenderService: @unchecked Sendable {
             .cacheIntermediates: false,
             .name: "Photo Editor Export"
         ])
+        // The preview context keeps intermediate images (tens of MB after a few edits on a large photo): they go
+        // on a memory warning, on memory pressure and in the background, and are made again on the next render.
+        ImageCacheRegistry.shared.register(owner: self, name: "Photo Editor render caches") { [weak self] in
+            self?.clearCaches()
+        }
+    }
+
+    private let clearLock = NSLock()
+    private var clears = 0
+    /// How many times the contexts' caches were cleared (tests).
+    var cacheClears: Int {
+        clearLock.lock()
+        defer { clearLock.unlock() }
+        return clears
+    }
+
+    /// Lets go of the Core Image caches (intermediate images, compiled kernels' buffers). Rendering goes on;
+    /// the next render makes again what it needs. The background contexts are left alone (made lazily).
+    func clearCaches() {
+        gpuContext.clearCaches()
+        gpuExportContext.clearCaches()
+        clearLock.lock()
+        clears += 1
+        clearLock.unlock()
     }
 
     static let maxBitmapPixels = 64_000_000

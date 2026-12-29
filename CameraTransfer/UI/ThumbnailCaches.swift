@@ -36,7 +36,7 @@ enum ThumbnailCacheLimits {
 /// end after leaving it. A view keeps the image it shows (its own reference); anything else loads again when
 /// it is needed.
 final class ImageCacheRegistry: @unchecked Sendable {
-    static let shared = ImageCacheRegistry()
+    static let shared = ImageCacheRegistry(listensToSystemPressure: true)
 
     struct Entry {
         let name: String
@@ -48,18 +48,52 @@ final class ImageCacheRegistry: @unchecked Sendable {
     private var entries: [(id: ObjectIdentifier, entry: Entry, isAlive: () -> Bool)] = []
     private var observers: [NSObjectProtocol] = []
     private let center: NotificationCenter
+    /// The system's memory-pressure event: it comes in the background too, where no memory warning
+    /// notification is posted to a suspended-soon app, and before iOS ends the app for memory.
+    private var pressureSource: DispatchSourceMemoryPressure?
+    /// How many times everything was released (tests, diagnostics).
+    private(set) var releaseCount = 0
 
-    init(center: NotificationCenter = .default) {
+    /// `listensToSystemPressure` is false for registries made in tests (the system event is not theirs).
+    init(center: NotificationCenter = .default, listensToSystemPressure: Bool = false) {
         self.center = center
         for name in [UIApplication.didReceiveMemoryWarningNotification, UIApplication.didEnterBackgroundNotification] {
             observers.append(center.addObserver(forName: name, object: nil, queue: nil) { [weak self] _ in
                 self?.releaseAll()
             })
         }
+        if listensToSystemPressure {
+            let source = DispatchSource.makeMemoryPressureSource(eventMask: [.warning, .critical], queue: .global(qos: .utility))
+            source.setEventHandler { [weak self] in self?.releaseAll() }
+            source.resume()
+            pressureSource = source
+        }
     }
 
     deinit {
         for observer in observers { center.removeObserver(observer) }
+        pressureSource?.cancel()
+    }
+
+    /// Whether the system memory-pressure event empties the caches too (tests).
+    var listensToSystemPressure: Bool { pressureSource != nil }
+
+    /// Registers something other than an NSCache that holds memory it can rebuild (a model, a Core Image
+    /// context's caches, a renderer's decoded stills): `release` is called with the caches, for as long as
+    /// `owner` lives (held weakly). `release` must not block for long: it can run on the main thread.
+    func register(owner: AnyObject, name: String, release: @escaping () -> Void) {
+        let entry = Entry(name: name, costLimit: { nil }, removeAll: release)
+        lock.lock()
+        entries.removeAll { !$0.isAlive() || ($0.id == ObjectIdentifier(owner) && $0.entry.name == name) }
+        entries.append((ObjectIdentifier(owner), entry, { [weak owner] in owner != nil }))
+        lock.unlock()
+    }
+
+    /// Names of everything registered and alive, caches and other holders (tests, diagnostics).
+    var registeredNames: [String] {
+        lock.lock()
+        defer { lock.unlock() }
+        return entries.filter { $0.isAlive() }.map(\.entry.name)
     }
 
     /// Registers `cache` (held weakly). A cache with no byte limit is refused in debug builds: a count of
@@ -82,11 +116,13 @@ final class ImageCacheRegistry: @unchecked Sendable {
         return entries.compactMap { item in item.entry.costLimit().map { (item.entry.name, $0) } }
     }
 
-    /// Memory warning or background: every registered cache is emptied.
+    /// Memory warning, system memory pressure or background: every registered cache is emptied and every
+    /// registered holder lets go of what it can rebuild.
     func releaseAll() {
         lock.lock()
         entries.removeAll { !$0.isAlive() }
         let current = entries.map(\.entry)
+        releaseCount += 1
         lock.unlock()
         for entry in current { entry.removeAll() }
     }

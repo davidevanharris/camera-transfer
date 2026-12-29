@@ -158,8 +158,15 @@ enum PhotoEditBrushRaster {
     private static let cache: NSCache<NSString, Box> = {
         let c = NSCache<NSString, Box>()
         c.countLimit = 8
+        // A 2048 px mask is 4 MB: about 32 MB of masks; emptied on a memory warning and in the background
+        // (drawn again from the strokes when next needed).
+        c.totalCostLimit = cacheCostLimit
+        ImageCacheRegistry.shared.register(c, name: "Editor brush masks")
         return c
     }()
+
+    /// Bytes of brush masks kept in memory.
+    static let cacheCostLimit = 32 * 1024 * 1024
 
     static func image(strokes: [PhotoEditBrushStroke], size: CGSize) -> CGImage? {
         let scale = min(1, maxSide / max(size.width, size.height, 1))
@@ -185,7 +192,7 @@ enum PhotoEditBrushRaster {
             }
         }
         guard let image = context.makeImage() else { return nil }
-        cache.setObject(Box(image), forKey: key)
+        cache.setObject(Box(image), forKey: key, cost: image.bytesPerRow * image.height)
         return image
     }
 

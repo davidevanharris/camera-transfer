@@ -207,8 +207,22 @@ enum PhotoEditLayerDrawing {
     private static let cache: NSCache<NSString, Box> = {
         let c = NSCache<NSString, Box>()
         c.countLimit = 32
+        // A layer can be drawn at up to 4096 px (64 MB): 32 of them had no bound in bytes. Emptied on a memory
+        // warning and in the background (drawn again from the layer when next needed).
+        c.totalCostLimit = cacheCostLimit
+        ImageCacheRegistry.shared.register(c, name: "Editor text and shapes")
         return c
     }()
+
+    /// Bytes of drawn text and shape layers kept in memory.
+    static let cacheCostLimit = 128 * 1024 * 1024
+
+    /// Decoded bytes of a drawn layer (4 bytes per pixel).
+    static func cost(_ image: CIImage) -> Int {
+        let extent = image.extent
+        guard extent.width.isFinite, extent.height.isFinite else { return 0 }
+        return max(0, Int(extent.width) * Int(extent.height) * 4)
+    }
 
     /// Drawing size, capped so a layer never asks for an enormous bitmap.
     static func capped(_ size: CGSize, max side: CGFloat = 4096) -> (size: CGSize, scale: CGFloat) {
@@ -272,7 +286,7 @@ enum PhotoEditLayerDrawing {
             let y = max(0, (size.height - bounds.height) / 2)
             string.draw(with: CGRect(x: 0, y: y, width: size.width, height: size.height - y), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
         }
-        if let made { cache.setObject(Box(made), forKey: key) }
+        if let made { cache.setObject(Box(made), forKey: key, cost: cost(made)) }
         return made
     }
 
@@ -309,7 +323,7 @@ enum PhotoEditLayerDrawing {
                 }
             }
         }
-        if let made { cache.setObject(Box(made), forKey: key) }
+        if let made { cache.setObject(Box(made), forKey: key, cost: cost(made)) }
         return made
     }
 }
