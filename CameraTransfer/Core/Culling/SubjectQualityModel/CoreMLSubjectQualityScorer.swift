@@ -36,7 +36,7 @@ final class CoreMLSubjectQualityScorer: SubjectQualityScoring, @unchecked Sendab
         compiledURL(resource: resource, bundle: bundle) != nil
     }
 
-    /// Loads the model off the main thread on the CPU and Neural Engine. Nil when absent, unloadable, or when its
+    /// Loads the model off the main thread on the CPU only (`ModelCompute`). Nil when absent, unloadable, or when its
     /// inputs and outputs do not match the contract.
     static func load(resource: String = bundledResourceName, bundle: Bundle = .main) async -> CoreMLSubjectQualityScorer? {
         guard let url = compiledURL(resource: resource, bundle: bundle) else { return nil }
@@ -47,19 +47,18 @@ final class CoreMLSubjectQualityScorer: SubjectQualityScoring, @unchecked Sendab
 
     /// Synchronous load for callers already on a background queue (the analysis queue).
     static func loadNow(url: URL) -> CoreMLSubjectQualityScorer? {
-        guard let model = try? MLModel(contentsOf: url, configuration: configuration()),
+        let configuration = configuration()
+        guard let model = try? MLModel(contentsOf: url, configuration: configuration),
               matchesContract(model.modelDescription) else { return nil }
-        CoreMLLoadCounter.shared.recordLoad("subjectQuality")
+        ModelCompute.recordLoad("subjectQuality", units: configuration.computeUnits)
         return CoreMLSubjectQualityScorer(model: model)
     }
 
-    /// Never the GPU: the scorer runs in the analysis, which goes on in the background (overnight, continued
-    /// tasks), and GPU work from an app that is not on screen ends it. The Neural Engine and CPU are allowed
-    /// there (as `AssessmentModel`).
+    /// The CPU only, in front and in the background (`ModelCompute`): a small model; never the GPU (the analysis goes
+    /// on in the background, where GPU work ends the app), and no Neural Engine address space. Loaded once per launch
+    /// (`SubjectQualityModelStore`).
     static func configuration() -> MLModelConfiguration {
-        let configuration = MLModelConfiguration()
-        configuration.computeUnits = .cpuAndNeuralEngine
-        return configuration
+        ModelCompute.configuration(ModelCompute.units(for: .subjectQuality))
     }
 
     /// Whether a model's description has the expected inputs and output.

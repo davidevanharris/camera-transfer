@@ -367,7 +367,7 @@ final class LeaveAppPass4Tests: XCTestCase {
     }
 
     func testTheSubjectQualityModelNeverAsksForTheGPU() {
-        XCTAssertEqual(CoreMLSubjectQualityScorer.configuration().computeUnits, .cpuAndNeuralEngine)
+        XCTAssertEqual(CoreMLSubjectQualityScorer.configuration().computeUnits, .cpuOnly)
     }
 
     // MARK: 8. Auto-Transfer holds background time until its camera clean-up is done

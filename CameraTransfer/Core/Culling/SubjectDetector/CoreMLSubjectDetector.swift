@@ -14,9 +14,9 @@ import CoreVideo
 //    holding the .mlpackage contents): unpacked and compiled once on the device and kept in Application
 //    Support/SubjectDetector/<slot>/<pack id>-<OS version>/ (excluded from backup), as the species model is.
 //
-// Loading is lazy, `.cpuAndNeuralEngine` only, under the detector's lock; a prediction holds the same lock, so one
-// inference runs at a time for the slot. `unload` lets the model go (SubjectDetectorCenter calls it at pass end, on
-// memory warnings and pressure, and in the background).
+// Loading is lazy, on the CPU only (`ModelCompute`), under the detector's lock, once per launch; a prediction holds the
+// same lock, so one inference runs at a time for the slot. `unload` lets the model go (SubjectDetectorCenter calls it
+// on memory warnings and pressure and after a fallback; not at pass end or in the background).
 
 /// Where a slot's model file is.
 struct SubjectDetectorSlot: Equatable, Sendable {
@@ -186,7 +186,8 @@ final class CoreMLSubjectDetector: SubjectDetecting, @unchecked Sendable {
     /// Loads a runner for a model location (tests pass their own).
     private let loader: @Sendable (SubjectDetectorSlot.Location, SubjectDetectorChoice) throws -> DetectorModelRunning
     private let lock = NSLock()
-    private var runner: DetectorModelRunning?
+    /// The loaded runner and the compute units it was loaded with.
+    private var runnerSlot: ModelSlot<DetectorModelRunning>
     private var loadSecondsStorage: Double?
     /// The model file's location, looked up once (the bundle does not change while the app runs). Its own lock, so
     /// asking for availability never waits for a prediction.
@@ -197,11 +198,13 @@ final class CoreMLSubjectDetector: SubjectDetecting, @unchecked Sendable {
 
     init(slot: SubjectDetectorSlot, adapter: any DetectorOutputAdapter,
          locate: (@Sendable () -> SubjectDetectorSlot.Location?)? = nil,
-         loader: (@Sendable (SubjectDetectorSlot.Location, SubjectDetectorChoice) throws -> DetectorModelRunning)? = nil) {
+         loader: (@Sendable (SubjectDetectorSlot.Location, SubjectDetectorChoice) throws -> DetectorModelRunning)? = nil,
+         counter: CoreMLLoadCounter = .shared) {
         self.slot = slot
         self.adapter = adapter
         self.locate = locate ?? { slot.locate() }
         self.loader = loader ?? { location, choice in try CoreMLSubjectDetector.loadRunner(location, slot: choice) }
+        runnerSlot = ModelSlot(name: slot.choice.rawValue, counter: counter)
     }
 
     /// Whether this build has the slot's model file and its adapter is finished (cheap; safe on any thread).
@@ -216,7 +219,7 @@ final class CoreMLSubjectDetector: SubjectDetecting, @unchecked Sendable {
         }
     }
 
-    var isLoaded: Bool { lock.withLock { runner != nil } }
+    var isLoaded: Bool { lock.withLock { runnerSlot.model != nil } }
 
     /// Seconds the last load took (unpack and compile included the first time).
     var loadSeconds: Double? { lock.withLock { loadSecondsStorage } }
@@ -229,7 +232,7 @@ final class CoreMLSubjectDetector: SubjectDetecting, @unchecked Sendable {
     }
 
     func unload() {
-        lock.withLock { runner = nil }
+        lock.withLock { runnerSlot.release() }
     }
 
     /// Loads the model before a run's first frame (`VisionFrameAnalyzer.warmUp`). Blocking; never on the main thread.
@@ -239,26 +242,30 @@ final class CoreMLSubjectDetector: SubjectDetecting, @unchecked Sendable {
     }
 
     private func loadedLocked() throws -> DetectorModelRunning {
-        if let runner { return runner }
+        let units = ModelCompute.units(for: .subjectDetector)
+        if let runner = runnerSlot.model, runnerSlot.units == units { return runner }
         guard adapter.isFinished else { throw SubjectDetectorError.adapterNotFinished }
         guard let location else { throw SubjectDetectorError.notInBuild }
         let started = Date()
-        let loaded = try loader(location, slot.choice)
-        runner = loaded
+        let choice = slot.choice
+        let loaded = try runnerSlot.load(units: units) { try loader(location, choice) }
         loadSecondsStorage = Date().timeIntervalSince(started)
         return loaded
     }
 
-    static func loadRunner(_ location: SubjectDetectorSlot.Location, slot: SubjectDetectorChoice) throws -> DetectorModelRunning {
+    /// The CPU only (`ModelCompute`): RF-DETR Nano, 26 MB, 8-bit; 27 ms a prediction on the CPU against 18 ms on the
+    /// Neural Engine (Mac M4, docs/DETECTOR-SWITCH.md), and no Neural Engine address space. The load is counted by
+    /// the detector's `ModelSlot`.
+    static func loadRunner(_ location: SubjectDetectorSlot.Location, slot: SubjectDetectorChoice,
+                           units: MLComputeUnits = ModelCompute.units(for: .subjectDetector)) throws -> DetectorModelRunning {
         let compiled: URL
         switch location {
         case .compiled(let url): compiled = url
         case .pack(let url): compiled = try SubjectDetectorModelStore.compiledModel(packURL: url, slot: slot)
         }
-        let configuration = MLModelConfiguration()
-        configuration.computeUnits = .cpuAndNeuralEngine
-        guard let model = try? MLModel(contentsOf: compiled, configuration: configuration) else { throw SubjectDetectorError.couldNotLoad }
-        CoreMLLoadCounter.shared.recordLoad(slot.rawValue)
+        guard let model = try? MLModel(contentsOf: compiled, configuration: ModelCompute.configuration(units)) else {
+            throw SubjectDetectorError.couldNotLoad
+        }
         return CoreMLDetectorRunner(model: model)
     }
 
