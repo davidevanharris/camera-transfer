@@ -274,24 +274,31 @@ final class EditorExporter: @unchecked Sendable {
         let videoQueue = DispatchQueue(label: "VideoEditor.export.video")
         let audioQueue = DispatchQueue(label: "VideoEditor.export.audio")
         let failure = FailureBox()
+        // Teardown cancels the reader and writer only between appends: a pump still running after the grace
+        // must not append to (or finish) a cancelled writer, which AVFoundation answers with an exception.
+        let gate = ExportWriterGate()
 
         pumps.enter()
         videoInput.requestMediaDataWhenReady(on: videoQueue) { [weak self] in
             while videoInput.isReadyForMoreMediaData {
                 if self?.isCancelled ?? true || failure.value != nil {
-                    videoInput.markAsFinished()
+                    gate.run { videoInput.markAsFinished() }
                     pumps.leave()
                     return
                 }
                 guard let sample = videoOutput.copyNextSampleBuffer() else {
-                    videoInput.markAsFinished()
+                    gate.run { videoInput.markAsFinished() }
                     pumps.leave()
                     return
                 }
                 let time = CMSampleBufferGetPresentationTimeStamp(sample).seconds
-                if !videoInput.append(sample) {
+                guard let appended = gate.run({ videoInput.append(sample) }) else {
+                    pumps.leave()
+                    return
+                }
+                if !appended {
                     failure.set(writer.error?.localizedDescription ?? "a frame could not be written.")
-                    videoInput.markAsFinished()
+                    gate.run { videoInput.markAsFinished() }
                     pumps.leave()
                     return
                 }
@@ -303,18 +310,22 @@ final class EditorExporter: @unchecked Sendable {
             audioInput.requestMediaDataWhenReady(on: audioQueue) { [weak self] in
                 while audioInput.isReadyForMoreMediaData {
                     if self?.isCancelled ?? true || failure.value != nil {
-                        audioInput.markAsFinished()
+                        gate.run { audioInput.markAsFinished() }
                         pumps.leave()
                         return
                     }
                     guard let sample = audioOutput.copyNextSampleBuffer() else {
-                        audioInput.markAsFinished()
+                        gate.run { audioInput.markAsFinished() }
                         pumps.leave()
                         return
                     }
-                    if !audioInput.append(sample) {
+                    guard let appended = gate.run({ audioInput.append(sample) }) else {
+                        pumps.leave()
+                        return
+                    }
+                    if !appended {
                         failure.set(writer.error?.localizedDescription ?? "the sound could not be written.")
-                        audioInput.markAsFinished()
+                        gate.run { audioInput.markAsFinished() }
                         pumps.leave()
                         return
                     }
@@ -330,8 +341,10 @@ final class EditorExporter: @unchecked Sendable {
             return isCancelled || writer.status == .failed || reader.status == .failed
         })
         if isCancelled {
-            reader.cancelReading()
-            writer.cancelWriting()
+            gate.close {
+                reader.cancelReading()
+                writer.cancelWriting()
+            }
             try? FileManager.default.removeItem(at: partialURL)
             throw EditorExportError.cancelled
         }
@@ -340,8 +353,10 @@ final class EditorExporter: @unchecked Sendable {
         }
         if let message = failure.value ?? (reader.status == .failed ? reader.error?.localizedDescription : nil)
             ?? (finished ? nil : "the export stopped responding.") {
-            reader.cancelReading()
-            writer.cancelWriting()
+            gate.close {
+                reader.cancelReading()
+                writer.cancelWriting()
+            }
             try? FileManager.default.removeItem(at: partialURL)
             throw EditorExportError.failed(Self.explain(message))
         }
@@ -420,6 +435,34 @@ final class EditorExporter: @unchecked Sendable {
             if stored == nil { stored = message }
             lock.unlock()
         }
+    }
+}
+
+/// Lets the export's pumps use the writer only until teardown closes it; teardown waits for an append under
+/// way to end, then runs (cancels the reader and writer) with the gate closed for good.
+final class ExportWriterGate: @unchecked Sendable {
+    private let lock = NSLock()
+    private var closed = false
+
+    /// Runs `body` unless the gate is closed (nil then).
+    @discardableResult
+    func run<T>(_ body: () -> T) -> T? {
+        lock.lock()
+        defer { lock.unlock() }
+        return closed ? nil : body()
+    }
+
+    func close(then body: () -> Void) {
+        lock.lock()
+        closed = true
+        lock.unlock()
+        body()
+    }
+
+    var isClosed: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return closed
     }
 }
 
