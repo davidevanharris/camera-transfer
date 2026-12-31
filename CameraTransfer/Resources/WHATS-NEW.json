@@ -42,6 +42,8 @@
             "Burst Review gives the photo most of the screen, with the frames before and after beside it. Tap a neighbour to move to it. Close-ups always opens, and says so when no subject was found.",
             "On iPad, scrubbing through a burst makes a quiet click for each frame, in place of the tick an iPhone gives. It follows the volume and is silent when the iPad is muted.",
             "Keep Best and Accept say when a frame you kept yourself stays kept (\"Keep Best 1 + your 1\"), so their numbers add up to the burst.",
+            "Cull: with Let Photos Download iCloud Originals on, photos of culls waiting for review are kept on your device at full size, so you can check sharpness offline.",
+            "Sharing opens on the choice of album, with the album you used last time selected, instead of picking the first one for you.",
             "Cull buttons show the total you keep, such as Keep 2, instead of Keep 1 + your 1.",
             "Cull import skips photos your other iPhone or iPad already added to Photos through iCloud, as Import already did.",
             "Camera Clocks in Settings opens instead of showing a blank page.",
