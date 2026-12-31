@@ -1,8 +1,8 @@
 import XCTest
 @testable import CameraTransfer
 
-/// "Reject the Other N": after you keep one or two frames of a burst yourself, one tap rejects every
-/// frame you have not decided. Synthetic ids only.
+/// "Keep Your K" (was "Reject the Other N"): after you keep one or two frames of a burst yourself, one tap rejects
+/// every frame you have not decided. Synthetic ids only.
 final class CullKeepOnlyTests: XCTestCase {
     private let ids = (0..<8).map { CullContentID(rawValue: "F|B\($0)") }
 
@@ -47,10 +47,18 @@ final class CullKeepOnlyTests: XCTestCase {
     }
 
     func testWording() {
-        XCTAssertEqual(CullBulkWording.keepOnlyTitle(rest: 9), "Reject the Other 9")
-        XCTAssertEqual(CullBulkWording.keepOnlyTitle(rest: 1), "Reject the Other Photo")
-        XCTAssertEqual(CullBulkWording.keepOnlyAccessibilityLabel(kept: 2, rest: 9), "Keep your 2 kept photos and reject the other 9")
-        XCTAssertEqual(CullBulkWording.keepOnlyAccessibilityLabel(kept: 1, rest: 1), "Keep your 1 kept photo and reject the other photo")
-        XCTAssertEqual(CullBulkWording.keepOnlyDone(kept: 2, rest: 9), "Kept 2, rejected the other 9")
+        // "Reject the Other N" is now the first keep button, "Keep Your K" / "rejects the other N".
+        let rest: [CullContentID: CullDecision] = Dictionary(uniqueKeysWithValues: ids.dropFirst(2).prefix(9).map { ($0, .reject) })
+        let yours = CullKeepChoice(kind: .yours(kept: 2), changes: rest, isReady: true)
+        XCTAssertEqual(yours.title, "Keep Your 2")
+        XCTAssertEqual(yours.secondLine, "rejects the other \(rest.count)")
+        XCTAssertEqual(yours.accessibilityLabel, "Keep the 2 photos you kept, and reject the other \(rest.count).")
+        XCTAssertEqual(yours.doneMessage, "Kept your 2, rejected \(rest.count)")
+        let one = CullKeepChoice(kind: .yours(kept: 1), changes: [ids[1]: .reject], isReady: true)
+        XCTAssertEqual(one.accessibilityLabel, "Keep the photo you kept, and reject the other photo.")
+        // The same change as before: every frame you have not decided is rejected.
+        let planned = CullKeepChoices.plan(frameIDs: ids, ranked: ids, decisions: [ids[0]: .keep, ids[1]: .keep], favorites: [],
+                                           isStack: false, isReady: true)
+        XCTAssertEqual(planned.first?.changes, CullBulkDecisions.keepOnlyKept(frameIDs: ids, decisions: [ids[0]: .keep, ids[1]: .keep]))
     }
 }

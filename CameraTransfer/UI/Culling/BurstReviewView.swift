@@ -129,6 +129,7 @@ struct BurstReviewView: View {
         let clipping: Bool
         let acceptTitle: String
         let canAccept: Bool
+        let showsAccept: Bool
     }
 
     private struct StackMenuKey: Equatable {
@@ -761,6 +762,9 @@ struct BurstReviewView: View {
             if let symbol = mark.symbol {
                 Image(systemName: symbol).foregroundStyle(CullStyle.tint(mark))
             }
+            if let pick = model.pickAlsoShown(id), let symbol = pick.symbol {
+                Image(systemName: symbol).foregroundStyle(CullStyle.tint(pick))
+            }
             if let rank, rank.suggestion != .pending, rank.suggestion != .failed {
                 Text("#\(rank.sharpnessRank)").monospaced()
             }
@@ -905,6 +909,13 @@ struct BurstReviewView: View {
                             .foregroundStyle(CullStyle.tint(mark))
                             .accessibilityHidden(true)
                     }
+                    // Your keep that is also the app's pick: both marks.
+                    if let pick = model.pickAlsoShown(id), let symbol = pick.symbol {
+                        Image(systemName: symbol)
+                            .font(.subheadline)
+                            .foregroundStyle(CullStyle.tint(pick))
+                            .accessibilityHidden(true)
+                    }
                     Text(markText(mark: mark, rank: rank))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
@@ -984,6 +995,13 @@ struct BurstReviewView: View {
                         Image(systemName: symbol)
                             .font(.subheadline)
                             .foregroundStyle(CullStyle.tint(mark))
+                            .accessibilityHidden(true)
+                    }
+                    // Your keep that is also the app's pick: both marks.
+                    if let pick = model.pickAlsoShown(id), let symbol = pick.symbol {
+                        Image(systemName: symbol)
+                            .font(.subheadline)
+                            .foregroundStyle(CullStyle.tint(pick))
                             .accessibilityHidden(true)
                     }
                     Text(markText(mark: mark, rank: rank))
@@ -1223,18 +1241,24 @@ struct BurstReviewView: View {
                 if let rank, cell.isNarrow {
                     // A slice has room for the mark only (a pick's star, keep or reject); the rank shows when
                     // the frame is at the centre.
-                    let mark = CullFrameMark.of(suggestion: rank.suggestion, decision: decision)
-                    if let symbol = mark.symbol {
-                        Image(systemName: symbol)
-                            .font(.system(size: 9, weight: .bold))
-                            .foregroundStyle(CullStyle.tint(mark))
-                            .padding(2)
-                            .background(.black.opacity(0.6), in: Circle())
-                            .padding(.top, 2)
+                    let marks = CullFrameMark.marks(suggestion: rank.suggestion, decision: decision)
+                    VStack(spacing: 1) {
+                        ForEach(Array(marks.enumerated()), id: \.offset) { _, mark in
+                            if let symbol = mark.symbol {
+                                Image(systemName: symbol)
+                                    .font(.system(size: 9, weight: .bold))
+                                    .foregroundStyle(CullStyle.tint(mark))
+                                    .padding(2)
+                                    .background(.black.opacity(0.6), in: Circle())
+                            }
+                        }
                     }
+                    .padding(.top, 2)
                 } else if let rank {
-                    // Your decision replaces the suggestion's mark (filled = yours, outlined = suggestion).
+                    // Your decision replaces the suggestion's mark (filled = yours, outlined = suggestion), except that a
+                    // frame you kept that is also the app's pick shows both (`CullFrameMark.marks`).
                     let mark = CullFrameMark.of(suggestion: rank.suggestion, decision: decision)
+                    let pick = CullFrameMark.marks(suggestion: rank.suggestion, decision: decision).dropFirst().first
                     HStack(spacing: 2) {
                         if rank.suggestion != .pending, rank.suggestion != .failed {
                             Text("#\(rank.sharpnessRank)")
@@ -1248,6 +1272,11 @@ struct BurstReviewView: View {
                             Image(systemName: symbol)
                                 .font(.caption2.bold())
                                 .foregroundStyle(CullStyle.tint(mark))
+                            if let pick, let pickSymbol = pick.symbol {
+                                Image(systemName: pickSymbol)
+                                    .font(.caption2.bold())
+                                    .foregroundStyle(CullStyle.tint(pick))
+                            }
                         } else if rank.suggestion == .pending || rank.suggestion == .failed {
                             Image(systemName: CullStyle.symbol(rank.suggestion))
                                 .font(.caption2.bold())
@@ -1309,13 +1338,7 @@ struct BurstReviewView: View {
                 decisionRow(burst: burst, width: width)
                 KeepBestButtons(model: model, burst: burst, showsKeyHints: showsKeyHints) { keepBestDone($0) }
             }
-            KeepOnlyKeptButton(counts: model.keepOnlyKeptCounts(burst)) {
-                let counts = model.keepOnlyKeptCounts(burst)
-                model.keepOnlyKept(burst)
-                CullHaptics.burstDone()
-                showToast(CullBulkWording.keepOnlyDone(kept: counts.kept, rest: counts.rest))
-                goToNextBurst()
-            }
+            // "Keep Your K" (what "Reject the Other N" did) is one of the keep buttons above.
             if !compact && !rail { burstActions(burst: burst, width: width - 32) }
             // The band's line already says "Analyzing" beside the photo's name: no extra row taken from the photo.
             if !burst.isReady && !compact {
@@ -1402,7 +1425,9 @@ struct BurstReviewView: View {
             }
             StableMenu(key: optionsMenuKey(burst)) {
                 Section(header: Text("Burst").sectionLabel()) {
-                    // Accept Suggestions (moved here from under the photo: Keep Best is the quick way through).
+                    // Accept Suggestions (moved here from under the photo: Keep Best is the quick way through); hidden
+                    // when a keep button under the photo does exactly the same.
+                    if model.showsAcceptSuggestions(burst) {
                     Button {
                         if let burst = self.burst {
                             bulk("Suggestions accepted for this burst", burst: burst) { model.acceptSuggestions(burst) }
@@ -1414,6 +1439,7 @@ struct BurstReviewView: View {
                     }
                     .disabled(!burst.isReady || !model.hasSuggestionsToAccept(burst))
                     .accessibilityLabel("Accept suggestions for this burst")
+                    }
                     Button {
                         // The burst as it is now (the menu keeps the one it was built with).
                         if let burst = self.burst {
@@ -1565,7 +1591,8 @@ struct BurstReviewView: View {
                        subjectBox: showSubjectBox,
                        clipping: showClipping,
                        acceptTitle: model.acceptSuggestionsTitle(burst),
-                       canAccept: burst.isReady && model.hasSuggestionsToAccept(burst))
+                       canAccept: burst.isReady && model.hasSuggestionsToAccept(burst),
+                       showsAccept: model.showsAcceptSuggestions(burst))
     }
 
     /// Hardware keyboard (iPad), from the catalogue (`KeyShortcuts.burstReview`). Letter keys, Space,
@@ -1656,8 +1683,9 @@ struct BurstReviewView: View {
                 model.toggleFavorite(current)
                 CullHeartFeedback.tapped(on: on)
             }
-        case .keepBest1, .keepBest2:
-            if let message = model.keepBest(self.burst ?? burst, count: action == .keepBest1 ? 1 : 2) { keepBestDone(message) }
+        case .keepChoice1, .keepChoice2, .keepChoice3:
+            let position = action == .keepChoice1 ? 0 : (action == .keepChoice2 ? 1 : 2)
+            if let message = model.applyKeepChoice(at: position, in: self.burst ?? burst) { keepBestDone(message) }
         // The same code as the view tools, the photo's Crop / Edit / Nearby buttons and the ··· menu items.
         case .singlePhoto:
             if compareMode { toggleCompare(burst: burst) }

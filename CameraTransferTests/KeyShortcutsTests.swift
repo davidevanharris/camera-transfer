@@ -164,7 +164,7 @@ final class KeyShortcutsTests: XCTestCase {
         // Quick Review runs the same key map but has none of Burst Review's tools.
         let handled: Set<CullKeyAction> = [.keep, .reject, .clear, .previousFrame, .nextFrame, .previousBurst, .nextBurst,
                                            .nextUndecidedBurst, .toggleZoom, .undo, .redo, .rejectBurst, .favorite,
-                                           .keepBest1, .keepBest2, .rate0, .rate1, .rate2, .rate3, .rate4, .rate5]
+                                           .keepChoice1, .keepChoice2, .keepChoice3, .rate0, .rate1, .rate2, .rate3, .rate4, .rate5]
         for entry in KeyShortcuts.entries(in: .quickReview) {
             let action = CullKeyAction(rawValue: entry.action)
             XCTAssertTrue(action.map(handled.contains) ?? false, entry.id)

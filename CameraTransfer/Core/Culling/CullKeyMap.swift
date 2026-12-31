@@ -24,7 +24,8 @@ enum CullKeyAction: String, CaseIterable, Sendable {
     case undo, redo
     case rejectBurst
     case favorite
-    case keepBest1, keepBest2
+    /// The keep buttons under the photo by position (Keep Best 1 / 2, or Keep Your K / + Best 1 / + Best 2).
+    case keepChoice1, keepChoice2, keepChoice3
     // Added with the app-wide shortcut catalogue (`KeyShortcuts.burstReview`): the same code paths as
     // the buttons and menu items of Burst Review.
     case singlePhoto, edit, crop, nearby, details, clipping, fullScreen, addToAlbum
@@ -50,8 +51,9 @@ enum CullKeyAction: String, CaseIterable, Sendable {
         case .redo: return "Redo"
         case .rejectBurst: return "Reject whole burst"
         case .favorite: return "Favorite (heart; also keeps)"
-        case .keepBest1: return "Keep Best 1, reject the rest"
-        case .keepBest2: return "Keep Best 2, reject the rest"
+        case .keepChoice1: return "First keep button (Keep Best 1, or Keep Your…)"
+        case .keepChoice2: return "Second keep button (Keep Best 2, or Keep Your… + Best 1)"
+        case .keepChoice3: return "Third keep button (Keep Your… + Best 2)"
         case .singlePhoto: return "Single Photo (leave Compare)"
         case .edit: return "Edit the photo"
         case .crop: return "Crop the photo"
@@ -105,13 +107,15 @@ enum CullKeyMap {
             case "h": return .headLock
             // "." as in Apple Photos (F is focus peaking here).
             case ".": return .favorite
-            // Number keys rate, as in Photos and Lightroom (⌘1 / ⌘2 are the shell's tabs); Shift with 1 or 2 is
-            // Keep Best. A hardware keyboard may report Shift-1 as "!" and Shift-2 as "@" (US layout).
-            case "1": return shift ? .keepBest1 : .rate1
-            case "2": return shift ? .keepBest2 : .rate2
-            case "!": return .keepBest1
-            case "@": return .keepBest2
-            case "3" where !shift: return .rate3
+            // Number keys rate, as in Photos and Lightroom (⌘1 / ⌘2 are the shell's tabs); Shift with 1, 2 or 3 is
+            // the keep button in that place. A hardware keyboard may report Shift-1 as "!", Shift-2 as "@" and
+            // Shift-3 as "#" (US layout).
+            case "1": return shift ? .keepChoice1 : .rate1
+            case "2": return shift ? .keepChoice2 : .rate2
+            case "3": return shift ? .keepChoice3 : .rate3
+            case "!": return .keepChoice1
+            case "@": return .keepChoice2
+            case "#": return .keepChoice3
             case "4" where !shift: return .rate4
             case "5" where !shift: return .rate5
             case "0" where !shift: return .rate0
@@ -147,9 +151,11 @@ enum CullKeyMap {
 }
 
 extension CullKeepBestRule {
-    /// The key on a Keep Best button, from the shortcut catalogue ("⇧1"): the number keys alone rate.
-    static func keyHint(count: Int) -> String {
-        let action = count == 1 ? CullKeyAction.keepBest1 : .keepBest2
-        return KeyShortcuts.burstReview.first { $0.action == action.rawValue }?.keyLabel ?? "\(count)"
+    /// The key on the keep button at `position` (0 = first), from the shortcut catalogue ("⇧1"): the number keys
+    /// alone rate. nil past the third button.
+    static func keyHint(position: Int) -> String? {
+        let actions: [CullKeyAction] = [.keepChoice1, .keepChoice2, .keepChoice3]
+        guard actions.indices.contains(position) else { return nil }
+        return KeyShortcuts.burstReview.first { $0.action == actions[position].rawValue }?.keyLabel
     }
 }

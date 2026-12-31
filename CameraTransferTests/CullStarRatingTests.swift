@@ -122,12 +122,12 @@ final class CullStarRatingTests: XCTestCase {
     }
 
     func testKeepBestMovedOffTheNumberKeys() {
-        XCTAssertEqual(CullKeyMap.action(for: .character("1"), modifiers: .shift), .keepBest1)
-        XCTAssertEqual(CullKeyMap.action(for: .character("2"), modifiers: .shift), .keepBest2)
-        XCTAssertEqual(CullKeyMap.action(for: .character("!")), .keepBest1, "Shift-1 as a US keyboard reports it")
-        XCTAssertEqual(CullKeyMap.action(for: .character("@")), .keepBest2)
+        XCTAssertEqual(CullKeyMap.action(for: .character("1"), modifiers: .shift), .keepChoice1)
+        XCTAssertEqual(CullKeyMap.action(for: .character("2"), modifiers: .shift), .keepChoice2)
+        XCTAssertEqual(CullKeyMap.action(for: .character("!")), .keepChoice1, "Shift-1 as a US keyboard reports it")
+        XCTAssertEqual(CullKeyMap.action(for: .character("@")), .keepChoice2)
         for context in [ShortcutContext.burstReview, .quickReview] {
-            for entry in KeyShortcuts.entries(in: context) where entry.action.hasPrefix("keepBest") {
+            for entry in KeyShortcuts.entries(in: context) where entry.action.hasPrefix("keepChoice") {
                 XCTAssertEqual(entry.modifiers, .shift, entry.id)
             }
             // Each number key does exactly one thing on the screen.
@@ -136,8 +136,11 @@ final class CullStarRatingTests: XCTestCase {
                 XCTAssertEqual(actions, ["rate\(digit)"], "\(digit) on \(context)")
             }
         }
-        XCTAssertEqual(CullKeepBestRule.keyHint(count: 1), "⇧1")
-        XCTAssertEqual(CullKeepBestRule.keyHint(count: 2), "⇧2")
+        XCTAssertEqual(CullKeepBestRule.keyHint(position: 0), "⇧1")
+        XCTAssertEqual(CullKeepBestRule.keyHint(position: 1), "⇧2")
+        XCTAssertEqual(CullKeepBestRule.keyHint(position: 2), "⇧3")
+        XCTAssertNil(CullKeepBestRule.keyHint(position: 3))
+        XCTAssertEqual(CullKeyMap.action(for: .character("3"), modifiers: .shift), .keepChoice3)
         // The Best Photos viewer rates with the same keys; Full Screen keeps 1 and 2 for Compare.
         XCTAssertEqual(KeyShortcuts.entries(in: .bestViewer).filter { $0.action.hasPrefix("rate") }.count, 6)
         XCTAssertEqual(CullFullScreenCommand.command(for: .character("1")), .compare(.keepAOnly))

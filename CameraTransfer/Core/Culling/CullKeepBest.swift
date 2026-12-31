@@ -50,7 +50,7 @@ extension CullBulkDecisions {
     }
 }
 
-/// When the Keep Best buttons show, and their words.
+/// When Keep Best is offered.
 enum CullKeepBestRule {
     /// Keep Best `count` is offered for a burst of more than `count` frames (Keep Best 2 is hidden for a
     /// burst of 2, where it would reject nothing). Focus stacks and exposure brackets (both carried as
@@ -58,38 +58,5 @@ enum CullKeepBestRule {
     static func isOffered(count: Int, frameCount: Int, isStack: Bool) -> Bool {
         count > 0 && !isStack && frameCount > count
     }
-
-    /// How many frames you kept yourself that are not among the `count` best: Keep Best leaves them kept,
-    /// so the button says so and its numbers add up to the burst.
-    static func yours(count: Int, ranked: [CullContentID], frameIDs: [CullContentID],
-                      decisions: [CullContentID: CullDecision]) -> Int {
-        let chosen = Set(ranked.filter { (decisions[$0] ?? .undecided) != .reject }.prefix(max(count, 0)))
-        return frameIDs.filter { decisions[$0] == .keep && !chosen.contains($0) }.count
-    }
-
-    /// "Keep Best 1 · rejects 23"; "Keep Best 1" when it rejects nothing (only analysed frames are
-    /// counted, so the number is never more than it does). "Keep Best 1 · keeps 2, rejects 9" when you
-    /// kept a frame yourself that is not the best: it stays kept as well, and the total says so.
-    static func title(count: Int, setsAside: Int, isReady: Bool, yours: Int = 0) -> String {
-        var base = "Keep Best \(count)"
-        guard isReady else { return base }
-        guard yours > 0 else { return setsAside > 0 ? base + " \u{00B7} rejects \(setsAside)" : base }
-        base += " \u{00B7} keeps \(count + yours)"
-        return setsAside > 0 ? base + ", rejects \(setsAside)" : base
-    }
-
-    /// Read aloud: "Keep the best photo and reject the other 23".
-    static func accessibilityLabel(count: Int, setsAside: Int, yours: Int = 0) -> String {
-        var keep = count == 1 ? "Keep the best photo" : "Keep the best \(count) photos"
-        if yours > 0 { keep += yours == 1 ? " and the 1 you kept" : " and the \(yours) you kept" }
-        guard setsAside > 0 else { return keep }
-        return keep + " and reject the other \(setsAside == 1 ? "photo" : "\(setsAside)")"
-    }
-
-    /// The Undo message: "Kept the best photo, rejected 23".
-    static func doneMessage(count: Int, kept: Int, setAside: Int) -> String {
-        let keep = count == 1 ? "Kept the best photo" : "Kept the best \(count)"
-        guard setAside > 0 else { return kept > 0 ? keep : "Nothing changed" }
-        return keep + ", rejected \(setAside)"
-    }
+    // The buttons' words and numbers are in CullKeepChoices.swift ("Keep Best 1", "Keep Your 2 + Best 1").
 }

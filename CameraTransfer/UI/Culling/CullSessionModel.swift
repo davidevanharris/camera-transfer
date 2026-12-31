@@ -1949,7 +1949,7 @@ final class CullSessionModel {
 
     /// What Accept Suggestions changes. The only burst of its species is never rejected whole by a suggestion: its best
     /// frame is left for the person to decide (`RareSighting.guarded`). The person can still reject it themselves.
-    private func suggestedChanges(_ burst: CullBurstState) -> [CullContentID: CullDecision] {
+    func suggestedChanges(_ burst: CullBurstState) -> [CullContentID: CullDecision] {
         let changes = CullBulkDecisions.acceptSuggestions(frameIDs: burst.frameIDs,
                                                           suggestions: burst.ranks.mapValues(\.suggestion),
                                                           decisions: decisions)
@@ -1957,19 +1957,7 @@ final class CullSessionModel {
         return RareSighting.guarded(changes, frameIDs: burst.frameIDs, decisions: decisions, best: burst.bestID)
     }
 
-    /// What "Reject the Other N" would do in this burst: how many frames you kept yourself and how
-    /// many undecided frames it would reject. `rest` is 0 when you kept nothing or nothing is left.
-    func keepOnlyKeptCounts(_ burst: CullBurstState) -> (kept: Int, rest: Int) {
-        let kept = burst.frameIDs.filter { decisions[$0] == .keep }.count
-        let rest = CullBulkDecisions.keepOnlyKept(frameIDs: burst.frameIDs, decisions: decisions, favorites: favorites).count
-        return (kept, rest)
-    }
-
-    /// Keeps only the frames you kept yourself: every undecided frame of the burst becomes reject
-    /// (one undoable step). Favorites are left alone.
-    func keepOnlyKept(_ burst: CullBurstState) {
-        setDecisions(CullBulkDecisions.keepOnlyKept(frameIDs: burst.frameIDs, decisions: decisions, favorites: favorites))
-    }
+    // "Keep Your K" (what "Reject the Other N" did) is a keep button: `keepChoices` / `applyKeepChoice`.
 
     /// Keep the undecided best picks, reject every other undecided analysed frame. Frames you kept (or
     /// rejected) yourself stay as they are.
@@ -2079,6 +2067,12 @@ final class CullSessionModel {
     /// What a frame shows (your decision first, then the suggestion).
     func mark(_ id: CullContentID) -> CullFrameMark {
         CullFrameMark.of(suggestion: burst(id)?.ranks[id]?.suggestion, decision: decision(id))
+    }
+
+    /// A frame you kept that is also the app's pick: the pick's mark shown beside your keep (nil otherwise).
+    func pickAlsoShown(_ id: CullContentID) -> CullFrameMark? {
+        let marks = CullFrameMark.marks(suggestion: burst(id)?.ranks[id]?.suggestion, decision: decision(id))
+        return marks.count > 1 ? marks.last : nil
     }
 
     /// The next burst (after `current`, in list order) that still needs review; nil when none.
