@@ -88,7 +88,11 @@ extension CullSessionModel {
                 appendLog(line)
             }
         }
-        CullSessionModel.sessionWriter.async { index.upsert(record) }
+        CullSessionModel.sessionWriter.async {
+            index.upsert(record)
+            // Its photos (fewer once some are rejected) are made ready offline; an analysis running goes first.
+            Task { @MainActor in OfflineReviewPreparer.shared.kick() }
+        }
     }
 
     /// Finish ran an action. The cull leaves Continue Reviewing when nothing is left to review; otherwise its
@@ -101,7 +105,11 @@ extension CullSessionModel {
             sessionNoteTask = nil
             sessionLeftListID = identity.id
             appendLog("Finished: \(sourceTitle) leaves Continue Reviewing")
-            CullSessionModel.sessionWriter.async { index.finish(id: identity.id) }
+            CullSessionModel.sessionWriter.async {
+                index.finish(id: identity.id)
+                // Its offline copies go.
+                Task { @MainActor in OfflineReviewPreparer.shared.kick() }
+            }
         } else {
             noteSessionProgressNow()
         }

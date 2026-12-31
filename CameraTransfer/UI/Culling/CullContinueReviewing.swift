@@ -62,7 +62,11 @@ final class CullContinueList {
         notice = CullContinueWording.removed(record.title)
         guard !isSample else { return }
         let store = self.store
-        CullSessionModel.sessionWriter.async { store.remove(id: record.id) }
+        CullSessionModel.sessionWriter.async {
+            store.remove(id: record.id)
+            // Its offline copies go.
+            Task { @MainActor in OfflineReviewPreparer.shared.kick() }
+        }
     }
 
     /// Opens a row from its saved analysis and saved marks; only photos added since are analysed.
@@ -111,6 +115,8 @@ struct CullContinueReviewingSection: View {
     /// The remembered card when the list does not name it already (`CullStartRows`), and how to open it.
     var rememberedName: String? = nil
     var openRemembered: () -> Void = {}
+    @AppStorage(SettingsKey.cullAllowICloudDownload) private var allowICloud = false
+    private let offline = OfflineReviewPreparer.shared
 
     var body: some View {
         if !list.records.isEmpty || list.notice != nil || rememberedName != nil {
@@ -119,7 +125,9 @@ struct CullContinueReviewingSection: View {
                     Button {
                         list.open(record, in: model)
                     } label: {
-                        CullSessionRow(record: record)
+                        // With the setting off one line below says so, not every row.
+                        CullSessionRow(record: record,
+                                       offline: allowICloud && !list.isSample ? offline.statuses[record.id] : nil)
                     }
                     .buttonStyle(.plain)
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
@@ -131,6 +139,23 @@ struct CullContinueReviewingSection: View {
                         .tint(.gray)
                     }
                     .accessibilityAction(named: CullContinueWording.remove) { list.remove(record) }
+                }
+                if !allowICloud, !list.isSample, list.records.contains(where: { $0.kind == .photos }) {
+                    // A plain button: nothing is presented from this row.
+                    HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
+                        Text(OfflineReviewWording.needsSwitchLine)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: Spacing.s)
+                        Button(OfflineReviewWording.turnOn) {
+                            allowICloud = true
+                            offline.kick()
+                        }
+                        .font(.footnote.weight(.semibold))
+                        .buttonStyle(.borderless)
+                        .frame(minHeight: HitTarget.minimum)
+                    }
                 }
                 if let rememberedName {
                     Button(action: openRemembered) {
@@ -162,6 +187,8 @@ struct CullContinueReviewingSection: View {
 /// One unfinished cull: a small picture, the name, the dates, the counts.
 struct CullSessionRow: View {
     let record: CullSessionRecord
+    /// How far its photos are from being ready offline (nil: not shown).
+    var offline: OfflineReviewStatus? = nil
 
     var body: some View {
         let dates = CullContinueWording.dateRange(first: record.firstDate, last: record.lastDate)
@@ -183,6 +210,9 @@ struct CullSessionRow: View {
                         .font(.caption)
                         .foregroundStyle(CullSessionIndex.isStale(record) ? Color.orange : Color.secondary)
                 }
+                if let offline {
+                    OfflineReviewStatusLine(status: offline)
+                }
             }
             Spacer(minLength: Spacing.s)
             Image(systemName: "chevron.right")
@@ -193,7 +223,8 @@ struct CullSessionRow: View {
         .frame(minHeight: 64)
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(CullContinueWording.accessibility(record, dates: dates))
+        .accessibilityLabel([CullContinueWording.accessibility(record, dates: dates),
+                             offline.map { OfflineReviewWording.line($0) }].compactMap { $0 }.joined(separator: ", "))
         .accessibilityAddTraits(.isButton)
     }
 }
