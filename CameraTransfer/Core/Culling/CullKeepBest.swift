@@ -68,14 +68,14 @@ enum CullKeepBestRule {
     }
 
     /// "Keep Best 1 · rejects 23"; "Keep Best 1" when it rejects nothing (only analysed frames are
-    /// counted, so the number is never more than it does). "Keep Best 1 + your 1 · rejects 9" when you
-    /// kept a frame yourself that is not the best: it stays kept as well.
+    /// counted, so the number is never more than it does). "Keep Best 1 · keeps 2, rejects 9" when you
+    /// kept a frame yourself that is not the best: it stays kept as well, and the total says so.
     static func title(count: Int, setsAside: Int, isReady: Bool, yours: Int = 0) -> String {
         var base = "Keep Best \(count)"
         guard isReady else { return base }
-        if yours > 0 { base += " + your \(yours)" }
-        guard setsAside > 0 else { return base }
-        return base + " \u{00B7} rejects \(setsAside)"
+        guard yours > 0 else { return setsAside > 0 ? base + " \u{00B7} rejects \(setsAside)" : base }
+        base += " \u{00B7} keeps \(count + yours)"
+        return setsAside > 0 ? base + ", rejects \(setsAside)" : base
     }
 
     /// Read aloud: "Keep the best photo and reject the other 23".

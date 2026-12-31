@@ -3,13 +3,12 @@ import Foundation
 /// Words for the per-burst bulk action, with its numbers, so it never reads as "everything".
 enum CullBulkWording {
     /// "Accept: Keep 3, Reject 9"; "Suggestions Accepted" when there is nothing left to change.
-    /// "Accept: Keep 2 + your 1, Reject 8" when you already kept a frame yourself: it stays kept, and
-    /// the numbers add up to the burst.
+    /// The Keep number is how many are kept afterwards: a frame you already kept yourself stays kept and
+    /// is counted in ("Accept: Keep 3, Reject 8", never "Keep 2 + your 1"), so the numbers add up to the burst.
     static func acceptTitle(_ counts: (keep: Int, reject: Int), yours: Int = 0) -> String {
         if counts.keep == 0 && counts.reject == 0 { return "Suggestions Accepted" }
         var parts: [String] = []
-        if counts.keep > 0 { parts.append("Keep \(counts.keep)" + (yours > 0 ? " + your \(yours)" : "")) }
-        else if yours > 0 { parts.append("Keep your \(yours)") }
+        if counts.keep + yours > 0 { parts.append("Keep \(counts.keep + yours)") }
         if counts.reject > 0 { parts.append("Reject \(counts.reject)") }
         return "Accept: " + parts.joined(separator: ", ")
     }
