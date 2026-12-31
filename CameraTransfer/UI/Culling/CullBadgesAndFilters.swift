@@ -10,9 +10,11 @@ struct CullFormatBadge: View {
     let format: CullFormat
     /// Smaller text for thumbnails below about 70 points.
     var compact = false
+    /// The large photo: Apple Photos' words for every format ("JPEG", "JPEG + RAW"), plain JPEG and HEIF included.
+    var full = false
 
     var body: some View {
-        if let badge = format.badge {
+        if let badge = full ? format.photosLabel : format.badge {
             Text(badge)
                 .font((compact ? Font.caption2 : Font.caption).weight(.heavy))
                 .monospaced()

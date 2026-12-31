@@ -1034,7 +1034,7 @@ struct CullFullScreenViewer: View {
                 .lineLimit(1)
                 .truncationMode(.middle)
             if let format = model.item(id)?.format {
-                CullFormatBadge(format: format)
+                CullFormatBadge(format: format, full: true)
             }
             Spacer(minLength: 0)
             // Never broken over lines ("Re- / jected") in the narrower landscape rail: the name gives way.

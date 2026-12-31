@@ -607,11 +607,18 @@ struct BurstReviewView: View {
                     .padding(Spacing.s)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: label == nil ? .topTrailing : .trailing)
             }
-            if showClipping, clipping.showsBadge(for: id) {
-                CullClippingBadge()
-                    .padding(Spacing.s)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: label == nil ? .topLeading : .top)
+            // One photo: its format at the top left, as Apple Photos marks a photo ("JPEG + RAW"); the clipping
+            // badge under it. Compare panes show the format beside their heart.
+            VStack(alignment: .leading, spacing: 6) {
+                if label == nil, let format = model.item(id)?.format {
+                    CullFormatBadge(format: format, full: true)
+                }
+                if showClipping, clipping.showsBadge(for: id) {
+                    CullClippingBadge()
+                }
             }
+            .padding(Spacing.s)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: label == nil ? .topLeading : .top)
             // One photo: nothing else covers it (its facts are on the line below, Favorite is beside Keep).
             // Compare: each pane says which frame it is, and has its own Favorite and reason.
             if label != nil {
@@ -619,7 +626,7 @@ struct BurstReviewView: View {
                     .padding(Spacing.s)
                 VStack(alignment: .trailing, spacing: 6) {
                     if let format = model.item(id)?.format {
-                        CullFormatBadge(format: format, compact: paneIDs.count > 2)
+                        CullFormatBadge(format: format, compact: paneIDs.count > 2, full: true)
                     }
                     CullHeartButton(model: model, id: id, size: paneIDs.count > 2 ? 34 : 44)
                 }
@@ -993,7 +1000,7 @@ struct BurstReviewView: View {
         return mark.isUserDecision ? "\(mark.label) (suggested: \(rank.suggestionLabel.lowercased()))" : rank.suggestionLabel
     }
 
-    /// "Frame 12 of 81 · Sharpness #45 (64% of the sharpest) · RAW (ORF) + JPEG · Similar shots · 81".
+    /// "Frame 12 of 81 · Sharpness #45 (64% of the sharpest) · JPEG + RAW · Similar shots · 81".
     private func factsLine(id: CullContentID, burst: CullBurstState, rank: FrameRank?) -> String {
         var parts: [String] = []
         if burst.count > 1, let index = burst.frameIDs.firstIndex(of: id) {
@@ -1002,7 +1009,7 @@ struct BurstReviewView: View {
         if let rank, rank.suggestion != .pending, rank.suggestion != .failed {
             parts.append("Sharpness #\(rank.sharpnessRank) (\(CullPercent.of(rank.relativeSharpness))%)")
         }
-        if let format = model.item(id)?.format { parts.append(format.detail) }
+        if let label = model.item(id)?.format.photosLabel { parts.append(label) }
         if burst.count > 1 { parts.append(groupLabel(burst)) }
         return parts.joined(separator: " · ")
     }
@@ -2142,7 +2149,8 @@ struct CullFrameDetailsView: View {
                         if let date = item.captureDate {
                             row("Captured", date.formatted(.dateTime.year().month().day().hour().minute().second().secondFraction(.fractional(2))))
                         }
-                        row("Format", item.format.detail)
+                        row("Format", item.format.photosLabel ?? item.format.detail)
+                        if let types = item.format.rawTypesLine { row("RAW file type", types) }
                         row("Camera", item.cameraName ?? item.cameraKey)
                         row("Decision", model.decision(id).spoken)
                     }

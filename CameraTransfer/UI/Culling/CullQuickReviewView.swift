@@ -307,7 +307,7 @@ struct CullQuickReviewView: View {
                         .foregroundStyle(.white)
                 }
                 if let format = model.item(id)?.format {
-                    CullFormatBadge(format: format)
+                    CullFormatBadge(format: format, full: true)
                 }
                 Spacer(minLength: 0)
             }
