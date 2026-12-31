@@ -433,8 +433,10 @@ struct CameraClocksPage: View {
     @AppStorage(TravelSettings.autoStepKey) private var autoStep = true
 
     var body: some View {
-        Group {
-            if let model { form(model) }
+        // Not a Group: an empty Group has no view for `onAppear` to hang on, so the model was never
+        // made and the page stayed blank.
+        ZStack {
+            if let model { form(model) } else { Color.clear }
         }
         .onAppear {
             if model == nil { model = TravelTimesModel(library: TravelPhotoLibrary(), mode: .library) }
