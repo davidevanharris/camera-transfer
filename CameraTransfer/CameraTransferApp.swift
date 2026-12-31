@@ -42,6 +42,8 @@ struct CameraTransferApp: App {
         if !SampleMode.isActive {
             ResultsDecisionLedger.shared.observe(.shared)
             ResultsSyncCoordinator.shared.start()
+            // Photos of culls waiting for review are made ready offline while the app is open (when allowed).
+            OfflineReviewPreparer.shared.startWatching()
         }
         _ = PhoneBatteryMonitor.shared
         // Recreate the Bluetooth central at launch only if a Ricoh was paired before, so that

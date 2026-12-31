@@ -72,6 +72,11 @@ struct CullRootView: View {
         }
         .onAppear {
             if ownsSession { CullLogCenter.tabSession = model }
+            // The open cull's photos are made ready offline first.
+            if ownsSession, !SampleMode.isActive {
+                OfflineReviewLive.cullModel = model
+                OfflineReviewPreparer.shared.kick()
+            }
             // The Cull tab opens on what was open last time (a card or folder when it is still there, the
             // photos kept in this app, an Apple Photos scope, and the burst that was open): decisions and
             // analysis are saved, so this is quick. Once per launch; Close returns to the list of sources.
@@ -1042,6 +1047,10 @@ struct CullProgressHeader: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .monospaced()
+                if model.source is PhotosCullSource, let id = model.sessionIdentity()?.id,
+                   let status = OfflineReviewPreparer.shared.statuses[id] {
+                    OfflineReviewStatusLine(status: status)
+                }
                 if !model.failures.isEmpty {
                     Text(model.failures.count == 1 ? "1 photo could not be analyzed." : "\(model.failures.count.formatted()) photos could not be analyzed.")
                         .font(.footnote)

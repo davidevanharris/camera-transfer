@@ -128,6 +128,8 @@ final class PhotosCullSource: CullSource, @unchecked Sendable {
     let excludeFavorites: Bool
     private let fetchResult: PHFetchResult<PHAsset>
     private let allowNetwork: Bool
+    /// The offline review copy of a photo, when one is kept (replaceable in tests).
+    var offlineCopy: @Sendable (String) -> (url: URL, longEdge: Int)? = { OfflineReviewStore.shared.copy(for: $0) }
     private let lock = NSLock()
     private var indexByIdentifier: [String: Int] = [:]
 
@@ -300,6 +302,28 @@ final class PhotosCullSource: CullSource, @unchecked Sendable {
             if let image = result.image { return CullLoadedImage(image: image) }
             throw CullImageError.notOnDevice(item.name)
         }
+        // A copy kept for offline review: used when Photos has only a small picture on this device (the original is
+        // in iCloud), never in place of a full-size local original, and without asking iCloud first.
+        if let copy = offlineCopy(asset.localIdentifier) {
+            let localEdge: Int?
+            do {
+                let local = await PhotosImageRequest.request(asset, targetSize: size, deliveryMode: .highQuality, network: false)
+                if let image = local.image {
+                    let edge = max(image.width, image.height)
+                    if !OfflineReviewLoader.prefersCopy(localLongEdge: edge, wanted: maxPixelSize,
+                                                        photoLongEdge: max(asset.pixelWidth, asset.pixelHeight),
+                                                        copyLongEdge: copy.longEdge) {
+                        return CullLoadedImage(image: image)
+                    }
+                }
+                localEdge = local.image.map { max($0.width, $0.height) }
+            }
+            try Task.checkCancellation()
+            let decoded: CGImage? = autoreleasepool { PhotosResourceImage.thumbnail(atFile: copy.url, maxPixelSize: maxPixelSize) }
+            if let decoded, max(decoded.width, decoded.height) > (localEdge ?? 0) {
+                return CullLoadedImage(image: decoded)
+            }
+        }
         let best = await PhotosImageRequest.request(asset, targetSize: size, deliveryMode: .highQuality, network: allowNetwork)
         if let image = best.image {
             return CullLoadedImage(image: image)
@@ -436,7 +460,10 @@ enum PhotosImageRequest {
         }
     }
 
-    static func request(_ asset: PHAsset, targetSize: CGSize, deliveryMode mode: Mode, network: Bool) async -> Result {
+    /// `timeout`: a request Photos does not answer by then ends as "no image" (longer for a download of a whole
+    /// original for offline review).
+    static func request(_ asset: PHAsset, targetSize: CGSize, deliveryMode mode: Mode, network: Bool,
+                        timeout: TimeInterval = 20) async -> Result {
         let options = PHImageRequestOptions()
         options.isNetworkAccessAllowed = network
         options.isSynchronous = false
@@ -461,9 +488,9 @@ enum PhotosImageRequest {
                 ticket.arm {
                     if once.claim() { continuation.resume(returning: Result(image: nil, inCloud: false)) }
                 }
-                // Never wait forever: a request Photos does not answer ends as "no image" after 20 s.
+                // Never wait forever: a request Photos does not answer ends as "no image" after `timeout` (20 s by default).
                 // The Photos request is cancelled too, so it does not go on decoding (or downloading) unseen.
-                DispatchQueue.global().asyncAfter(deadline: .now() + 20) {
+                DispatchQueue.global().asyncAfter(deadline: .now() + timeout) {
                     ticket.cancel()
                 }
                 let requestID = PHImageManager.default().requestImage(for: asset, targetSize: targetSize, contentMode: .aspectFit, options: options) { image, info in

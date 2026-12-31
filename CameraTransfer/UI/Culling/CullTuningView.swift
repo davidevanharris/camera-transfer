@@ -256,6 +256,7 @@ struct CullSettingsSection: View {
     var body: some View {
         Section {
             Toggle("Let Photos Download iCloud Originals", isOn: $allowICloud)
+                .onChange(of: allowICloud) { _, _ in OfflineReviewPreparer.shared.kick() }
             Toggle("Set Favorites and Star Ratings When Applying", isOn: $ratePicks)
             if !CullPhotosActions.ratingsAvailable {
                 Text("Star ratings need iOS 27; on this system only the Favorite is set.")
@@ -297,7 +298,7 @@ struct CullSettingsSection: View {
         } header: {
             Text("Cull").sectionLabel()
         } footer: {
-            Text("Culling runs on this device. With iCloud originals on, Photos (not this app) may download an original; with it off, such photos are judged from a smaller copy.")
+            Text(OfflineReviewWording.settingsFooter(used: OfflineReviewStore.shared.usedBytes))
         }
         .alert("Forget \(CountText.of(decisionCount, "decision"))?", isPresented: $confirmForget) {
             Button("Forget \(CountText.of(decisionCount, "Decision"))", role: .destructive) {
