@@ -62,7 +62,11 @@ final class CullImportRun {
             KeepAwake.end(.cullImport)
         }
         let all = CullImportPlanner.units(for: items)
-        let checker = CullImportDuplicates.checker(includeLibraryIndex: PhotoAccess.hasFullLibrary())
+        // Photos taken in by another device (iCloud Photos) are found by name and time too, with one
+        // bounded read; without Full library access nothing is read and this is as before.
+        let fullLibrary = PhotoAccess.hasFullLibrary()
+        let cardLibrary = fullLibrary ? await CullImportDuplicates.libraryRecords(for: all) : []
+        let checker = CullImportDuplicates.checker(includeLibraryIndex: fullLibrary, cardLibrary: cardLibrary)
         let split = CullImportDuplicates.split(all, checker: checker)
         alreadyInPhotos = split.already.count
         let units = split.new
