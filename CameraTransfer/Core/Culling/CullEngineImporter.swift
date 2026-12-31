@@ -187,21 +187,52 @@ final class CullEngineImporter: CullUnitImporting {
     }
 }
 
-/// "Already in Photos" before importing keepers: the importer's ledger, plus the whole-library index
-/// when Full library access is on (the same checks the Import screen makes).
+/// "Already in Photos" before importing keepers: the importer's ledger, plus, when Full library access
+/// is on, the Photos items at these files' times (`cardLibrary`, one bounded read: a photo another
+/// device added through iCloud Photos is found without the whole-library index) and the whole-library
+/// index (the same checks the Import screen makes).
 enum CullImportDuplicates {
-    static func checker(includeLibraryIndex: Bool) -> ImportedChecker {
+    static func checker(includeLibraryIndex: Bool, cardLibrary: [LibraryAssetRecord] = [],
+                        indexRecords: () -> [LibraryAssetRecord] = { LibraryIndexStore.shared.records() }) -> ImportedChecker {
         var providers: [ImportedItemProvider] = [LedgerProvider(identities: ImportLedger.shared.identities(forImportTo: .photos))]
         if includeLibraryIndex {
-            let records = LibraryIndexStore.shared.records()
+            if !cardLibrary.isEmpty { providers.append(LibraryIndexProvider(records: cardLibrary)) }
+            let records = indexRecords()
             if !records.isEmpty { providers.append(LibraryIndexProvider(records: records)) }
         }
         return ImportedChecker(providers: providers)
     }
 
+    /// The Photos items whose times can match the files of `units` (`CardLibraryLookup`: one fetch
+    /// bounded by their days, file names read only for the times that can match, never image data),
+    /// off the main thread. Empty without Full library access (nothing is read, nothing is asked), and
+    /// when Photos does not answer in `seconds`: the import then goes on as before.
+    static func libraryRecords(for units: [ImportUnit], canRead: Bool = PhotoAccess.hasFullLibrary(), seconds: TimeInterval = 20,
+                               fetch: @escaping @Sendable ([ClosedRange<Date>], @escaping (Date?) -> Bool) -> [LibraryAssetRecord]
+                                   = { ranges, keep in CardLibraryLookup.live(ranges, keep: keep) }) async -> [LibraryAssetRecord] {
+        guard canRead else { return [] }
+        let items = units.flatMap(\.items)
+        let ranges = CardLibraryLookup.ranges(for: items)
+        guard !ranges.isEmpty else { return [] }
+        let keep = CardLibraryLookup.timeFilter(for: items)
+        let answered = await PhotosWatchdog.run(seconds: seconds) {
+            await withCheckedContinuation { continuation in
+                CardLibraryLookup.queue.async { continuation.resume(returning: fetch(ranges, keep)) }
+            }
+        }
+        // Counts only: never file names or dates.
+        ImportLog.shared.append(answered == nil
+            ? "Culling import: Photos did not answer the library check in \(Int(seconds)) s; checked against this app's records only"
+            : "Culling import: \(answered?.count ?? 0) Photos items at the times of \(units.count) photos")
+        return answered ?? []
+    }
+
     /// Units whose every file is already imported or in Photos, and the rest. When only some files
     /// of a shot are (its JPEG was imported earlier, its RAW never), the others still go in (finding 21).
+    /// A match in Photos by name and time counts only at these files' own whole-hour offset (audit
+    /// finding 2, as on the Import screen).
     static func split(_ units: [ImportUnit], checker: ImportedChecker) -> (new: [ImportUnit], already: [ImportUnit]) {
+        let checker = checker.restrictingLibraryOffsets(to: units.flatMap(\.items))
         var new: [ImportUnit] = []
         var already: [ImportUnit] = []
         for unit in units {
