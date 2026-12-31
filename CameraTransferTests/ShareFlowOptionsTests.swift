@@ -24,17 +24,41 @@ final class ShareFlowOptionsTests: XCTestCase {
         XCTAssertEqual(ShareICloudRule.missing("P0000001.JPG", triedICloud: true), "P0000001.JPG: could not be downloaded from iCloud")
     }
 
-    func testOpensReviewOnceWhenASharedAlbumIsPreselected() {
-        let album = ShareDestination.sharedAlbum(id: "ALBUM-1", title: "Sample Album")
-        XCTAssertTrue(ShareFlowStart.opensReview(asked: true, destination: album, alreadyOpened: false))
-        XCTAssertFalse(ShareFlowStart.opensReview(asked: true, destination: album, alreadyOpened: true), "Back must not reopen it")
-        XCTAssertFalse(ShareFlowStart.opensReview(asked: false, destination: album, alreadyOpened: false))
+    private let shared = [(id: "ALBUM-1", title: "First Album"), (id: "ALBUM-2", title: "Second Album")]
+    private let plain = [(id: "ALBUM-3", title: "Plain Album")]
+
+    func testNothingIsSelectedWithoutALastUsedAlbum() {
+        XCTAssertNil(ShareFlowStart.initialDestination(hasMedia: true, lastUsed: nil, sharedAlbums: shared, albums: plain),
+                     "the first album in the list is never chosen for you")
+        XCTAssertEqual(ShareFlowStart.reviewButtonTitle(chosen: false), "Choose Where to Share")
+        XCTAssertEqual(ShareFlowStart.reviewButtonTitle(chosen: true), "Review Before Sharing")
     }
 
-    func testStaysOnTheChoiceWithoutASharedAlbum() {
-        XCTAssertFalse(ShareFlowStart.opensReview(asked: true, destination: nil, alreadyOpened: false))
-        XCTAssertFalse(ShareFlowStart.opensReview(asked: true, destination: .otherApps, alreadyOpened: false))
-        XCTAssertFalse(ShareFlowStart.opensReview(asked: true, destination: .newSharedAlbum, alreadyOpened: false))
-        XCTAssertFalse(ShareFlowStart.opensReview(asked: true, destination: .photosAlbum(id: "ALBUM-2", title: "Sample"), alreadyOpened: false))
+    func testTheLastUsedAlbumIsSelectedWhenItStillExists() {
+        XCTAssertEqual(ShareFlowStart.initialDestination(hasMedia: true, lastUsed: ShareLastUsed(id: "ALBUM-2", shared: true),
+                                                         sharedAlbums: shared, albums: plain),
+                       .sharedAlbum(id: "ALBUM-2", title: "Second Album"))
+        XCTAssertEqual(ShareFlowStart.initialDestination(hasMedia: true, lastUsed: ShareLastUsed(id: "ALBUM-3", shared: false),
+                                                         sharedAlbums: shared, albums: plain),
+                       .photosAlbum(id: "ALBUM-3", title: "Plain Album"))
+        XCTAssertNil(ShareFlowStart.initialDestination(hasMedia: true, lastUsed: ShareLastUsed(id: "GONE", shared: true),
+                                                       sharedAlbums: shared, albums: plain), "a deleted album is not selected")
+        XCTAssertNil(ShareFlowStart.initialDestination(hasMedia: true, lastUsed: ShareLastUsed(id: "ALBUM-3", shared: true),
+                                                       sharedAlbums: shared, albums: plain), "a plain album is not a Shared Album")
+        XCTAssertEqual(ShareFlowStart.initialDestination(hasMedia: false, lastUsed: nil, sharedAlbums: shared, albums: plain), .otherApps)
+    }
+
+    func testOnlyExistingAlbumsAreRemembered() {
+        let suite = "ShareFlowOptionsTests-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        ShareLastUsed.save(.otherApps, to: defaults)
+        ShareLastUsed.save(.newSharedAlbum, to: defaults)
+        ShareLastUsed.save(.newPhotosAlbum(title: "Sample"), to: defaults)
+        XCTAssertNil(ShareLastUsed.load(defaults))
+        ShareLastUsed.save(.sharedAlbum(id: "ALBUM-1", title: "First Album"), to: defaults)
+        XCTAssertEqual(ShareLastUsed.load(defaults), ShareLastUsed(id: "ALBUM-1", shared: true))
+        ShareLastUsed.save(.photosAlbum(id: "ALBUM-3", title: "Plain Album"), to: defaults)
+        XCTAssertEqual(ShareLastUsed.load(defaults), ShareLastUsed(id: "ALBUM-3", shared: false))
     }
 }

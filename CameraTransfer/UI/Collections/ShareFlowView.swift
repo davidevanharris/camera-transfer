@@ -12,8 +12,6 @@ struct ShareFlowView: View {
     var forNewFavorites = false
     /// Cull: Photos may download originals from iCloud for the copies (Cull's setting).
     var allowICloudDownload = false
-    /// Cull: open on Review Before Sharing when a Shared Album is preselected (`ShareFlowStart`).
-    var startAtReview = false
     var onDone: (String?) -> Void = { _ in }
 
     @Environment(\.dismiss) private var dismiss
@@ -23,10 +21,10 @@ struct ShareFlowView: View {
     @State private var showReview = false
     @State private var showAlbumPicker = false
     @State private var showNewAlbum = false
-    @State private var openedReview = false
+    @State private var lastUsed: ShareLastUsed?
 
     private var reviewButton: some View {
-        Button("Review Before Sharing") { showReview = true }
+        Button(ShareFlowStart.reviewButtonTitle(chosen: destination != nil)) { showReview = true }
             .buttonStyle(StoryButtonStyle(primary: true))
             .disabled(destination == nil)
     }
@@ -45,7 +43,8 @@ struct ShareFlowView: View {
                     Section(header: Text("Shared Albums").sectionLabel()) {
                         ForEach(sharedAlbums, id: \.id) { album in
                             choice(.sharedAlbum(id: album.id, title: album.title), title: album.title,
-                                   detail: album.count == 1 ? "1 item" : "\(album.count) items", symbol: "rectangle.stack.badge.person.crop")
+                                   detail: (lastUsed == ShareLastUsed(id: album.id, shared: true) ? "Last used \u{00B7} " : "")
+                                       + (album.count == 1 ? "1 item" : "\(album.count) items"), symbol: "rectangle.stack.badge.person.crop")
                         }
                         choice(.newSharedAlbum, title: "New Shared Album\u{2026}", detail: nil, symbol: "plus.rectangle.on.rectangle")
                     }
@@ -85,6 +84,7 @@ struct ShareFlowView: View {
                 if let destination {
                     ReviewBeforeSharingView(items: items, destination: destination, captionFacts: captionFacts,
                                             thumbnails: thumbnails, allowICloudDownload: allowICloudDownload) { message in
+                        if message != nil { ShareLastUsed.save(destination) }
                         onDone(message)
                         dismiss()
                     }
@@ -130,10 +130,11 @@ struct ShareFlowView: View {
                     sharedAlbums = CollectionAlbums.list(shared: true)
                     albums = CollectionAlbums.list(shared: false)
                 }
-                if destination == nil { destination = items.contains(where: \.isMedia) ? (sharedAlbums.first.map { .sharedAlbum(id: $0.id, title: $0.title) } ?? .otherApps) : .otherApps }
-                if ShareFlowStart.opensReview(asked: startAtReview, destination: destination, alreadyOpened: openedReview) {
-                    openedReview = true
-                    showReview = true
+                lastUsed = ShareLastUsed.load()
+                if destination == nil {
+                    destination = ShareFlowStart.initialDestination(hasMedia: items.contains(where: \.isMedia), lastUsed: lastUsed,
+                                                                    sharedAlbums: sharedAlbums.map { ($0.id, $0.title) },
+                                                                    albums: albums.map { ($0.id, $0.title) })
                 }
             }
         }

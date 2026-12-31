@@ -11,8 +11,7 @@ struct CullSharedAlbumSheet: View {
     var body: some View {
         ShareFlowView(items: CullShareItems.items(for: ids) { model.item($0) },
                       captionFacts: CullShareItems.captionFacts(for: ids) { model.item($0) },
-                      allowICloudDownload: CullPreferences.allowICloudDownload(),
-                      startAtReview: true) { message in
+                      allowICloudDownload: CullPreferences.allowICloudDownload()) { message in
             if let message { model.appendLog("Share: \(message)") }
         }
     }
