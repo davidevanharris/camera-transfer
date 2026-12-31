@@ -110,6 +110,10 @@ final class CullImportRun {
         recoveredNote = importer.recoveredNote
         if let recoveredNote { session?.appendLog(recoveredNote) }
         favoritesNote = await session?.favoriteImportedShots(feed.importedAssets)
+        // Star ratings given in Cull go to the new Photos items too (iOS 27, full access; else kept in the app).
+        if let ratingsNote = await session?.rateImportedShots(feed.importedAssets) {
+            favoritesNote = [favoritesNote, ratingsNote].compactMap { $0 }.joined(separator: " ")
+        }
         work.finish(result.cancelled ? (pausedByIOS ? .paused : .cancelled) : (result.failed.isEmpty ? .success : .failure))
         session?.appendLog("Import: \(result.line)" + (result.cancelled ? " (stopped)" : ""))
         for failure in result.failed.prefix(50) { session?.appendLog("  \(failure)") }

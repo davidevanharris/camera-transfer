@@ -29,6 +29,8 @@ enum CullKeyAction: String, CaseIterable, Sendable {
     // the buttons and menu items of Burst Review.
     case singlePhoto, edit, crop, nearby, details, clipping, fullScreen, addToAlbum
     case acceptSuggestions, rejectRest, mergePrevious, mergeNext, split
+    /// Star ratings: 0 clears, 1 to 5 rate (as in Apple Photos and Lightroom).
+    case rate0, rate1, rate2, rate3, rate4, rate5
 
     var title: String {
         switch self {
@@ -63,6 +65,12 @@ enum CullKeyAction: String, CaseIterable, Sendable {
         case .mergePrevious: return "Merge with previous burst"
         case .mergeNext: return "Merge with next burst"
         case .split: return "Start a new burst at this frame"
+        case .rate0: return "Clear the star rating"
+        case .rate1: return "Rate 1 star"
+        case .rate2: return "Rate 2 stars"
+        case .rate3: return "Rate 3 stars"
+        case .rate4: return "Rate 4 stars"
+        case .rate5: return "Rate 5 stars"
         }
     }
 }
@@ -97,9 +105,16 @@ enum CullKeyMap {
             case "h": return .headLock
             // "." as in Apple Photos (F is focus peaking here).
             case ".": return .favorite
-            // Plain 1 and 2 (⌘1 / ⌘2 are the shell's tabs).
-            case "1": return .keepBest1
-            case "2": return .keepBest2
+            // Number keys rate, as in Photos and Lightroom (⌘1 / ⌘2 are the shell's tabs); Shift with 1 or 2 is
+            // Keep Best. A hardware keyboard may report Shift-1 as "!" and Shift-2 as "@" (US layout).
+            case "1": return shift ? .keepBest1 : .rate1
+            case "2": return shift ? .keepBest2 : .rate2
+            case "!": return .keepBest1
+            case "@": return .keepBest2
+            case "3" where !shift: return .rate3
+            case "4" where !shift: return .rate4
+            case "5" where !shift: return .rate5
+            case "0" where !shift: return .rate0
             // Lightroom Classic: Z zoom, E loupe, D develop, R crop, I info, J clipping, B quick collection.
             case "z": return .toggleZoom
             case "e": return .singlePhoto
@@ -128,5 +143,13 @@ enum CullKeyMap {
     static func step(from index: Int, by offset: Int, count: Int) -> Int? {
         let target = index + offset
         return (0..<count).contains(target) ? target : nil
+    }
+}
+
+extension CullKeepBestRule {
+    /// The key on a Keep Best button, from the shortcut catalogue ("⇧1"): the number keys alone rate.
+    static func keyHint(count: Int) -> String {
+        let action = count == 1 ? CullKeyAction.keepBest1 : .keepBest2
+        return KeyShortcuts.burstReview.first { $0.action == action.rawValue }?.keyLabel ?? "\(count)"
     }
 }

@@ -164,7 +164,7 @@ final class KeyShortcutsTests: XCTestCase {
         // Quick Review runs the same key map but has none of Burst Review's tools.
         let handled: Set<CullKeyAction> = [.keep, .reject, .clear, .previousFrame, .nextFrame, .previousBurst, .nextBurst,
                                            .nextUndecidedBurst, .toggleZoom, .undo, .redo, .rejectBurst, .favorite,
-                                           .keepBest1, .keepBest2]
+                                           .keepBest1, .keepBest2, .rate0, .rate1, .rate2, .rate3, .rate4, .rate5]
         for entry in KeyShortcuts.entries(in: .quickReview) {
             let action = CullKeyAction(rawValue: entry.action)
             XCTAssertTrue(action.map(handled.contains) ?? false, entry.id)
@@ -218,8 +218,7 @@ final class KeyShortcutsTests: XCTestCase {
     func testCullKeysThatExistedKeepTheirMeaning() {
         let kept: [(ShortcutKey, ShortcutModifiers, CullKeyAction)] = [
             (.character("k"), [], .keep), (.character("p"), [], .keep), (.character("x"), [], .reject),
-            (.character("x"), .shift, .rejectBurst), (.character("u"), [], .clear), (.character("1"), [], .keepBest1),
-            (.character("2"), [], .keepBest2), (.character("."), [], .favorite), (.character("c"), [], .compare),
+            (.character("x"), .shift, .rejectBurst), (.character("u"), [], .clear), (.character("."), [], .favorite), (.character("c"), [], .compare),
             (.character("f"), [], .peaking), (.character("h"), [], .headLock), (.space, [], .toggleZoom),
             (.returnKey, [], .nextUndecidedBurst), (.left, [], .previousFrame), (.right, [], .nextFrame),
             (.up, [], .previousBurst), (.down, [], .nextBurst), (.left, .command, .previousBurst),

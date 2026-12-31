@@ -222,7 +222,8 @@ enum CullFullScreenCommand: Equatable, Sendable {
         case .previousFrame, .nextFrame, .previousBurst, .nextBurst, .nextUndecidedBurst,
              .peaking, .headLock, .rejectBurst, .keepBest1, .keepBest2,
              .singlePhoto, .edit, .crop, .nearby, .details, .clipping, .fullScreen, .addToAlbum,
-             .acceptSuggestions, .rejectRest, .mergePrevious, .mergeNext, .split:
+             .acceptSuggestions, .rejectRest, .mergePrevious, .mergeNext, .split,
+             .rate0, .rate1, .rate2, .rate3, .rate4, .rate5:
             return nil
         }
     }

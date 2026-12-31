@@ -314,7 +314,8 @@ struct CullActionsView: View {
             for (id, rank) in burst.ranks { scores[id] = rank.score }
         }
         return CullSidecarPlanner.records(items: model.scopedItems, bursts: model.bursts.map(\.frameIDs),
-                                          scores: scores, decisions: model.decisions, favorites: model.favorites)
+                                          scores: scores, decisions: model.decisions, favorites: model.favorites,
+                                          ratings: model.ratings)
     }
 
     @ViewBuilder

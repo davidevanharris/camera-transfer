@@ -172,8 +172,10 @@ final class CullKeepBestTests: XCTestCase {
     }
 
     func testKeysOneAndTwo() {
-        XCTAssertEqual(CullKeyMap.action(for: .character("1")), .keepBest1)
-        XCTAssertEqual(CullKeyMap.action(for: .character("2")), .keepBest2)
+        // Shift with 1 or 2 (the number keys alone rate the photo).
+        XCTAssertEqual(CullKeyMap.action(for: .character("1"), modifiers: .shift), .keepBest1)
+        XCTAssertEqual(CullKeyMap.action(for: .character("2"), modifiers: .shift), .keepBest2)
+        XCTAssertEqual(CullKeyMap.action(for: .character("1")), .rate1)
         XCTAssertNil(CullKeyMap.action(for: .character("1"), modifiers: .command), "⌘1 stays the shell's")
         XCTAssertTrue(CullKeyMap.help.contains { $0.action == .keepBest1 })
     }

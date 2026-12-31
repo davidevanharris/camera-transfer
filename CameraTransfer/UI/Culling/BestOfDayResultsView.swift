@@ -1073,6 +1073,11 @@ struct BestOfDayViewer: View {
                 Button { step(-1, from: id) } label: { Label("Previous Photo", systemImage: "chevron.left") }
                     .frame(minWidth: HitTarget.minimum, minHeight: HitTarget.minimum)
                 Spacer()
+                // Stars, as in Cull (keys 1 to 5, 0 clears; Undo in the list's toolbar).
+                if session.item(id) != nil {
+                    CullStarRatingView(stars: session.rating(id), onPhoto: true) { stars in rate(stars, id: id) }
+                    Spacer()
+                }
                 Button {
                     notThisOne(id)
                 } label: { Label("Not This One", systemImage: "hand.thumbsdown") }
@@ -1130,8 +1135,14 @@ struct BestOfDayViewer: View {
         case "toggleZoom": return image != nil
         case "edit", "crop": return session.editSource(for: id) != nil
         case "nearby": return session.item(id)?.assetIdentifier != nil
+        case "rate0", "rate1", "rate2", "rate3", "rate4", "rate5": return session.item(id) != nil
         default: return true
         }
+    }
+
+    private func rate(_ stars: Int, id: CullContentID) {
+        guard session.setRating(stars, for: id) != nil else { return }
+        UISelectionFeedbackGenerator().selectionChanged()
     }
 
     private func perform(_ action: String, id: CullContentID) {
@@ -1157,6 +1168,8 @@ struct BestOfDayViewer: View {
             if let source = session.editSource(for: id) { editing = CullEditRequest(source: source, section: .geometry) }
         case "nearby":
             if let asset = session.item(id)?.assetIdentifier { nearby = NearbyPhotosTarget(assetIdentifier: asset) }
+        case "rate0", "rate1", "rate2", "rate3", "rate4", "rate5":
+            if let stars = CullKeyAction(rawValue: action).flatMap(CullStarRating.stars(for:)) { rate(stars, id: id) }
         default: break
         }
     }

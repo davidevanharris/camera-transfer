@@ -235,6 +235,11 @@ struct CullShortcutsSheet: View {
             } footer: {
                 Text("← and → stay inside the current burst and stop at its first and last frame.")
             }
+            Section {
+                EmptyView()
+            } footer: {
+                Text(CullRatingWording.sheetFooter(supported: PhotosRatingLibrary().supportsRatings))
+            }
         }
     }
 }

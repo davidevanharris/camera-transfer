@@ -428,6 +428,10 @@ struct CullQuickReviewView: View {
     /// actions adapt (labelled, icons only, or one "Burst Actions" menu) instead of squeezing.
     private func controls(burst: CullBurstState, width: CGFloat) -> some View {
         VStack(spacing: 8) {
+            // Stars for the photo on screen (keys 1 to 5, 0 clears).
+            if let id = shownID {
+                CullStarRatingView(stars: model.rating(id)) { stars in rate(stars, id: id) }
+            }
             DecisionRow(width: width - 24,
                         canUndo: model.canUndo,
                         isFavorite: shownID.map { model.isFavorite($0) } ?? false,
@@ -599,6 +603,8 @@ struct CullQuickReviewView: View {
             }
         case .keepBest1, .keepBest2:
             if let message = model.keepBest(burst, count: action == .keepBest1 ? 1 : 2) { keepBestDone(message) }
+        case .rate0, .rate1, .rate2, .rate3, .rate4, .rate5:
+            if let id = shownID, let stars = CullStarRating.stars(for: action) { rate(stars, id: id) }
         case .compare, .peaking, .headLock, .singlePhoto, .edit, .crop, .nearby, .details, .clipping, .fullScreen,
              .addToAlbum, .acceptSuggestions, .rejectRest, .mergePrevious, .mergeNext, .split:
             // Burst Review's own tools (Quick Review has none of them).
@@ -728,6 +734,12 @@ struct CullQuickReviewView: View {
         guard model.canUndo else { return }
         model.undo()
         CullHaptics.undo()
+    }
+
+    private func rate(_ stars: Int, id: CullContentID) {
+        guard let message = model.setRating(stars, for: id) else { return }
+        UISelectionFeedbackGenerator().selectionChanged()
+        showToast(message)
     }
 
     private func showToast(_ text: String) {

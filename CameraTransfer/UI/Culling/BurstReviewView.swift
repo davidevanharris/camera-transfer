@@ -859,6 +859,7 @@ struct BurstReviewView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 BurstHeadStrip(model: model, burst: burst, current: current, refresh: images.count, part: .toggle) { id in current = id }
                     .fixedSize()
+                ratingStars()
                 viewTools(burst: burst)
             }
             .padding(.horizontal, Spacing.l)
@@ -941,9 +942,26 @@ struct BurstReviewView: View {
         return layout {
             frameSummary(burst: burst, wide: wide, oneLine: rail)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            // The phone-landscape rail is too narrow for a sixth tool: the subject box is in the ··· menu there.
-            viewTools(burst: burst, subjectBoxTool: !rail)
-                .frame(maxWidth: wide ? nil : .infinity, alignment: .trailing)
+            if wide {
+                ratingStars()
+                viewTools(burst: burst)
+            } else {
+                // The stars beside the tools when both fit (a wide phone), else on their own line above them.
+                // The phone-landscape rail is too narrow for a sixth tool: the subject box is in the ··· menu there.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Spacing.s) {
+                        ratingStars()
+                        Spacer(minLength: 0)
+                        viewTools(burst: burst, subjectBoxTool: !rail)
+                    }
+                    VStack(alignment: .leading, spacing: Spacing.xxs) {
+                        ratingStars()
+                        viewTools(burst: burst, subjectBoxTool: !rail)
+                            .frame(maxWidth: .infinity, alignment: .trailing)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
         }
         .padding(.horizontal, Spacing.l)
         .padding(.vertical, rail ? Spacing.xs : Spacing.s)
@@ -1055,6 +1073,20 @@ struct BurstReviewView: View {
             Label(note, systemImage: "exclamationmark.circle")
                 .foregroundStyle(.orange)
         }
+    }
+
+    /// The current frame's star rating (tap a star; the same star again clears).
+    @ViewBuilder
+    private func ratingStars() -> some View {
+        if let id = current {
+            CullStarRatingView(stars: model.rating(id)) { stars in rate(stars, id: id) }
+        }
+    }
+
+    private func rate(_ stars: Int, id: CullContentID) {
+        guard let message = model.setRating(stars, for: id) else { return }
+        UISelectionFeedbackGenerator().selectionChanged()
+        showToast(message)
     }
 
     /// The view tools as one capsule of icons, like a segmented group in a system toolbar. A tool that
@@ -1562,6 +1594,7 @@ struct BurstReviewView: View {
         case .mergePrevious: return model.canMergeWithPrevious(burst)
         case .mergeNext: return model.canMergeWithNext(burst)
         case .split: return current != nil && current != burst.frameIDs.first
+        case .rate0, .rate1, .rate2, .rate3, .rate4, .rate5: return current != nil
         default: return true
         }
     }
@@ -1661,6 +1694,8 @@ struct BurstReviewView: View {
             if model.canMergeWithNext(burst) { model.mergeWithNext(burst) }
         case .split:
             if let current, current != burst.frameIDs.first { model.split(burst, before: current) }
+        case .rate0, .rate1, .rate2, .rate3, .rate4, .rate5:
+            if let current, let stars = CullStarRating.stars(for: action) { rate(stars, id: current) }
         }
         keyFocus = true
     }
