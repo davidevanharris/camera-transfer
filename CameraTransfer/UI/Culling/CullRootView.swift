@@ -898,6 +898,8 @@ struct CullBurstListView: View {
                         Label("Review Again", systemImage: "arrow.counterclockwise")
                     }
                 }
+                // Hidden when a keep button of the burst does exactly the same (`CullKeepChoices.acceptIsRedundant`).
+                if model.showsAcceptSuggestions(burst) {
                 Button {
                     listAction("Suggestions accepted for this burst", burst: burst, haptic: CullHaptics.burstDone) {
                         model.acceptSuggestions(burst)
@@ -907,6 +909,7 @@ struct CullBurstListView: View {
                     Label(model.acceptSuggestionsTitle(burst), systemImage: "wand.and.stars")
                 }
                 .disabled(!burst.isReady || !model.hasSuggestionsToAccept(burst))
+                }
                 if burst.count > 1 {
                     Button {
                         clipBurst = GroupCompositeTarget(id: burst.id)

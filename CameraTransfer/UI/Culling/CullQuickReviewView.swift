@@ -298,6 +298,15 @@ struct CullQuickReviewView: View {
                         .padding(.vertical, 4)
                         .background(CullStyle.tint(mark).opacity(0.85), in: Capsule())
                         .foregroundStyle(.white)
+                    // Your keep that is also the app's pick: the pick's mark too.
+                    if let pick = model.pickAlsoShown(id), let symbol = pick.symbol {
+                        Label(pick.label, systemImage: symbol)
+                            .labelStyle(.iconOnly)
+                            .font(.caption.weight(.semibold))
+                            .padding(4)
+                            .overPhotoBackground(Capsule())
+                            .foregroundStyle(CullStyle.tint(pick))
+                    }
                 } else if let rank {
                     Label(rank.suggestionLabel, systemImage: CullStyle.symbol(rank.suggestion))
                         .font(.caption.weight(.semibold))
@@ -307,7 +316,7 @@ struct CullQuickReviewView: View {
                         .foregroundStyle(.white)
                 }
                 if let format = model.item(id)?.format {
-                    CullFormatBadge(format: format)
+                    CullFormatBadge(format: format, full: true)
                 }
                 Spacer(minLength: 0)
             }
@@ -428,6 +437,10 @@ struct CullQuickReviewView: View {
     /// actions adapt (labelled, icons only, or one "Burst Actions" menu) instead of squeezing.
     private func controls(burst: CullBurstState, width: CGFloat) -> some View {
         VStack(spacing: 8) {
+            // Stars for the photo on screen (keys 1 to 5, 0 clears).
+            if let id = shownID {
+                CullStarRatingView(stars: model.rating(id)) { stars in rate(stars, id: id) }
+            }
             DecisionRow(width: width - 24,
                         canUndo: model.canUndo,
                         isFavorite: shownID.map { model.isFavorite($0) } ?? false,
@@ -437,14 +450,7 @@ struct CullQuickReviewView: View {
                         onKeep: { requestDecision(.keep, burst: burst) },
                         onFavorite: { if let id = shownID { toggleFavorite(id) } })
             KeepBestButtons(model: model, burst: burst) { keepBestDone($0) }
-            KeepOnlyKeptButton(counts: model.keepOnlyKeptCounts(burst)) {
-                let counts = model.keepOnlyKeptCounts(burst)
-                model.keepOnlyKept(burst)
-                CullHaptics.burstDone()
-                showToast(CullBulkWording.keepOnlyDone(kept: counts.kept, rest: counts.rest))
-                goToNextBurst()
-            }
-            AdaptiveActionRow(actions: [
+            AdaptiveActionRow(actions: (model.showsAcceptSuggestions(burst) ? [
                 RowAction(id: "accept", title: model.acceptSuggestionsTitle(burst),
                           symbol: "wand.and.stars", isDisabled: !burst.isReady || !model.hasSuggestionsToAccept(burst),
                           accessibilityLabel: "Accept suggestions for this burst") {
@@ -452,7 +458,9 @@ struct CullQuickReviewView: View {
                     CullHaptics.burstDone()
                     showToast("Suggestions accepted for this burst")
                     goToNextBurst()
-                },
+                }
+            ] : []) + [
+                // Accept is left out when a keep button above does exactly the same.
                 RowAction(id: "rejectBurst", title: "Reject Burst", symbol: "xmark.square", isDestructive: true,
                           isDisabled: !model.canRejectWholeBurst(burst),
                           accessibilityLabel: "Reject the whole burst") {
@@ -597,8 +605,11 @@ struct CullQuickReviewView: View {
                 CullHeartFeedback.tapped(on: on)
                 showToast(on ? "Favorite: \(model.item(id)?.name ?? "")" : "Removed Favorite")
             }
-        case .keepBest1, .keepBest2:
-            if let message = model.keepBest(burst, count: action == .keepBest1 ? 1 : 2) { keepBestDone(message) }
+        case .keepChoice1, .keepChoice2, .keepChoice3:
+            let position = action == .keepChoice1 ? 0 : (action == .keepChoice2 ? 1 : 2)
+            if let message = model.applyKeepChoice(at: position, in: burst) { keepBestDone(message) }
+        case .rate0, .rate1, .rate2, .rate3, .rate4, .rate5:
+            if let id = shownID, let stars = CullStarRating.stars(for: action) { rate(stars, id: id) }
         case .compare, .peaking, .headLock, .singlePhoto, .edit, .crop, .nearby, .details, .clipping, .fullScreen,
              .addToAlbum, .acceptSuggestions, .rejectRest, .mergePrevious, .mergeNext, .split:
             // Burst Review's own tools (Quick Review has none of them).
@@ -728,6 +739,12 @@ struct CullQuickReviewView: View {
         guard model.canUndo else { return }
         model.undo()
         CullHaptics.undo()
+    }
+
+    private func rate(_ stars: Int, id: CullContentID) {
+        guard let message = model.setRating(stars, for: id) else { return }
+        UISelectionFeedbackGenerator().selectionChanged()
+        showToast(message)
     }
 
     private func showToast(_ text: String) {

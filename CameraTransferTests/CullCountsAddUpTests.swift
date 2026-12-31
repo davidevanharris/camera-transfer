@@ -4,15 +4,18 @@ import XCTest
 /// The numbers on Keep Best and Accept add up to the burst when a frame was already kept by hand.
 final class CullCountsAddUpTests: XCTestCase {
     func testKeepBestSaysWhenYourOwnKeepStays() {
-        XCTAssertEqual(CullKeepBestRule.title(count: 1, setsAside: 9, isReady: true, yours: 1),
-                       "Keep Best 1 \u{00B7} keeps 2, rejects 9")
-        XCTAssertEqual(CullKeepBestRule.title(count: 2, setsAside: 8, isReady: true, yours: 1),
-                       "Keep Best 2 \u{00B7} keeps 3, rejects 8")
-        XCTAssertEqual(CullKeepBestRule.title(count: 1, setsAside: 10, isReady: true), "Keep Best 1 \u{00B7} rejects 10")
-        XCTAssertEqual(CullKeepBestRule.title(count: 1, setsAside: 9, isReady: false, yours: 1), "Keep Best 1")
-        XCTAssertEqual(CullKeepBestRule.title(count: 1, setsAside: 0, isReady: true, yours: 1), "Keep Best 1 \u{00B7} keeps 2")
-        XCTAssertEqual(CullKeepBestRule.accessibilityLabel(count: 1, setsAside: 9, yours: 1),
-                       "Keep the best photo and the 1 you kept and reject the other 9")
+        // Once you kept a frame yourself the buttons say "Your" and count your keep in "keeps".
+        let ids = (0..<11).map { CullContentID(rawValue: "F|C\($0)") }
+        let choices = CullKeepChoices.plan(frameIDs: ids, ranked: ids, decisions: [ids[4]: .keep], favorites: [],
+                                           isStack: false, isReady: true)
+        XCTAssertEqual(choices.map(\.title), ["Keep Your 1", "Keep Your 1 + Best 1", "Keep Your 1 + Best 2"])
+        XCTAssertEqual(choices.map(\.secondLine), ["rejects the other 10", "keeps 2, rejects 9", "keeps 3, rejects 8"])
+        XCTAssertEqual(CullKeepChoices.plan(frameIDs: ids, ranked: ids, decisions: [:], favorites: [], isStack: false,
+                                            isReady: true).first?.secondLine, "rejects the other 10")
+        XCTAssertEqual(CullKeepChoices.plan(frameIDs: ids, ranked: ids, decisions: [ids[4]: .keep], favorites: [], isStack: false,
+                                            isReady: false).map(\.title), ["Keep Your 1"])
+        XCTAssertEqual(choices[1].accessibilityLabel,
+                       "Keep the photo you kept and the best other photo, 2 in all, and reject the other 9.")
     }
 
     func testAcceptSaysWhenYourOwnKeepStays() {

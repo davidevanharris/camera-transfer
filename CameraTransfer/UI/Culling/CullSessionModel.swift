@@ -201,6 +201,16 @@ final class CullSessionModel {
     @ObservationIgnored private(set) var favoritesLoadedAt: Date?
     /// Shots given a heart in the app since the hearts were read.
     @ObservationIgnored private(set) var heartedSinceLoad: Set<CullContentID> = []
+    /// Star ratings shown (missing = none): the Photos item's rating, with ratings kept in this app on top
+    /// (`CullStarRating.swift`).
+    private(set) var ratings: [CullContentID: Int] = [:]
+    /// The Photos side of ratings and the app's own record (replaceable in tests).
+    @ObservationIgnored var ratingLibrary: CullRatingLibrary = PhotosRatingLibrary()
+    @ObservationIgnored var ratingStore = CullRatingStore.shared
+    /// Photos writes of ratings run one after another, in the order they were made.
+    @ObservationIgnored private var ratingWrites: Task<Void, Never>?
+    /// "Ratings are kept in this app" is said once per session.
+    @ObservationIgnored private var ratingNoticeGiven = false
 
     // Options for other modes built on a session ("Best of the day").
     /// Show and analyse single photos whatever the Tuning switch says.
@@ -927,6 +937,7 @@ final class CullSessionModel {
         guard self.source === source, !Task.isCancelled else { return }
         if let itemFilter { loaded = loaded.filter(itemFilter) }
         await loadFavorites(loaded, kind: source.kind)
+        await loadRatings(loaded, kind: source.kind)
         guard self.source === source, !Task.isCancelled else { return }
         // Results from another device waiting for these photos (marks, analyses) are added first.
         if decisionStore === CullDecisionStore.shared, !SampleMode.isActive {
@@ -1554,6 +1565,119 @@ final class CullSessionModel {
         }
     }
 
+    // MARK: Star ratings
+
+    func rating(_ id: CullContentID) -> Int { ratings[id] ?? 0 }
+
+    /// A tap on a star: that rating, or none when it is the rating already (as in Photos).
+    @discardableResult
+    func tapStar(_ star: Int, for id: CullContentID) -> String? {
+        setRating(CullStarRating.afterTap(current: rating(id), tapped: star), for: id)
+    }
+
+    /// Rates one photo (a star or a number key; 0 clears). Undoable. Returns the message to show, nil when nothing
+    /// changed. Only ever for the photo the person rated: there is no bulk rating.
+    @discardableResult
+    func setRating(_ stars: Int, for id: CullContentID) -> String? {
+        let value = CullStarRating.clamp(stars)
+        let before = rating(id)
+        guard value != before, item(id) != nil else { return nil }
+        history.record(.ratings(before: [id: before], after: [id: value]))
+        applyRatings([id: value])
+        appendLog(value == 0 ? "Rating cleared" : "Rating: \(value) star(s)")
+        return CullStarRating.doneMessage(value)
+    }
+
+    /// Shows and keeps ratings: in Photos when it can take them (iOS 27, full access), else in this app.
+    func applyRatings(_ values: [CullContentID: Int]) {
+        guard !values.isEmpty else { return }
+        let supported = ratingLibrary.supportsRatings
+        let fullAccess = ratingLibrary.hasFullAccess
+        for (id, value) in values.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
+            ratings[id] = value == 0 ? nil : value
+            let members = item(id)?.memberIDs ?? [id]
+            let assets = item(id)?.allAssetIdentifiers ?? []
+            let inPhotos = sourceKind == .photos && !assets.isEmpty
+            switch CullRatingRoute.of(inPhotos: inPhotos, supported: supported, fullAccess: fullAccess) {
+            case .app(let reason):
+                // A Photos item keeps "no rating" too (it wins over the rating Photos still has); a card shot drops it.
+                ratingStore.set(inPhotos || value > 0 ? value : nil, for: members)
+                if let reason { ratingKeptInApp(reason) }
+            case .photos:
+                let library = ratingLibrary
+                let previous = ratingWrites
+                ratingWrites = Task { [weak self] in
+                    await previous?.value
+                    do {
+                        try await library.setStars(value, identifiers: assets)
+                        self?.ratingStore.set(nil, for: members)
+                    } catch {
+                        self?.ratingStore.set(value, for: members)
+                        self?.ratingKeptInApp(.refused)
+                        self?.appendLog("Rating kept in the app: \(error.localizedDescription)")
+                    }
+                }
+            }
+        }
+    }
+
+    private func ratingKeptInApp(_ reason: CullRatingAppOnlyReason) {
+        guard !ratingNoticeGiven else { return }
+        ratingNoticeGiven = true
+        reviewNotice = CullRatingWording.appOnly(reason)
+    }
+
+    /// Waits for rating writes to Photos (tests, and before reading them back).
+    func ratingWritesFinished() async {
+        await ratingWrites?.value
+    }
+
+    /// Reads ratings for a newly loaded source: Photos' own (iOS 27), then the app's record on top.
+    func loadRatings(_ loaded: [CullItem], kind: CullSourceKind) async {
+        var result: [CullContentID: Int] = [:]
+        if kind == .photos {
+            let library = ratingLibrary
+            let identifiers = loaded.compactMap(\.assetIdentifier)
+            let fromPhotos = await Task.detached(priority: .userInitiated) { library.stars(of: identifiers) }.value
+            for item in loaded {
+                if let identifier = item.assetIdentifier, let stars = fromPhotos[identifier], stars > 0 { result[item.id] = stars }
+            }
+        }
+        let stored = ratingStore.values(for: loaded.flatMap(\.memberIDs))
+        for item in loaded {
+            guard let value = item.memberIDs.lazy.compactMap({ stored[$0] }).first else { continue }
+            result[item.id] = value == 0 ? nil : value
+        }
+        ratings = result
+    }
+
+    /// After shots from a card were imported to Photos: their ratings go to the new Photos items (iOS 27, full
+    /// access); otherwise they are kept in the app for those items. Returns a line for the import summary.
+    func rateImportedShots(_ imported: [CullContentID: String]) async -> String? {
+        var byStars: [Int: [String]] = [:]
+        for (id, asset) in imported {
+            let stars = rating(id)
+            if stars > 0 { byStars[stars, default: []].append(asset) }
+        }
+        guard !byStars.isEmpty else { return nil }
+        let count = byStars.values.reduce(0) { $0 + $1.count }
+        guard ratingLibrary.supportsRatings, ratingLibrary.hasFullAccess else {
+            for (stars, assets) in byStars { ratingStore.set(stars, for: assets.map(CullContentID.photosAsset)) }
+            return nil
+        }
+        do {
+            for (stars, assets) in byStars.sorted(by: { $0.key < $1.key }) {
+                try await ratingLibrary.setStars(stars, identifiers: assets.sorted())
+            }
+            appendLog("Import: \(count) rated photos got their stars in Photos")
+            return count == 1 ? "The photo you rated has its stars in Photos." : "\(count.formatted()) photos you rated have their stars in Photos."
+        } catch {
+            for (stars, assets) in byStars { ratingStore.set(stars, for: assets.map(CullContentID.photosAsset)) }
+            appendLog("Import: ratings not written to Photos: \(error.localizedDescription)")
+            return nil
+        }
+    }
+
     // MARK: Undo
 
     var canUndo: Bool { history.canUndo }
@@ -1591,6 +1715,7 @@ final class CullSessionModel {
         case .favorites(let change):
             applyDecisions(change.decisionsBefore)
             applyFavorites(change.favoritesBefore)
+        case .ratings(let before, _): applyRatings(before)
         }
         unfinishBurstsNoLongerStarted()
         appendLog("Undo: \(edit.label)")
@@ -1604,6 +1729,7 @@ final class CullSessionModel {
         case .favorites(let change):
             applyDecisions(change.decisionsAfter)
             applyFavorites(change.favoritesAfter)
+        case .ratings(_, let after): applyRatings(after)
         }
         appendLog("Redo: \(edit.label)")
     }
@@ -1675,7 +1801,10 @@ final class CullSessionModel {
         for burst in bursts {
             for (id, rank) in burst.ranks { scores[id] = rank.score }
         }
-        return CullRatingPlanner.marks(bursts: bursts.map(\.frameIDs), scores: scores, decisions: decisions)
+        var marks = CullRatingPlanner.marks(bursts: bursts.map(\.frameIDs), scores: scores, decisions: decisions)
+        // A rating you gave a photo yourself stays: Apply's 5 / 4 stars are only for photos you did not rate.
+        for (id, _) in marks where rating(id) > 0 { marks[id]?.stars = 0 }
+        return marks
     }
 
     func photoMarks() -> [String: CullPhotoMark] {
@@ -1820,7 +1949,7 @@ final class CullSessionModel {
 
     /// What Accept Suggestions changes. The only burst of its species is never rejected whole by a suggestion: its best
     /// frame is left for the person to decide (`RareSighting.guarded`). The person can still reject it themselves.
-    private func suggestedChanges(_ burst: CullBurstState) -> [CullContentID: CullDecision] {
+    func suggestedChanges(_ burst: CullBurstState) -> [CullContentID: CullDecision] {
         let changes = CullBulkDecisions.acceptSuggestions(frameIDs: burst.frameIDs,
                                                           suggestions: burst.ranks.mapValues(\.suggestion),
                                                           decisions: decisions)
@@ -1828,19 +1957,7 @@ final class CullSessionModel {
         return RareSighting.guarded(changes, frameIDs: burst.frameIDs, decisions: decisions, best: burst.bestID)
     }
 
-    /// What "Reject the Other N" would do in this burst: how many frames you kept yourself and how
-    /// many undecided frames it would reject. `rest` is 0 when you kept nothing or nothing is left.
-    func keepOnlyKeptCounts(_ burst: CullBurstState) -> (kept: Int, rest: Int) {
-        let kept = burst.frameIDs.filter { decisions[$0] == .keep }.count
-        let rest = CullBulkDecisions.keepOnlyKept(frameIDs: burst.frameIDs, decisions: decisions, favorites: favorites).count
-        return (kept, rest)
-    }
-
-    /// Keeps only the frames you kept yourself: every undecided frame of the burst becomes reject
-    /// (one undoable step). Favorites are left alone.
-    func keepOnlyKept(_ burst: CullBurstState) {
-        setDecisions(CullBulkDecisions.keepOnlyKept(frameIDs: burst.frameIDs, decisions: decisions, favorites: favorites))
-    }
+    // "Keep Your K" (what "Reject the Other N" did) is a keep button: `keepChoices` / `applyKeepChoice`.
 
     /// Keep the undecided best picks, reject every other undecided analysed frame. Frames you kept (or
     /// rejected) yourself stay as they are.
@@ -1950,6 +2067,12 @@ final class CullSessionModel {
     /// What a frame shows (your decision first, then the suggestion).
     func mark(_ id: CullContentID) -> CullFrameMark {
         CullFrameMark.of(suggestion: burst(id)?.ranks[id]?.suggestion, decision: decision(id))
+    }
+
+    /// A frame you kept that is also the app's pick: the pick's mark shown beside your keep (nil otherwise).
+    func pickAlsoShown(_ id: CullContentID) -> CullFrameMark? {
+        let marks = CullFrameMark.marks(suggestion: burst(id)?.ranks[id]?.suggestion, decision: decision(id))
+        return marks.count > 1 ? marks.last : nil
     }
 
     /// The next burst (after `current`, in list order) that still needs review; nil when none.

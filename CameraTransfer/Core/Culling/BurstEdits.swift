@@ -263,6 +263,8 @@ enum CullEdit: Equatable, Sendable {
     case bursts(before: BurstEdits, after: BurstEdits)
     /// Hearts (and the keeps they implied), undone together.
     case favorites(CullFavoritePlanner.Change)
+    /// Star ratings before and after (0 for none).
+    case ratings(before: [CullContentID: Int], after: [CullContentID: Int])
 
     var label: String {
         switch self {
@@ -275,6 +277,8 @@ enum CullEdit: Equatable, Sendable {
             if count == 0 { return "Keep" }
             let on = change.favoritesAfter.values.allSatisfy { $0 }
             return (on ? "Favorite" : "Remove favorite") + (count == 1 ? "" : " (\(count))")
+        case .ratings:
+            return "Rating"
         }
     }
 }

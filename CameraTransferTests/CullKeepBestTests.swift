@@ -102,14 +102,25 @@ final class CullKeepBestTests: XCTestCase {
     }
 
     func testWording() {
-        XCTAssertEqual(CullKeepBestRule.title(count: 1, setsAside: 23, isReady: true), "Keep Best 1 \u{00B7} rejects 23")
-        XCTAssertEqual(CullKeepBestRule.title(count: 2, setsAside: 22, isReady: true), "Keep Best 2 \u{00B7} rejects 22")
-        XCTAssertEqual(CullKeepBestRule.title(count: 1, setsAside: 0, isReady: true), "Keep Best 1")
-        XCTAssertEqual(CullKeepBestRule.title(count: 1, setsAside: 5, isReady: false), "Keep Best 1")
-        XCTAssertEqual(CullKeepBestRule.accessibilityLabel(count: 1, setsAside: 23), "Keep the best photo and reject the other 23")
-        XCTAssertEqual(CullKeepBestRule.accessibilityLabel(count: 2, setsAside: 1), "Keep the best 2 photos and reject the other photo")
-        XCTAssertEqual(CullKeepBestRule.doneMessage(count: 1, kept: 1, setAside: 23), "Kept the best photo, rejected 23")
-        XCTAssertEqual(CullKeepBestRule.doneMessage(count: 2, kept: 2, setAside: 4), "Kept the best 2, rejected 4")
+        // The keep buttons' words (CullKeepChoice): a title and the result on a second line.
+        let best1 = CullKeepChoice(kind: .best(1), changes: changes(keep: 1, reject: 23), isReady: true)
+        let best2 = CullKeepChoice(kind: .best(2), changes: changes(keep: 2, reject: 1), isReady: true)
+        XCTAssertEqual(best1.title, "Keep Best 1")
+        XCTAssertEqual(best1.secondLine, "rejects the other 23")
+        XCTAssertEqual(best2.title, "Keep Best 2")
+        XCTAssertEqual(CullKeepChoice(kind: .best(1), changes: changes(keep: 1, reject: 0), isReady: true).secondLine, nil)
+        XCTAssertNil(CullKeepChoice(kind: .best(1), changes: [:], isReady: false).secondLine)
+        XCTAssertEqual(best1.accessibilityLabel, "Keep the best photo, and reject the other 23.")
+        XCTAssertEqual(best2.accessibilityLabel, "Keep the best 2 photos, and reject the other photo.")
+        XCTAssertEqual(best1.doneMessage, "Kept the best 1, rejected 23")
+        XCTAssertEqual(CullKeepChoice(kind: .best(2), changes: changes(keep: 2, reject: 4), isReady: true).doneMessage, "Kept the best 2, rejected 4")
+    }
+
+    /// Synthetic changes: `keep` frames kept, `reject` rejected.
+    private func changes(keep: Int, reject: Int) -> [CullContentID: CullDecision] {
+        var result: [CullContentID: CullDecision] = [:]
+        for index in 0..<(keep + reject) { result[CullContentID(rawValue: "F|W\(index)")] = index < keep ? .keep : .reject }
+        return result
     }
 
     func testRankOrderTiesKeepTheBurstOrderAndUnscoredFramesGoLast() {
@@ -160,9 +171,9 @@ final class CullKeepBestTests: XCTestCase {
     }
 
     func testDoneMessageWhenNothingIsSetAside() {
-        XCTAssertEqual(CullKeepBestRule.doneMessage(count: 1, kept: 1, setAside: 0), "Kept the best photo")
-        XCTAssertEqual(CullKeepBestRule.doneMessage(count: 2, kept: 0, setAside: 0), "Nothing changed")
-        XCTAssertEqual(CullKeepBestRule.accessibilityLabel(count: 1, setsAside: 0), "Keep the best photo")
+        XCTAssertEqual(CullKeepChoice(kind: .best(1), changes: changes(keep: 1, reject: 0), isReady: true).doneMessage, "Kept the best 1")
+        XCTAssertEqual(CullKeepChoice(kind: .best(2), changes: [:], isReady: true).doneMessage, "Nothing changed")
+        XCTAssertEqual(CullKeepChoice(kind: .best(1), changes: changes(keep: 1, reject: 0), isReady: true).accessibilityLabel, "Keep the best photo.")
     }
 
     func testFullScreenKeysOneAndTwoStayCompare() {
@@ -172,9 +183,11 @@ final class CullKeepBestTests: XCTestCase {
     }
 
     func testKeysOneAndTwo() {
-        XCTAssertEqual(CullKeyMap.action(for: .character("1")), .keepBest1)
-        XCTAssertEqual(CullKeyMap.action(for: .character("2")), .keepBest2)
+        // Shift with 1 or 2 (the number keys alone rate the photo).
+        XCTAssertEqual(CullKeyMap.action(for: .character("1"), modifiers: .shift), .keepChoice1)
+        XCTAssertEqual(CullKeyMap.action(for: .character("2"), modifiers: .shift), .keepChoice2)
+        XCTAssertEqual(CullKeyMap.action(for: .character("1")), .rate1)
         XCTAssertNil(CullKeyMap.action(for: .character("1"), modifiers: .command), "⌘1 stays the shell's")
-        XCTAssertTrue(CullKeyMap.help.contains { $0.action == .keepBest1 })
+        XCTAssertTrue(CullKeyMap.help.contains { $0.action == .keepChoice1 })
     }
 }

@@ -19,21 +19,7 @@ enum CullBulkWording {
         isReady ? acceptTitle(counts, yours: yours) : "Analyzing\u{2026}"
     }
 
-    /// The button shown once you kept a frame of a burst yourself: "Reject the Other 9".
-    static func keepOnlyTitle(rest: Int) -> String {
-        rest == 1 ? "Reject the Other Photo" : "Reject the Other \(rest)"
-    }
-
-    /// Read aloud: "Keep your 2 kept photos and reject the other 9".
-    static func keepOnlyAccessibilityLabel(kept: Int, rest: Int) -> String {
-        let mine = kept == 1 ? "Keep your 1 kept photo" : "Keep your \(kept) kept photos"
-        return mine + " and reject the other \(rest == 1 ? "photo" : "\(rest)")"
-    }
-
-    /// The Undo message: "Kept 2, rejected the other 9".
-    static func keepOnlyDone(kept: Int, rest: Int) -> String {
-        "Kept \(kept), rejected the other \(rest)"
-    }
+    // "Keep Your K" (once you kept a frame yourself) is a keep button: its words are in CullKeepChoices.swift.
 }
 
 /// The second sentence of an action's result when some items failed: how many, and that they are unchanged.

@@ -20,6 +20,34 @@ struct CullFormat: Equatable, Sendable {
         return first == "HEIF" ? "RAW+H" : "RAW+J"
     }
 
+    // The words Apple Photos uses for a photo's format, in one place (badge on the large photo, the line under it,
+    // Details).
+    static let jpegLabel = "JPEG"
+    static let heifLabel = "HEIF"
+    static let rawLabel = "RAW"
+    static let jpegPlusRAWLabel = "JPEG + RAW"
+    static let heifPlusRAWLabel = "HEIF + RAW"
+
+    /// As Apple Photos labels a photo: exactly one of "JPEG", "HEIF", "RAW", "JPEG + RAW", "HEIF + RAW"; nil when
+    /// the files say nothing (another type). A shot with both a JPEG and a HEIF counts as JPEG.
+    var photosLabel: String? {
+        let rendition: String? = renditions.contains("JPEG") ? Self.jpegLabel : (renditions.contains("HEIF") ? Self.heifLabel : nil)
+        if hasRAW {
+            switch rendition {
+            case Self.jpegLabel?: return Self.jpegPlusRAWLabel
+            case Self.heifLabel?: return Self.heifPlusRAWLabel
+            default: return Self.rawLabel
+            }
+        }
+        return rendition
+    }
+
+    /// The RAW file types for Details ("ORF, ORI"), nil when unknown or there is no RAW.
+    var rawTypesLine: String? {
+        let known = rawTypes.filter { $0 != "RAW" }
+        return known.isEmpty ? nil : known.joined(separator: ", ")
+    }
+
     /// Spoken label: "RAW and JPEG", "RAW only", "JPEG".
     var accessibilityLabel: String {
         if hasRAW {
