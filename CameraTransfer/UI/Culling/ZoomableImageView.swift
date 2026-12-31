@@ -130,6 +130,9 @@ struct ZoomableImageView: UIViewRepresentable {
     /// The image is a preview of the frame `frameKey`: when the same frame's full image replaces it, it
     /// cross-fades quickly (off with Reduce Motion): no flash, no jump.
     var imageIsPreview = false
+    /// Burst Review: the region a species or kind guess belongs to, outlined over the photo (thin corner brackets
+    /// and a small name) at every zoom; nil draws nothing.
+    var regionBox: SpeciesRegionBox? = nil
 
     func makeCoordinator() -> Coordinator {
         Coordinator()
@@ -158,6 +161,9 @@ struct ZoomableImageView: UIViewRepresentable {
         imageView.addSubview(overlayView)
         context.coordinator.imageView = imageView
         context.coordinator.overlayView = overlayView
+        let regionView = SpeciesRegionView()
+        scrollView.addSubview(regionView)
+        context.coordinator.regionView = regionView
         context.coordinator.scrollView = scrollView
         context.coordinator.container = container
         container.onResize = { [weak coordinator = context.coordinator] in coordinator?.refit() }
@@ -194,6 +200,10 @@ struct ZoomableImageView: UIViewRepresentable {
         coordinator.hold?.isEnabled = onHold != nil
         if coordinator.overlayView?.image !== overlay {
             coordinator.overlayView?.image = overlay
+        }
+        if coordinator.regionView?.box != regionBox {
+            coordinator.regionView?.box = regionBox
+            coordinator.layoutRegion()
         }
         container.previousView.image = previousImage
         container.nextView.image = nextImage
@@ -320,6 +330,7 @@ struct ZoomableImageView: UIViewRepresentable {
         var parent: ZoomableImageView?
         weak var imageView: UIImageView?
         weak var overlayView: UIImageView?
+        weak var regionView: SpeciesRegionView?
         weak var scrollView: UIScrollView?
         weak var container: ZoomContainerView?
         weak var pan: UIPanGestureRecognizer?
@@ -399,6 +410,19 @@ struct ZoomableImageView: UIViewRepresentable {
             imageView.frame = CGRect(origin: .zero, size: size)
             overlayView?.frame = imageView.bounds
             scrollView.contentSize = size
+            layoutRegion()
+        }
+
+        /// Places the region box for the zoom now shown (its lines stay thin at any zoom).
+        func layoutRegion() {
+            guard let regionView, let scrollView else { return }
+            guard let image = imageSize, let box = regionView.box else {
+                regionView.isHidden = true
+                return
+            }
+            regionView.isHidden = false
+            scrollView.bringSubviewToFront(regionView)
+            regionView.place(SpeciesRegionGeometry.contentRect(box.rect, imagePixels: image, zoomScale: scrollView.zoomScale))
         }
 
         func apply(scale: CGFloat?, centre: CGPoint, revision: Int) {
@@ -415,6 +439,7 @@ struct ZoomableImageView: UIViewRepresentable {
             ZoomableImageView.updateInsets(scrollView)
             scrollView.contentOffset = ZoomMath.contentOffset(centre: scale == nil ? CGPoint(x: 0.5, y: 0.5) : centre,
                                                               scale: scrollView.zoomScale, image: image, viewport: bounds)
+            layoutRegion()
         }
 
         /// After a size change the zoom is worked out again for the new size: fitted when the photo was fitted,
@@ -453,6 +478,7 @@ struct ZoomableImageView: UIViewRepresentable {
 
         func scrollViewDidZoom(_ scrollView: UIScrollView) {
             ZoomableImageView.updateInsets(scrollView)
+            layoutRegion()
             if scrollView.isZooming || scrollView.isTracking || scrollView.isDecelerating {
                 propagate(scrollView)
             }
@@ -851,4 +877,70 @@ struct ZoomableImageView: UIViewRepresentable {
             return true
         }
     }
+}
+
+/// The region box over the photo: four corner brackets and a small name, drawn in the scroll view's content
+/// (not in the zoomed image view, so the lines and the name keep their size at any zoom). Never takes touches.
+final class SpeciesRegionView: UIView {
+    var box: SpeciesRegionBox? {
+        didSet { label.text = box.map { " \($0.label) " } }
+    }
+    private let brackets = CAShapeLayer()
+    private let label = UILabel()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        isAccessibilityElement = false
+        brackets.strokeColor = UIColor.white.withAlphaComponent(0.95).cgColor
+        brackets.fillColor = UIColor.clear.cgColor
+        brackets.lineWidth = 2
+        brackets.lineCap = .round
+        brackets.shadowColor = UIColor.black.cgColor
+        brackets.shadowOpacity = 0.7
+        brackets.shadowRadius = 1.5
+        brackets.shadowOffset = .zero
+        layer.addSublayer(brackets)
+        label.font = UIFont.preferredFont(forTextStyle: .caption2).withSize(min(15, UIFont.preferredFont(forTextStyle: .caption2).pointSize))
+        label.adjustsFontForContentSizeCategory = false
+        label.textColor = .white
+        label.backgroundColor = UIColor.black.withAlphaComponent(0.6)
+        label.layer.cornerRadius = 4
+        label.layer.masksToBounds = true
+        label.lineBreakMode = .byTruncatingTail
+        addSubview(label)
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    /// `rect` in the scroll view's content coordinates.
+    func place(_ rect: CGRect) {
+        guard rect.width.isFinite, rect.height.isFinite, rect.width > 0, rect.height > 0 else {
+            isHidden = true
+            return
+        }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        frame = rect
+        brackets.frame = bounds
+        let arm = max(8, min(28, min(rect.width, rect.height) * 0.22))
+        let path = UIBezierPath()
+        let w = rect.width, h = rect.height
+        for (corner, dx, dy) in [(CGPoint(x: 0, y: 0), 1.0, 1.0), (CGPoint(x: w, y: 0), -1.0, 1.0),
+                                 (CGPoint(x: 0, y: h), 1.0, -1.0), (CGPoint(x: w, y: h), -1.0, -1.0)] {
+            path.move(to: CGPoint(x: corner.x + arm * dx, y: corner.y))
+            path.addLine(to: corner)
+            path.addLine(to: CGPoint(x: corner.x, y: corner.y + arm * dy))
+        }
+        brackets.path = path.cgPath
+        var size = label.sizeThatFits(CGSize(width: 240, height: 40))
+        size.width = min(size.width, max(60, w + 120))
+        // Above the box while that is still on the photo, else just inside its top.
+        let origin = SpeciesRegionGeometry.labelOrigin(box: rect, labelSize: size)
+        label.frame = CGRect(origin: CGPoint(x: origin.x - rect.minX, y: origin.y - rect.minY), size: size)
+        CATransaction.commit()
+    }
+
+    // The label may sit just above the box, outside its bounds.
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool { false }
 }

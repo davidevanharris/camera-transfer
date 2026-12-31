@@ -6,6 +6,8 @@ extension SettingsKey {
     static let cullShowPeaking = "cullShowPeaking"
     /// Review: "why" caption on the image (on by default).
     static let cullShowWhy = "cullShowWhy"
+    /// Review: the box around the part of the photo a species or kind guess names (on by default).
+    static let cullShowSubjectBox = "cullShowSubjectBox"
 }
 
 /// Reviews one burst: large image with zoom shared by every frame of the burst (step through frames at
@@ -44,6 +46,7 @@ struct BurstReviewView: View {
     @AppStorage(SettingsKey.cullHeadLock) private var headLock = false
     @AppStorage(SettingsKey.cullShowPeaking) private var showPeaking = false
     @AppStorage(SettingsKey.cullShowWhy) private var showWhy = true
+    @AppStorage(SettingsKey.cullShowSubjectBox) private var showSubjectBox = true
     @AppStorage(SettingsKey.cullShowClipping) private var showClipping = false
     /// The Close-ups row is open (the strip's own setting): the text block's cap grows by the strip.
     @AppStorage(BurstHeadStrip.expandedKey) private var closeUpsExpanded = false
@@ -122,6 +125,7 @@ struct BurstReviewView: View {
         let headLock: Bool
         let peaking: Bool
         let showWhy: Bool
+        let subjectBox: Bool
         let clipping: Bool
         let acceptTitle: String
         let canAccept: Bool
@@ -574,7 +578,8 @@ struct BurstReviewView: View {
                                                                previewLongEdge: CullViewerRules.longEdge(image.map { Self.pixelSize($0.image) }).map(Double.init))
                                   : BurstScrub.zoomLimitFactor(fullLongEdge: preview == nil ? nil : fullLongEdge.map(Double.init),
                                                                previewLongEdge: previewEdge.map(Double.init))),
-                              imageIsPreview: preview != nil)
+                              imageIsPreview: preview != nil,
+                              regionBox: showSubjectBox ? regionBox(id, burst: burst) : nil)
                 .accessibilityLabel(paneAccessibilityLabel(id, burst: burst, label: label))
                 .accessibilityHint("Actions available: Keep, Reject, Favorite.")
                 .accessibilityAction(named: "Keep") { decide(.keep, id: id, burst: burst, advance: false) }
@@ -679,7 +684,28 @@ struct BurstReviewView: View {
         }
         if model.isFavorite(id) { parts.append("Favorite") }
         if showWhy, let caption = model.caption(for: id) { parts.append(caption) }
+        if showSubjectBox, let box = regionBox(id, burst: burst) { parts.append(box.spoken) }
         return parts.joined(separator: ", ")
+    }
+
+    /// Whether the burst has a species or kind guess the review names (the subject box can apply).
+    private func hasRegionGuess(_ burst: CullBurstState) -> Bool {
+        if model.speciesLine(for: burst) != nil { return true }
+        switch burst.kind?.kind {
+        case .animal?: return model.countsAsAnimal(burst)
+        case .plant?: return true
+        default: return false
+        }
+    }
+
+    /// The stored subject region of this frame, outlined with the guess's name; nil without a guess or without a
+    /// stored region (nothing is measured here).
+    private func regionBox(_ id: CullContentID, burst: CullBurstState) -> SpeciesRegionBox? {
+        guard hasRegionGuess(burst) else { return nil }
+        let kind = burst.kind?.kind
+        return SpeciesRegionRule.box(analysis: model.analyses[id], guessLine: model.speciesLine(for: burst),
+                                     evidence: model.guardedSpeciesEvidence(for: burst),
+                                     kind: kind == .animal && !model.countsAsAnimal(burst) ? nil : kind)
     }
 
     /// "Blur is intentional": keeps the frame; blur no longer counts against it.
@@ -908,7 +934,8 @@ struct BurstReviewView: View {
         return layout {
             frameSummary(burst: burst, wide: wide, oneLine: rail)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            viewTools(burst: burst)
+            // The phone-landscape rail is too narrow for a sixth tool: the subject box is in the ··· menu there.
+            viewTools(burst: burst, subjectBoxTool: !rail)
                 .frame(maxWidth: wide ? nil : .infinity, alignment: .trailing)
         }
         .padding(.horizontal, Spacing.l)
@@ -1025,7 +1052,7 @@ struct BurstReviewView: View {
 
     /// The view tools as one capsule of icons, like a segmented group in a system toolbar. A tool that
     /// is on gets a white pill behind a dark symbol (and the selected trait), not only a colour.
-    private func viewTools(burst: CullBurstState) -> some View {
+    private func viewTools(burst: CullBurstState, subjectBoxTool: Bool = true) -> some View {
         HStack(spacing: Spacing.s) {
             if compareMode {
                 // Rebuilt only when the frames or the chosen ones change, not for every analysis update.
@@ -1059,6 +1086,10 @@ struct BurstReviewView: View {
                 toolButton(compareMode ? "Single Photo" : "Compare", symbol: "rectangle.split.2x1",
                            isOn: compareMode, isDisabled: burst.count < 2 && !compareMode) { toggleCompare(burst: burst) }
                 toolButton("Focus Peaking", symbol: "scope", isOn: showPeaking) { showPeaking.toggle() }
+                if subjectBoxTool && hasRegionGuess(burst) {
+                    toolButton(showSubjectBox ? "Hide Subject Box" : "Show Subject Box", symbol: "viewfinder",
+                               isOn: showSubjectBox) { showSubjectBox.toggle() }
+                }
                 toolButton(CullClippingWarningModel.title, symbol: CullClippingWarningModel.symbol, isOn: showClipping) { showClipping.toggle() }
                 toolButton("Photo Details", symbol: "info.circle", isOn: false) { showDetails = true }
             }
@@ -1445,6 +1476,9 @@ struct BurstReviewView: View {
                     Toggle(isOn: $showWhy) {
                         Label("Show why", systemImage: "text.bubble")
                     }
+                    Toggle(isOn: $showSubjectBox) {
+                        Label("Show subject box (what was identified)", systemImage: "viewfinder")
+                    }
                     Button {
                         presentAfterMenu { showKeys = true }
                     } label: {
@@ -1489,6 +1523,7 @@ struct BurstReviewView: View {
                        headLock: headLock,
                        peaking: showPeaking,
                        showWhy: showWhy,
+                       subjectBox: showSubjectBox,
                        clipping: showClipping,
                        acceptTitle: model.acceptSuggestionsTitle(burst),
                        canAccept: burst.isReady && model.hasSuggestionsToAccept(burst))
