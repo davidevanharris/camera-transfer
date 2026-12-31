@@ -110,14 +110,16 @@ final class ConcurrencyAudit1228Tests: XCTestCase {
     }
 
     func testSnapshotMadeOffTheMainThreadStartsEmpty() {
-        let made = expectation(description: "made")
+        // The main thread (this test) is held, not left running its loop: otherwise it can make the
+        // reading between the snapshot being built and its value being read, and the test saw 7.
+        let made = DispatchSemaphore(value: 0)
         var first: Int?? = .none
         DispatchQueue.global().async {
             let snapshot = MainThreadSnapshot { 7 }
             first = .some(snapshot.value)
-            made.fulfill()
+            made.signal()
         }
-        wait(for: [made], timeout: 5)
+        XCTAssertEqual(made.wait(timeout: .now() + 5), .success)
         XCTAssertEqual(first, .some(nil))
     }
 
