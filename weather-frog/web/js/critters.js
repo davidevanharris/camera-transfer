@@ -1244,7 +1244,7 @@ class SnakeBody extends Body {
     // is turned over so the belly stays underneath; where the body points toward or away from us the two views
     // are blended, so the belly edge does not jump from one side to the other at the turn of a loop.
     const cf = this.cf;
-    for (let i = 0; i < n; i++) { const dx = pts[i].x - pts[i + 1].x, dz = pts[i].z - pts[i + 1].z; cf[i] = clamp((0.25 - dx / (Math.hypot(dx, dz) || 1)) / 0.5, 0, 1); }
+    for (let i = 0; i < n; i++) { const dx = pts[i].x - pts[i + 1].x, dz = pts[i].z - pts[i + 1].z; cf[i] = clamp((0.05 - dx / (Math.hypot(dx, dz) || 1)) / 0.1, 0, 1); }   // a short blend: a long one shows a belly on both edges
     cf[n] = cf[n - 1];
     // Its shadow lies on the ground under it, also under a raised neck.
     ctx.save(); ctx.globalAlpha *= 0.16; ctx.strokeStyle = "#000"; ctx.lineWidth = th * 0.8; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath();

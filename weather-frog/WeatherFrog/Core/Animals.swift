@@ -501,8 +501,13 @@ enum SpriteStore {
     }
 
     /// The landscape picture `land-<id>.webp`, or nil when it is not in the app yet.
-    static func landscapeImage(id: String) -> UIImage? {
-        let key = "land-\(id)"
+    static func landscapeImage(id: String, lifelike: Bool = false) -> UIImage? {
+        // The Lifelike style has its own picture of each home; where one is missing, the drawn picture is used.
+        if lifelike, let image = landscapeImage(key: "photo-land-\(id)") { return image }
+        return landscapeImage(key: "land-\(id)")
+    }
+
+    private static func landscapeImage(key: String) -> UIImage? {
         if let cached = cache.object(forKey: key as NSString) { return cached }
         if missing.contains(key) { return nil }
         guard let url = Bundle.main.url(forResource: key, withExtension: "webp"),

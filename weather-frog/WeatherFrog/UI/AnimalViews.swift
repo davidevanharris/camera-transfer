@@ -402,7 +402,7 @@ struct LandscapeView: View {
         let webHeight: CGFloat = height
         let band: CGFloat = max(0, height - picture)
         ZStack(alignment: .topLeading) {
-            if webScene == .ready, band > 0, let id = landscape?.id, let image = SpriteStore.landscapeImage(id: id) {
+            if webScene == .ready, band > 0, let id = landscape?.id, let image = SpriteStore.landscapeImage(id: id, lifelike: model.artStyle == "photo") {
                 Image(uiImage: image)
                     .resizable()
                     .frame(width: width, height: picture)
@@ -469,7 +469,7 @@ struct LandscapeView: View {
     private func background(width: CGFloat, height: CGFloat, picture: CGFloat) -> some View {
         // Never a negative height: a squeezed scene (a short iPad window) can be wider than it is tall.
         let extra = max(0, height - picture)
-        if let id = landscape?.id, let image = SpriteStore.landscapeImage(id: id) {
+        if let id = landscape?.id, let image = SpriteStore.landscapeImage(id: id, lifelike: model.artStyle == "photo") {
             VStack(spacing: 0) {
                 Image(uiImage: image)
                     .resizable()

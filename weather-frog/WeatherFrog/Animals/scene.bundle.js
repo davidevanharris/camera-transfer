@@ -7019,7 +7019,7 @@ ${[0, 1, 2].map((i) => `
       const cf = this.cf;
       for (let i = 0; i < n; i++) {
         const dx = pts[i].x - pts[i + 1].x, dz = pts[i].z - pts[i + 1].z;
-        cf[i] = clamp5((0.25 - dx / (Math.hypot(dx, dz) || 1)) / 0.5, 0, 1);
+        cf[i] = clamp5((0.05 - dx / (Math.hypot(dx, dz) || 1)) / 0.1, 0, 1);
       }
       cf[n] = cf[n - 1];
       ctx.save();
@@ -9867,12 +9867,13 @@ void main() {
     }
     return { anchor, halfW, up, down, span: Math.max(2 * halfW, up + down), head, crown };
   }
+  var GROW = 1.4;
   function lengthOf(ch, spec) {
     const b = ch.body || {}, P2 = b.P || {}, k = num(ch.k, 1);
     let len = num(ch.size, 100) * 0.8;
     if (b.bw > 0 && P2.head && typeof b.nx === "number") len = (b.bw * (0.5 + b.nx) + P2.head[2] * 0.66 * num(b.hs, 1)) * k;
     else if (b.bw > 0) len = b.bw * k;
-    return len * num(spec && spec.scale, 1);
+    return len * num(spec && spec.scale, 1) * GROW;
   }
   var turnOf = (yaw) => m4rigid(quatMul(quatX(TILT), quatY(-yaw)), [0, 0, 0], null);
   var seen = (R, p, a) => [R[0] * (p[0] - a[0]) + R[4] * (p[1] - a[1]) + R[8] * (p[2] - a[2]), R[1] * (p[0] - a[0]) + R[5] * (p[1] - a[1]) + R[9] * (p[2] - a[2])];

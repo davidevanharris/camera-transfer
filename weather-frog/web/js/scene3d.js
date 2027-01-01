@@ -375,12 +375,13 @@ export function measure(model) {
 }
 
 // How long the flat Lifelike puppet's body is on screen (scene pixels): one model unit is drawn this long.
+const GROW = 1.4;   // true 3D animals are drawn this much bigger than the flat puppet they replace
 function lengthOf(ch, spec) {
   const b = ch.body || {}, P = b.P || {}, k = num(ch.k, 1);
   let len = num(ch.size, 100) * 0.8;
   if (b.bw > 0 && P.head && typeof b.nx === "number") len = (b.bw * (0.5 + b.nx) + P.head[2] * 0.66 * num(b.hs, 1)) * k;   // rump to nose
   else if (b.bw > 0) len = b.bw * k;
-  return len * num(spec && spec.scale, 1);
+  return len * num(spec && spec.scale, 1) * GROW;
 }
 // The camera's turn as a matrix, and a model direction as the camera sees it (x to the right, y up).
 const turnOf = (yaw) => m4rigid(quatMul(quatX(TILT), quatY(-yaw)), [0, 0, 0], null);
