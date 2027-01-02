@@ -76,7 +76,8 @@ struct HomeView: View {
         switch id {
         case "animals":
             TimelineView(.everyMinute) { timeline in
-                let day = DailyScene.dayNumber(for: timeline.date)
+                let day = SceneDay.day(real: DailyScene.dayNumber(for: timeline.date), latitude: model.selectedPlace?.latitude,
+                                       longitude: model.selectedPlace?.longitude, animal: pretend?.animal)
                 let land = DailyScene.landscape(day: day)
                 let animals: [Animal] = land.map { DailyScene.animals(day: day, landscape: $0) } ?? []
                 MeetAnimalsCard(landscape: land, animals: animals, onLearnMore: { shownAnimal = $0 }, here: weather, units: model.units)
@@ -106,9 +107,11 @@ struct HomeView: View {
         return weather.upcomingHours.first { $0.time == time }
     }
 
-    private func forecast(place: Place, weather: Weather) -> some View {
+    private func forecast(place: Place, weather real: Weather) -> some View {
+        // Testing mode can put its own temperature in place of now's.
+        let weather = PretendWeather.applying(pretend, to: real)
         let preview = DaySlide.hour(at: slideTime, in: weather) ?? previewTime.flatMap { time in weather.upcomingHours.first { $0.time == time } }
-        // Pretend Weather changes only the picture's mood and light; every number on the screen stays real.
+        // Testing mode can also change the picture's mood and light.
         let mood = PretendWeather.mood(pretend, real: preview.map { FrogBrain.mood(for: $0, units: model.units) } ?? FrogBrain.mood(for: weather, units: model.units))
         let palette = MoodPalette.make(mood, isDay: PretendWeather.isDay(pretend, real: preview?.condition.isDay ?? weather.current.condition.isDay))
         // The iPad tab bar floats at the top from iPadOS 18; before that it sits at the bottom.
@@ -174,7 +177,8 @@ struct HomeView: View {
 
     private func cards(weather: Weather, alerts: [WeatherAlert]) -> some View {
         VStack(spacing: 14) {
-            PretendWeatherControl(choice: $pretend, placeID: model.selectedPlace?.id ?? "")
+            PretendWeatherControl(choice: $pretend, placeID: model.selectedPlace?.id ?? "", units: model.units,
+                                  realTemperature: model.selectedWeather?.current.temperature ?? weather.current.temperature)
             if weather.isOffline {
                 HStack(spacing: 10) {
                     Image(systemName: "wifi.slash")
@@ -320,7 +324,8 @@ struct HomeView: View {
               .zIndex(1)   // in front of the landscape when it slides up, for the eye and for touches
 
                 // One landscape a day, the same for everyone, with one to three of its animals.
-                let day = DailyScene.dayNumber(for: timeline.date)
+                let day = SceneDay.day(real: DailyScene.dayNumber(for: timeline.date), latitude: model.selectedPlace?.latitude,
+                                       longitude: model.selectedPlace?.longitude, animal: pretend?.animal)
                 let land = DailyScene.landscape(day: day)
                 let animals: [Animal] = land.map { DailyScene.animals(day: day, landscape: $0) } ?? []
                 LandscapeView(landscape: land, animals: animals, mood: mood, isDay: isDay, day: day,

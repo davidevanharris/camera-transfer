@@ -20,11 +20,58 @@ final class IdeaPretendWeatherTests: XCTestCase {
     }
 
     func testBannerWords() {
-        XCTAssertEqual(PretendWeather.Choice(kind: .rain, night: false).words, "Pretend rain. The numbers still show the real weather.")
-        XCTAssertEqual(PretendWeather.Choice(kind: .storm, night: true).words, "Pretend storm at night. The numbers still show the real weather.")
-        XCTAssertEqual(PretendWeather.button, "Pretend")
+        XCTAssertEqual(PretendWeather.Choice(kind: .rain, night: false).words, "Testing: rain. This is not the real forecast.")
+        XCTAssertEqual(PretendWeather.Choice(kind: .storm, night: true, temperature: 40).words, "Testing: storm at night, 40°. This is not the real forecast.")
+        XCTAssertEqual(PretendWeather.button, "Testing")
         XCTAssertEqual(PretendWeather.back, "Back to real weather")
-        XCTAssertEqual(PretendWeather.help, "Pick some pretend weather for the picture. The real forecast stays the same.")
+    }
+
+    func testTemperatureAndAnimalAreKeptApart() {
+        // Only an animal: the weather and the light stay real.
+        let onlyAnimal = PretendWeather.showing(animal: "panda-giant", from: nil)
+        XCTAssertEqual(onlyAnimal?.animal, "panda-giant")
+        XCTAssertEqual(PretendWeather.mood(onlyAnimal, real: .foggy), .foggy)
+        XCTAssertFalse(PretendWeather.isDay(onlyAnimal, real: false))
+        // Adding weather keeps the animal; taking everything away ends the testing.
+        let both = PretendWeather.picking(.snow, night: false, from: onlyAnimal)
+        XCTAssertEqual(both.animal, "panda-giant")
+        XCTAssertEqual(both.mood, .snowy)
+        XCTAssertNil(PretendWeather.showing(animal: nil, from: onlyAnimal))
+        let hot = PretendWeather.showing(temperature: 101, from: nil)
+        XCTAssertEqual(hot?.temperature, 101)
+        XCTAssertNil(PretendWeather.showing(temperature: nil, from: hot))
+        XCTAssertTrue(PretendWeather.temperatureRange(.imperial).contains(101))
+        XCTAssertFalse(PretendWeather.temperatureRange(.metric).contains(101))
+    }
+
+    func testDaysTakeTurnsBetweenNearbyAndFaraway() {
+        let lands = AnimalLibrary.landscapes
+        guard lands.count == DailyScene.perm.count else { return XCTFail("landscapes and their order differ in length") }
+        // Every home has a position on the globe.
+        XCTAssertEqual(Set(lands.map(\.id)), Set(SceneDay.homes.keys))
+        // Test places: Portland, Denver, Lisbon.
+        for (lat, lon) in [(45.52, -122.68), (39.74, -104.99), (38.72, -9.14)] {
+            guard let near = SceneDay.nearestIndex(latitude: lat, longitude: lon) else { return XCTFail("no nearest home") }
+            var far = Set<Int>()
+            for real in 20_800..<20_880 {
+                let index = DailyScene.landscapeIndex(day: SceneDay.day(real: real, latitude: lat, longitude: lon))
+                if SceneDay.isNearbyDay(real) { XCTAssertEqual(index, near) } else { XCTAssertNotEqual(index, near); far.insert(index) }
+            }
+            XCTAssertEqual(far.count, lands.count - 1)   // 40 faraway days visit every other home
+        }
+        XCTAssertEqual(lands[SceneDay.nearestIndex(latitude: 45.52, longitude: -122.68) ?? -1].id, "sfpeninsula")
+        // With no place, the day is left as it is.
+        XCTAssertEqual(SceneDay.day(real: 20_801, latitude: nil, longitude: nil), 20_801)
+    }
+
+    func testAChosenAnimalComesFirst() {
+        for land in AnimalLibrary.landscapes {
+            for id in land.animals {
+                let day = SceneDay.day(real: 20_801, latitude: 45.52, longitude: -122.68, animal: id)
+                XCTAssertEqual(DailyScene.landscape(day: day)?.id, land.id)
+                XCTAssertEqual(DailyScene.animalIDs(day: day, landscape: land).first, id)
+            }
+        }
     }
 
     func testRealWeatherShowsWhenNotPretending() {
